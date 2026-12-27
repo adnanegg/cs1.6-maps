@@ -7,8 +7,9 @@
 ## Install
 
 1. Download this repository (green **Code** button, then **Download ZIP**) and unpack it.
-2. Copy the contents of the `cstrike` folder (`maps` and `sound`) into your game's `cstrike` folder.
-3. Start a game on any `de_...` map from the list.
+2. Copy the contents of the `cstrike` folder (`maps`, `sound`, `models` and `gfx`) into your game's `cstrike` folder.
+3. If you had an older `de_amazon`, delete `maps/de_amazon.nav`, or bots will follow the old layout.
+4. Start a game on any `de_...` map from the list.
 
 ## Maps
 
@@ -41,15 +42,17 @@ Sizes are in game units. "A to B" is the walking time between the two bombsites.
 | `de_portcity` | A harbour town. Containers, a fish hall, a ferry that never leaves, and hostages in the sailors' home. | Bomb + hostages | 7744 x 7104 | 12.4 s |
 | `de_silkroad` | Caravans, an oasis, an inn with a courtyard. Everything is far, and nothing is straight. | Bomb + hostages | 7744 x 6304 | 11.6 s |
 | `de_oldcity` | A walled hill town. The lower street runs around the hill, the citadel sits on it, the cistern sleeps under it. | Bomb + hostages | 6982 x 7264 | 9.8 s |
-| `de_amazon` | A river, two banks, mud, huts and a wrecked plane. The jungle never shuts up. | Bomb + hostages | 7744 x 6944 | 31.6 s |
+| `de_amazon` | Dense jungle, a winding river, a village on stilts and a wrecked plane. Rebuilt with 3D models. | Bomb + hostages | 8064 x 8064 | 29.0 s |
 
 On the bomb + hostages maps the Counter-Terrorists win when the time runs out, so the Terrorists have to plant.
 
 ## Status
 
 - Every map passes the automatic checks in `source/maplib` (reachability, spawns, timings, sight lines, polygon counts).
-- Bots played 13 to 15 minutes of game time on every map in the open source engine Xash3D FWGS with ReGameDLL_CS.
-- Not yet tested in the original game. Leading a hostage all the way to the rescue zone is not yet confirmed.
+- Bots played 13 to 15 minutes of game time on every map (the rebuilt `de_amazon`: only a few minutes) in the open source engine Xash3D FWGS with ReGameDLL_CS.
+- **`de_amazon` has a known performance problem:** 20 to 60 fps, unstable. See the [test guide](testing/de_amazon/PERFORMANCE.md).
+- `overview.png` still shows the previous `de_amazon`; the new layout is in [`testing/de_amazon/plan.png`](testing/de_amazon/plan.png).
+- The other 25 maps are not yet tested in the original game. Leading a hostage all the way to the rescue zone is not yet confirmed.
 
 ## Build from source
 

@@ -3,7 +3,7 @@ import random
 from PIL import Image, ImageChops, ImageDraw
 from mapkit import label, noisy, text  # noqa: F401
 
-SPECIAL = {"NULL": (0, 60, 200), "AAATRIGGER": (230, 120, 0), "sky": (120, 180, 230), "ORIGIN": (0, 200, 120), "HINT": (0, 200, 200), "SKIP": (200, 200, 0)}
+SPECIAL = {"CLIP": (160, 60, 160), "NULL": (0, 60, 200), "AAATRIGGER": (230, 120, 0), "sky": (120, 180, 230), "ORIGIN": (0, 200, 120), "HINT": (0, 200, 200), "SKIP": (200, 200, 0)}
 WALL_SCALE = 3.2        # wall textures are 160 px = 512 units
 
 

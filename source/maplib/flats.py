@@ -125,6 +125,8 @@ class Piece:
 
 def furniture(w, c, p, rnd, radio):
     L, D = p.L, p.D
+    if hasattr(w, "props3d") and w.props3d(c, p, rnd, radio):
+        return
     cloth = rnd.choice(("cloth", "blue", "green", "orange"))
     if c == "B":
         p(2, 0, 0, L - 2, D, 14, "wood"), p(4, 3, 14, L - 4, D - 3, 25, cloth), p(8, 5, 25, L - 8, 26, 32, "white"), p(2, 0, 14, L - 2, 3, 46, "wood")

@@ -77,6 +77,7 @@ class Bsp:
     def column(self, x, y, lo, hi, hull):
         """Open vertical spans at x, y as merged (z0, z1) for a player hull origin."""
         out = []
+        tilt = self.tilt = {}
 
         def walk(n, a, b):
             while n >= 0:
@@ -87,6 +88,7 @@ class Bsp:
                     n = front if k >= 0 else back
                     continue
                 z = -k / nz
+                tilt[round(z)] = max(tilt.get(round(z), 0), abs(nz))
                 below, above = (back, front) if nz > 0 else (front, back)
                 if z <= a:
                     n = above
@@ -134,7 +136,8 @@ class Bsp:
             for y in range(int(lo[1]) + 8, int(hi[1]), grid):
                 duck = self.column(x, y, lo[2], hi[2], 3)
                 if duck:
-                    cols[x, y] = ([(a - 18, b - 18) for a, b in duck if a > lo[2] + 1],
+                    tilt = self.tilt                                # nobody can stand on ground steeper than 45 degrees
+                    cols[x, y] = ([(a - 18, b - 18) for a, b in duck if a > lo[2] + 1 and tilt.get(round(a), 1) >= .7],
                                   [(a - 36, b - 36) for a, b in self.column(x, y, lo[2], hi[2], 1)])
         graph, tall = {}, {}
         for (x, y), (spans, stand) in cols.items():

@@ -1,0 +1,606 @@
+"""wild.py: open country. Sculpted ground from paths and rivers, caves, water, and a jungle that is grown on top and written as models.
+
+All positions are world units. Paths are lists of (x, y, z, half width); the ground follows them, and steep hills grow between them.
+"""
+import json
+import math
+import random
+import sys
+from multiprocessing import get_context
+from pathlib import Path
+import numpy as np
+import flats
+import mdl
+import shapes as SH
+import skins as K
+from big import EVERYWHERE, LARGE, MEDIUM, NB, SMALL, Big  # noqa: F401
+from carve import carve
+from mdl import Mesh, unit
+
+STEP, HALF, SLAB, CORE = 160, 4000, -420, 125
+
+
+def cell_min(A):
+    return np.minimum(np.minimum(A[:-1, :-1], A[1:, :-1]), np.minimum(A[1:, 1:], A[:-1, 1:]))
+
+
+def _job(q):
+    return JOB(q)
+
+
+class Wild(Big):
+    def __init__(self, name, title, briefing, level, top=1000, **kv):
+        super().__init__(name, title, briefing, (100, 100), {}, **kv)
+        self.levels, self.water_z, self.sky_z = [], level, top
+        self.ways, self.models, self.used, self.trees, self.bans, self.caves = [], {}, {}, [], [], []
+        self.lofty = []                     # (x0, y0, x1, y1): bridges and other high ways
+        self.n = 2 * HALF // STEP + 1
+        self.axis = np.arange(self.n) * STEP - HALF
+        self.plants = []                    # (mesh, x, y, z, yaw, scale, lit, tilt)
+        self.meta["steep"] = True
+        self.out = Path(sys.argv[0]).resolve().parent / "build"
+
+    # ------------------------------------------------------------ ground
+    def way(self, *pts, bump=14, kind="path"):
+        self.ways.append((np.array(pts, float), bump, kind))
+
+    def cave(self, *pts, h=170):
+        """Tunnel through a hill; the ground above it stays."""
+        self.caves.append((np.array(pts, float), h))
+
+    @staticmethod
+    def near(p, x, y):
+        """Signed distance to the edge of a path and its height there."""
+        best, z = np.full(np.shape(x), 1e9), np.zeros(np.shape(x))
+        for a, b in zip(p, p[1:]) if len(p) > 1 else ((p[0], p[0] + (1, 0, 0, 0)),):
+            d = b[:2] - a[:2]
+            t = np.clip(((x - a[0]) * d[0] + (y - a[1]) * d[1]) / (d @ d), 0, 1)
+            e = np.hypot(x - a[0] - d[0] * t, y - a[1] - d[1] * t) - (a[3] + (b[3] - a[3]) * t)
+            z = np.where(e < best, a[2] + (b[2] - a[2]) * t, z)
+            best = np.minimum(best, e)
+        return best, z
+
+    def noise2(self, x, y, seed, size):
+        r = np.random.default_rng(seed)
+        out = np.zeros(np.shape(x))
+        for k in range(7):
+            a, f, p = r.uniform(0, 6.28), r.uniform(.6, 1.5) / size * 6.28, r.uniform(0, 6.28)
+            out = out + np.sin((x * math.cos(a) + y * math.sin(a)) * f + p)
+        return out / 2.6
+
+    def field(self, x, y):
+        """(height, distance outside the nearest path, kind weight of river)"""
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        W, Z, E, B, R = 0, 0, np.full(x.shape, 1e9), 0, np.full(x.shape, 1e9)
+        for p, bump, kind in self.ways:
+            e, z = self.near(p, x, y)
+            if kind == "pad":
+                E = np.minimum(E, e)
+                continue
+            w = np.exp(-np.clip(e, -260, 3000) / 62) + 1e-30
+            W, Z, B = W + w, Z + w * z, B + w * bump
+            E = np.minimum(E, e)
+            if kind == "river":
+                R = np.minimum(R, e)
+        self.pathz = Z / W
+        z = Z / W + self.noise2(x, y, 3, 760) * (B / W)
+        for p, bump, kind in self.ways:
+            if kind == "pad":                                # flat place that wins over everything below it
+                e, q = self.near(p, x, y)
+                t = np.clip(.5 - (e - bump) / 170, 0, 1)
+                z = z + (q - z) * t * t * (3 - 2 * t)
+        up = np.clip(E - 10, 0, None)
+        hill = np.minimum(up * 2.1, 236 + 26 * self.noise2(x, y, 5, 1500)) + self.noise2(x, y, 9, 420) * np.clip(up / 160, 0, 1) * 20
+        return z + hill, E, R
+
+    def sculpt(self):
+        gx, gy = np.meshgrid(self.axis, self.axis, indexing="ij")
+        self.H, self.E, self.R = self.field(gx, gy)
+        self.P = np.where(self.E < 34, self.H, self.pathz)
+        self.H = np.round(np.clip(self.H, SLAB + 60, self.sky_z - 120)).astype(int)
+        rim = np.zeros_like(self.H, bool)
+        rim[[0, -1]], rim[:, [0, -1]] = True, True
+        rim &= self.R > 700                                    # the river runs on into the painted forest
+        self.H[rim] = np.maximum(self.H[rim], 560)
+        self.C, self.F = np.full(self.H.shape, np.nan), np.full(self.H.shape, np.nan)
+        for p, h in self.caves:
+            e, z = self.near(p, gx, gy)
+            inner = (e < 0) & (self.H > z + h + 40)
+            self.H = np.where((e < 0) & ~inner, np.minimum(self.H, z), self.H).astype(int)      # open cutting in front of the mouth
+            ring = (e >= 0) & (e < STEP * 1.45) & (self.H > z + 60)
+            f = np.where(inner, z, z + 26)
+            c = np.where(inner, z + h, z + 26)
+            self.F = np.where(inner | (ring & np.isnan(self.F)), f, self.F)
+            self.C = np.where(inner | (ring & np.isnan(self.C)), c, self.C)
+
+    def ground(self, x, y):
+        """Height of the finished ground."""
+        u, v = (x + HALF) / STEP, (y + HALF) / STEP
+        i, j = min(max(int(u), 0), self.n - 2), min(max(int(v), 0), self.n - 2)
+        for t in self.tris(i, j):
+            (x0, y0, z0), (x1, y1, z1), (x2, y2, z2) = ((float(self.axis[a]), float(self.axis[b]), float(self.H[a, b])) for a, b in t)
+            ux, uy, uz, vx, vy, vz = x1 - x0, y1 - y0, z1 - z0, x2 - x0, y2 - y0, z2 - z0
+            d = ux * vy - uy * vx
+            p, q = ((x - x0) * vy - (y - y0) * vx) / d, (ux * (y - y0) - uy * (x - x0)) / d
+            if p >= -1e-6 and q >= -1e-6 and p + q <= 1 + 1e-6:
+                return z0 + p * uz + q * vz, abs(d) / math.sqrt((uy * vz - uz * vy) ** 2 + (uz * vx - ux * vz) ** 2 + d * d)
+        return float(self.H[i, j]), 1.0
+
+    def tris(self, i, j):
+        a, b, c, d = (i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)
+        H = self.H
+        if abs(H[a] - H[c]) <= abs(H[b] - H[d]):           # cut along the flatter diagonal
+            return (a, b, c), (a, c, d)
+        return (a, b, d), (b, c, d)
+
+    def slabtri(self, pts, z0, tex, under="NULL", sides=None, low=None):
+        """Three-sided prism of ground: pts are its top corners, low its bottom heights."""
+        m, P = self.m, [tuple(int(v) for v in p) for p in pts]
+        lo = [int(v) for v in low] if low is not None else [z0] * 3
+        faces = []
+
+        def face(a, b, c, tx):
+            a, b, c = (np.array(v) for v in (a, b, c))
+            n = np.cross(b - a, c - a).astype(float)
+            n /= np.linalg.norm(n)
+            k = int(np.argmax(np.abs(n) * (1, 1, 1.25)))
+            s, t = {2: ((1, 0, 0), (0, -1, 0)), 0: ((0, 1, 0), (0, 0, -1)), 1: ((1, 0, 0), (0, 0, -1))}[k]
+            sc = self.scales.get(tx, 1)
+            faces.append(" ".join("( %d %d %d )" % tuple(p) for p in (c, b, a)) + f" {tx} [ {s[0]} {s[1]} {s[2]} 0 ] [ {t[0]} {t[1]} {t[2]} 0 ] 0 {sc} {sc}")
+        face(P[0], P[1], P[2], tex)
+        L = [(p[0], p[1], z) for p, z in zip(P, lo)]
+        face(L[2], L[1], L[0], under)
+        for k in range(3):
+            q = (k + 1) % 3
+            if P[k][2] - lo[k] < 1 and P[q][2] - lo[q] < 1:
+                continue
+            a, b, c = (L[k], L[q], P[q]) if P[q][2] - lo[q] >= 1 else (L[k], L[q], P[k])
+            face(a, b, c, sides or "NULL")
+        m.detail.append("{\n" + "\n".join(faces) + "\n}\n")
+
+    def lay(self):
+        """Turn the height field into brushes, hill cores and water."""
+        n, ax, H = self.n, self.axis, self.H
+        m = self.m
+        m.box(-HALF, -HALF, SLAB - 32, HALF, HALF, SLAB, "NULL", m.world)
+        for a in ((-HALF - 32, -HALF, SLAB - 32, -HALF, HALF, self.sky_z + 32), (HALF, -HALF, SLAB - 32, HALF + 32, HALF, self.sky_z + 32), (-HALF, -HALF - 32, SLAB - 32, HALF, -HALF, self.sky_z + 32), (-HALF, HALF, SLAB - 32, HALF, HALF + 32, self.sky_z + 32), (-HALF, -HALF, self.sky_z, HALF, HALF, self.sky_z + 32)):
+            m.box(*a, "sky", m.world)
+        shut = self.shut_cells()
+        for i, j, a, b in self.rects(shut & ~(cell_min(self.E) > CORE)):
+            m.box(ax[i], ax[j], SLAB, ax[a + 1], ax[b + 1], self.sky_z, "CLIP", m.world)
+        for i, j in np.argwhere((cell_min(self.E) > 34) & ~shut):
+            top = int(np.nanmax(self.C[i:i + 2, j:j + 2])) + 70
+            m.box(ax[i], ax[j], top, ax[i + 1], ax[j + 1], self.sky_z, "CLIP", m.world)
+        far = -cell_min(-self.E)
+        for i, j in np.argwhere((far > 34) & ~shut):                    # a slope may start gently: nobody gets higher than a man above the path
+            if any(q[0] < ax[i + 1] and q[2] > ax[i] and q[1] < ax[j + 1] and q[3] > ax[j] for q in self.lofty) or not np.isnan(self.F[i:i + 2, j:j + 2]).all():
+                continue
+            low = max(p for p, e in zip(self.P[i:i + 2, j:j + 2].flat, self.E[i:i + 2, j:j + 2].flat) if e <= 34)
+            m.box(ax[i], ax[j], max(int(low), self.water_z) + 156, ax[i + 1], ax[j + 1], self.sky_z, "CLIP", m.world)
+        cell = lambda A, f: f(f(A[:-1, :-1], A[1:, :-1]), f(A[1:, 1:], A[:-1, 1:]))  # noqa: E731
+        core = cell(self.E, np.minimum) > CORE
+        core &= ~(~np.isnan(self.F[:-1, :-1]) | ~np.isnan(self.F[1:, :-1]) | ~np.isnan(self.F[1:, 1:]) | ~np.isnan(self.F[:-1, 1:]))
+        self.core = core
+        for i, j, a, b in self.rects(core):
+            m.box(ax[i], ax[j], SLAB, ax[a + 1], ax[b + 1], self.sky_z, "sky", m.world)
+        for i in range(n - 1):
+            for j in range(n - 1):
+                if core[i, j]:
+                    continue
+                for t in self.tris(i, j):
+                    p = [(ax[a], ax[b], H[a, b]) for a, b in t]
+                    d = np.cross(np.subtract(p[1], p[0]).astype(float), np.subtract(p[2], p[0]).astype(float))
+                    nz = d[2] / np.linalg.norm(d)
+                    mid = np.mean(p, axis=0)
+                    e = np.mean([self.E[a, b] for a, b in t])
+                    tex = self.paintof(nz, mid, e)
+                    f = [self.F[a, b] for a, b in t]
+                    c = [self.C[a, b] for a, b in t]
+                    if any(q - o > 1 for q, o in zip(c, f)):               # NaN compares false
+                        fl = [(x, y, h if np.isnan(v) else min(v, h - 1)) for (x, y, h), v in zip(p, f)]
+                        self.slabtri(fl, SLAB, "cavefloor", sides="NULL")
+                        if not any(np.isnan(f)):
+                            self.slabtri(p, SLAB, tex, under="cave", sides="cave", low=[min(v, h - 1) for v, (_, _, h) in zip(c, p)])
+                        continue
+                    self.slabtri(p, SLAB, tex, sides="cave" if any(not np.isnan(v) for v in f) else None)
+        wet = cell(H, np.minimum) < self.water_z
+        wet &= ~core
+        self.wetcells = wet
+        groups = {}
+        for i, j, a, b in self.rects(wet):
+            groups.setdefault(((i + a) // 2 // 9, (j + b) // 2 // 9), []).append((ax[i], ax[j], ax[a + 1], ax[b + 1]))
+        for g in groups.values():
+            b = []
+            for q in g:
+                m.box(q[0], q[1], SLAB + 40, q[2], q[3], self.water_z, {"top": "!river", "*": "NULL"}, b)
+            self.water(b, amount=222, wave=0)
+
+    def shut_cells(self):
+        """Hillsides that nobody may climb."""
+        f = ~np.isnan(self.F)
+        return (cell_min(self.E) > 34) & ~(f[:-1, :-1] | f[1:, :-1] | f[1:, 1:] | f[:-1, 1:])
+
+    def snap(self, x, y, up=150):
+        """The nearest open spot on a path, as cells and height; for sounds."""
+        i, j = np.unravel_index(np.argmin(np.where(self.E < -40, (self.axis[:, None] - x) ** 2 + (self.axis[None] - y) ** 2, 1e12)), self.E.shape)
+        return (self.axis[i] + HALF) / 80, (self.axis[j] + HALF) / 80, max(int(self.H[i, j]), self.water_z) + up
+
+    def rects(self, mask):
+        left, out = mask.copy(), []
+        for i in range(mask.shape[0]):
+            for j in range(mask.shape[1]):
+                if not left[i, j]:
+                    continue
+                a = i
+                while a + 1 < mask.shape[0] and left[a + 1, j]:
+                    a += 1
+                b = j
+                while b + 1 < mask.shape[1] and left[i:a + 1, b + 1].all():
+                    b += 1
+                left[i:a + 1, j:b + 1] = False
+                out.append((i, j, a, b))
+        return out
+
+    def paintof(self, nz, mid, e):
+        if nz < .70 or e > 46:
+            return "cliff"
+        if mid[2] < self.water_z + 34:
+            return "mud"
+        return "trail" if e < -96 and nz > .9 else "forest"
+
+    # ------------------------------------------------------------ models
+    def model(self, name, mesh, x, y, z, yaw=0, lift=(0, 0, 0), anim=1, **kv):
+        """Show a model. `lift` (in the model's own directions) is the free spot in the air that gives it its light."""
+        if name not in self.models:
+            self.models[name] = mdl.write(mesh() if callable(mesh) else mesh, self.out / "models" / self.name / f"{name}.mdl", name, [-v for v in lift])
+        self.used[name] = self.used.get(name, 0) + 1
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        self.m.ent("env_sprite", model=f"models/{self.name}/{name}.mdl", origin=(round(x + lift[0] * c - lift[1] * s, 1), round(y + lift[0] * s + lift[1] * c, 1), round(z + lift[2], 1)),
+                   angles=f"0 {yaw % 360:g} 0.01", framerate=anim, **kv)
+
+    def block(self, *a, **kv):
+        super().block(*a, **kv)
+
+    def ghost(self, x0, y0, z0, x1, y1, z1):
+        """Solid, but not drawn: a model stands there."""
+        self.m.box(x0, y0, z0, x1, y1, z1, "NULL", self.m.small)
+
+    def ghosthull(self, pts):
+        self.m.hull(pts, "NULL", self.m.small)
+
+    def turned(self, cx, cy, deg, pts):
+        c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        return [(cx + p[0] * c - p[1] * s, cy + p[0] * s + p[1] * c, p[2]) for p in pts]
+
+    def ban(self, x, y, r):
+        """No wild plants here."""
+        self.bans.append((x, y, r))
+
+    def free(self, x, y, r=0):
+        return all(math.hypot(x - a, y - b) > c + r for a, b, c in self.bans)
+
+    # ------------------------------------------------------------ jungle
+    def giant(self, x, y, seed, h=None, r=None, crown=None, solid=True):
+        """Forest giant. Its crown shades the ground through hidden blocks."""
+        rnd = random.Random(seed * 13 + 5)
+        h, r, crown = h or rnd.randint(470, 610), r or rnd.randint(34, 50), crown or rnd.randint(250, 330)
+        z, nz = self.ground(x, y)
+        low = min(self.ground(x + a, y + b)[0] for a, b in ((r, 0), (-r, 0), (0, r), (0, -r)))
+        yaw = rnd.randrange(360)
+        self.trees.append((x, y, z, h, r, crown, seed, yaw, low))
+        if solid:
+            self.m.cyl("z", x, y, r * 1.0, low - 40, z + 260, "NULL", 8, r * .84, to=self.m.small)
+        self.ban(x, y, r + 46)
+        return z
+
+    def shadeat(self, p, sun):
+        """Share of sun that reaches a point through the crowns."""
+        lit = 1.0
+        for x, y, z, h, r, crown, *_ in self.trees:
+            c = np.array((x, y, z + h + 60))
+            v = c - p
+            t = v @ sun
+            if t > 0:
+                d = np.linalg.norm(v - sun * t)
+                if d < crown * .95:
+                    lit *= .22 + .78 * (d / (crown * .95)) ** 3
+        return lit
+
+    def grow(self, seed=4, density=1.0):
+        """Fill the valleys: trees on the slopes, then palms, bushes, ferns and grass along the paths."""
+        rnd = random.Random(seed)
+        lib = {}
+
+        def get(kind, i, f):
+            return lib.setdefault((kind, i), f(i))
+        put = self.plants
+        done = []
+
+        def spots(n, lo, hi, gap, kind, nzmin=0.0, wet=None):
+            """Random places with a distance from the path edge between lo and hi."""
+            got = []
+            xy = np.array([(rnd.uniform(-HALF + 120, HALF - 120), rnd.uniform(-HALF + 120, HALF - 120)) for _ in range(n * 40)])
+            _, es, rs = self.field(xy[:, 0], xy[:, 1])
+            for i in np.flatnonzero((es > lo) & (es < hi)):
+                (x, y), e, r = map(float, xy[i]), float(es[i]), float(rs[i])
+                if len(got) >= n:
+                    break
+                if not self.free(x, y, 10):
+                    continue
+                if any((x - a) ** 2 + (y - b) ** 2 < gap * gap for a, b in got):
+                    continue
+                z, nz = self.ground(x, y)
+                if nz < nzmin or wet is not None and (z < self.water_z) != wet:
+                    continue
+                got.append((x, y))
+                done.append((x, y, z, nz, float(e), float(r), kind))
+                yield x, y, z, nz
+        k = density
+        for i, (x, y, z, nz) in enumerate(list(spots(int(66 * k), 40, 150, 430, "giant", wet=False))):
+            self.giant(x, y, i, solid=False)
+        for i, (x, y, z, nz) in enumerate(list(spots(int(150 * k), 70, 190, 230, "tree", wet=False))):
+            put.append((get("low", i % 4, lambda i: lowtree(i)), x, y, z - 14, rnd.randrange(360), rnd.uniform(.8, 1.35), 0))
+        for i, (x, y, z, nz) in enumerate(list(spots(int(74 * k), -40, 110, 210, "palm", .3, wet=False))):
+            put.append((get("palm", i % 3, lambda i: SH.palmtree(i + 1, 200 + 45 * i, True)), x, y, z - 6, rnd.randrange(360), rnd.uniform(.9, 1.35), 0))
+        for i, (x, y, z, nz) in enumerate(list(spots(int(600 * k), 34, 170, 104, "wall", wet=False))):
+            put.append((get("ball", i % 6, lambda i: leafball(i)), x, y, z + rnd.uniform(4, 40), rnd.randrange(360), rnd.uniform(.95, 1.75), 0))
+        for i, (x, y, z, nz) in enumerate(list(spots(int(90 * k), -30, 70, 150, "banana", .4, wet=False))):
+            put.append((get("banana", i % 3, lambda i: SH.bananaplant(i + 1, 110 + 20 * i)), x, y, z - 3, rnd.randrange(360), rnd.uniform(.9, 1.4), 0))
+        for i, (x, y, z, nz) in enumerate(list(spots(int(420 * k), -46, 60, 84, "fern", .4, wet=False))):
+            put.append((get("fern", i % 4, lambda i: fernlite(i)), x, y, z - 2, rnd.randrange(360), rnd.uniform(.8, 1.5), nz))
+        for i, (x, y, z, nz) in enumerate(list(spots(int(150 * k), -400, -50, 190, "fern2", .8, wet=False))):
+            put.append((get("fern", i % 4, lambda i: fernlite(i)), x, y, z - 2, rnd.randrange(360), rnd.uniform(.45, .8), nz))
+        for i, (x, y, z, nz) in enumerate(list(spots(int(300 * k), -108, -70, 58, "grass", .7, wet=False)) + list(spots(int(200 * k), -20, 26, 58, "grass", .5, wet=False)) + list(spots(int(360 * k), -420, 20, 60, "grass", .75, wet=False))):
+            put.append((get("grass", i % 3, lambda i: tuft(i)), x, y, z - 2, rnd.randrange(360), rnd.uniform(.6, 1.25), nz))
+        # reeds and lily pads where land meets water
+        n = 0
+        for _ in range(9000):
+            x, y = rnd.uniform(-HALF + 200, HALF - 200), rnd.uniform(-HALF + 200, HALF - 200)
+            z, nz = self.ground(x, y)
+            if self.water_z - 46 < z < self.water_z + 8 and nz > .5 and self.free(x, y, 0) and all(math.hypot(x - q[0], y - q[1]) > 120 for q in done if q[6] == "reed"):
+                done.append((x, y, z, nz, 0, 0, "reed"))
+                if n % 3 == 2 and z < self.water_z - 16:
+                    put.append((get("lily", 0, lambda i: SH.lilypads(2)), x, y, self.water_z + .6, rnd.randrange(360), rnd.uniform(.7, 1.2), 0))
+                else:
+                    put.append((get("reed", n % 2, lambda i: SH.grasspatch(i + 5, 46, "reed", 34, 6)), x, y, z - 3, rnd.randrange(360), rnd.uniform(.8, 1.3), 0))
+                n += 1
+                if n > 130 * k:
+                    break
+        for x, y, z, h, r, crown, sd, yaw, low in self.trees:
+            q = (round(h / 60) * 60, round(r / 8) * 8, round(crown / 40) * 40)
+            t = lib.setdefault(("giant", sd % 5, *q), SH.jungletree(sd % 5 + 1, q[0], q[1], q[2], 11, 2))
+            put.append((t, x, y, low - 8, yaw, 1.0, 0))
+        self.wildspots = done
+        self.count_plants = {}
+        for d in done:
+            self.count_plants[d[6]] = self.count_plants.get(d[6], 0) + 1
+
+    def harvest(self, size=1000):
+        """Write all plants as one model per sector, with sun and shade painted into their normals."""
+        p, y = math.radians(self.pitch), math.radians(self.angle)
+        sun = -np.array((math.cos(p) * math.cos(y), math.cos(p) * math.sin(y), math.sin(p)))
+        self.sundir = sun
+        side = unit(np.cross(sun, (0, 0, 1)))
+        table = []
+        for i in range(17):
+            c = max(-1, min(1, i / 8 - 1))
+            table.append(tuple(sun * c + side * math.sqrt(1 - c * c)))
+        sectors = {}
+        for q in self.plants:
+            sectors.setdefault((int((q[1] + HALF) // size), int((q[2] + HALF) // size)), []).append(q)
+        global JOB
+        JOB = lambda q: self.sector(*q, sectors[q], size, sun, table)  # noqa: E731
+        total = 0
+        with get_context("fork").Pool(4) as pool:
+            for name, n, at in pool.imap(_job, sorted(sectors)):
+                total += n
+                self.models[name], self.used[name] = n, 1
+                self.m.ent("env_sprite", model=f"models/{self.name}/{name}.mdl", origin=at, angles="0 0 0.01", framerate=1)
+        print(f"jungle: {len(self.plants)} plants, {total} triangles in {len(sectors)} sectors", self.count_plants, len(self.trees), "giants")
+
+    def sector(self, sx, sy, qs, size, sun, table):
+        M = Mesh()
+        M.frames, M.fps = 48, 9
+        cx, cy = (sx + .5) * size - HALF, (sy + .5) * size - HALF
+        best = max(((x, y) for x in np.arange(cx - 420, cx + 421, 105) for y in np.arange(cy - 420, cy + 421, 105)), key=lambda t: -float(self.field(*t)[1]) - .15 * math.hypot(t[0] - cx, t[1] - cy))
+        cx, cy = best                                                   # the middle of the valley sees it from everywhere
+        cz = min(self.sky_z - 60, self.ground(cx, cy)[0] + 640)
+        for j in range(4):
+            a = j * 1.57
+            M.joint(f"wind{j}", 0, (cx, cy, 0), lambda t, a=a: (3.4 * math.sin(6.283 * t + a), 2.6 * math.sin(6.283 * t + a + 1.2) + 1.2 * math.sin(12.566 * t + a), 0, 0, 0, 0))
+        for n, (src, x, y_, z, yaw, k, nz) in enumerate(qs):
+            R = mdl.turn(yaw)
+            if nz and nz < .985:                                       # lean with the slope
+                d = 24
+                gx = (self.ground(x + d, y_)[0] - self.ground(x - d, y_)[0]) / (2 * d)
+                gy = (self.ground(x, y_ + d)[0] - self.ground(x, y_ - d)[0]) / (2 * d)
+                up = unit((-gx, -gy, 1))
+                e1 = unit(np.array((1, 0, 0)) - up * up[0])
+                R = np.array((e1, np.cross(up, e1), up)).T @ R
+            off = np.array((x, y_, z), float)
+            tall = src.bounds()[1][2] * k
+            lit = self.shadeat(off + (0, 0, min(60, tall * .5)), sun) if tall < 400 else 1.0
+            hi = self.shadeat(off + (0, 0, tall), sun) if 100 < tall < 400 else lit
+            for sk, img in src.skins.items():
+                if sk in src.strips:
+                    M.skin(sk, img)
+            for sk, strips in src.strips.items():
+                dst = M.strips.setdefault(sk, [])
+                for s in strips:
+                    P = np.array([c[0] for c in s]) @ R.T * k
+                    N = np.array([c[1] for c in s]) @ R.T
+                    t = np.clip(P[:, 2] / max(tall, 1), 0, 1)
+                    sunl = lit + (hi - lit) * t
+                    if tall >= 400:
+                        sunl = np.where(P[:, 2] > tall * .62, .55 + .45 * np.clip((P[:, 2] - tall * .62) / (tall * .3), 0, 1), .16 + .25 * t)
+                    b = .16 + .14 * (N[:, 2] + 1) / 2 + .10 * t + sunl * (.18 + .46 * np.clip(N @ sun, 0, 1))
+                    b = np.clip(b * 16, 0, 16).astype(int)
+                    P = P + off
+                    bn = [(0 if c[4] == 0 else 1 + (n + c[4]) % 4) for c in s]
+                    dst.append([(tuple(q), table[l], c[2], c[3], w) for q, l, c, w in zip(P, b, s, bn)])
+        name = f"wood{sx}{sy}"
+        return name, mdl.write(M, self.out / "models" / self.name / f"{name}.mdl", name, (-cx, -cy, -cz)), (round(cx), round(cy), round(cz))
+
+    def crowns(self):
+        """Hidden blocks high in the trees that throw the dappled shade."""
+        b, rnd = [], random.Random(11)
+        for x, y, z, h, r, crown, *_ in self.trees:
+            for i in range(6):
+                a, q = i * 1.05 + rnd.uniform(-.3, .3), crown * rnd.uniform(.25, .82)
+                s = crown * rnd.uniform(.16, .27)
+                cx, cy, cz = x + math.cos(a) * q, y + math.sin(a) * q, z + h + rnd.uniform(10, 90)
+                if abs(cx) + s < HALF - 8 and abs(cy) + s < HALF - 8 and cz + 30 < self.sky_z - 8:
+                    self.m.cyl("z", cx, cy, s, cz, cz + 24, "NULL", 6, s * .6, to=b)
+        self.m.ent("func_illusionary", b, zhlt_lightflags=2, zhlt_noclip=1, skin=-1)
+
+    # ------------------------------------------------------------ rooms and furniture
+    def props3d(self, c, p, rnd, radio):
+        """Replace the block furniture of flats.py by models. Returns False for things that are boxes anyway."""
+        L, D = p.L, p.D
+        x, y, yaw = {"south": (p.x0, p.y0, 0), "north": (p.x1, p.y1, 180), "west": (p.x0, p.y1, 270), "east": (p.x1, p.y0, 90)}[p.side]
+        col = rnd.choice(("cloth", "blue", "green", "orange"))
+        front = (L / 2, D + 12, 34)
+
+        def show(name, mesh, h, lift=front, **kv):
+            self.model(name, mesh, x, y, p.z, yaw, lift, **kv)
+            if h:
+                p(0, 0, 0, L, D, h, "NULL")
+        if c == "B":
+            show(f"bed_{col}_{L}_{D}", lambda: SH.bed(L, D, col), 25)
+        elif c == "S":
+            show(f"sofa_{col}_{L}_{D}", lambda: SH.sofa(L, D, col), 19)
+            p(0, 0, 19, L, 9, 38, "NULL")
+        elif c == "c":
+            show(f"chair_{L}_{D}", lambda: SH.chair(L, D), 0, (L / 2, D / 2, 64))
+            p(8, 6, 0, L - 8, D - 6, 18, "NULL")
+        elif c == "t":
+            show(f"table_{L}_{D}", lambda: SH.table(L, D), 36, (L / 2, D / 2, 60))
+        elif c == "b":
+            show(f"tub_{L}_{D}", lambda: SH.tub(L, D), 24, (L / 2, D / 2, 50))
+        elif c == "o":
+            show(f"toilet_{L}", lambda: SH.toilet(L, D), 0)
+            p(L // 2 - 11, 0, 0, L // 2 + 11, min(D, 34), 19, "NULL")
+        elif c == "s":
+            show(f"basin_{L}", lambda: SH.basin(L, D), 0)
+            p(L // 2 - 13, 0, 0, L // 2 + 13, 24, 35, "NULL")
+        elif c == "P":
+            show(f"plant{rnd.randrange(3)}", lambda: SH.plant(rnd.randrange(9)), 0, (0, 0, 80)) if False else self.model("plant", SH.plant, (p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, p.z, rnd.randrange(360), (0, 0, 84))
+            self.ghost((p.x0 + p.x1) // 2 - 11, (p.y0 + p.y1) // 2 - 11, p.z, (p.x0 + p.x1) // 2 + 11, (p.y0 + p.y1) // 2 + 11, p.z + 18)
+        elif c == "l":
+            a, b = (p.x0 + p.x1) // 2, (p.y0 + p.y1) // 2
+            self.model("floorlamp", SH.floorlamp, a, b, p.z, 0, (0, 0, 86))
+            self.light(a, b, p.z + 88, 70, (255, 214, 150))
+        elif c == "G":
+            self.model("bin", SH.bin_, (p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, p.z, 0, (0, 0, 50))
+        elif c == "H":
+            show(f"hay_{L}_{D}", lambda: SH.strawbale(L, D, L > 70), 36, (L / 2, D / 2, 80))
+        elif c == "d":
+            show(f"desk_{L}_{D}", lambda: SH.desk(L, D), 0, (L / 2, D / 2, 62))
+            p(0, 0, 31, L, D, 35, "NULL"), p(0, 2, 0, 16, D - 2, 31, "NULL")
+            self.gadget("pc", SH.monitor, x, y, yaw, p, L - 26, 5, 35, 28, 14, 24)
+        elif c == "T":
+            p(0, 2, 0, L, D, 22, "wood", flats.art(self, "h_door2"))
+            self.gadget("tv", SH.tv, x, y, yaw, p, L / 2, 4, 22, 46, 28, 36)
+        elif c == "K":
+            p(0, 0, 0, L, D - 4, 34, "wood"), p(0, 0, 34, L, D, 38, "stone"), p(0, 0, 66, L, 16, 96, "wood", flats.art(self, "h_door2"))
+            self.model(f"kitchen_{L}", lambda: SH.kitchenware(L, D), x, y, p.z, yaw, (L / 2, D + 10, 56))
+        elif c == "p":
+            for h in (2, 34, 66):
+                p(0, 0, h, L, D - 4, h + 3, "wood", thin=True)
+            for a in (0, L - 3):
+                p(a, 0, 0, a + 3, D - 4, 96, "wood", thin=True)
+            self.model(f"goods_{L}", lambda: SH.shelfgoods(L, D - 4), x, y, p.z, yaw, (L / 2, D + 12, 50))
+        else:
+            return False
+        return True
+
+    def gadget(self, name, mesh, x, y, yaw, p, u, v, z, w, d, h):
+        """Screen that can be shot to pieces: a hidden breakable switches the model off."""
+        self.count += 1
+        t = f"{name}{self.count}"
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        self.model(name, mesh, x + u * c - v * s, y + u * s + v * c, p.z + z, yaw, (0, d + 14, h / 2), targetname=t, spawnflags=1)
+        b = []
+        r = p.rect(int(u - w / 2), v, int(u + w / 2), v + d)
+        self.m.box(r[0], r[1], p.z + z, r[2], r[3], p.z + z + h, "NULL", b)
+        self.smash(b, t, 6, 15)
+
+    # ------------------------------------------------------------ finish
+    def finish(self):
+        m = self.m
+        m.nowhere = (0, 0, self.sky_z - 40)
+        m.ent("light_environment", origin=m.nowhere, angles=f"0 {self.angle} 0", pitch=self.pitch, _light=self.sun, _diffuse_light=self.amb)
+        if self.zones:
+            carve(m, self.zones, min(q.z0 for q in self.zones) - 40, max(q.z1 for q in self.zones) + 10, margin=0, outside="lodgewall")
+        self.lay()
+        for f in self.later:
+            f()
+        self.crowns()
+        self.harvest()
+        self.meta["off"] = (self.ox, self.oy)
+        self.meta["zones"] = [(-HALF, -HALF, HALF, HALF, SLAB, self.sky_z)]
+        self.meta["core"] = [(int(self.axis[i]), int(self.axis[j]), int(self.axis[a + 1]), int(self.axis[b + 1])) for i, j, a, b in self.rects(self.core)]
+        used = {e["message"].split("/")[-1][:-4] for e, _ in m.ents if e["classname"] == "ambient_generic"}
+        assert used <= set(self.sounds), used - set(self.sounds)
+        (self.out / "meta.json").write_text(json.dumps(self.meta, default=float))
+        text = "".join(b for b in m.world + m.detail + m.small + [c for _, bs in m.ents for c in bs])
+        keep = {k: v for k, v in self.tex.items() if f" {k} " in text}
+        marks = "\n3ALAMAT: " + ", ".join(f"{i[1]} = {a}" for a, i in sorted(self.marks.items())) + "\n" if self.marks else ""
+        super(Big, self).finish(self.out, keep, {k: v for k, v in self.sounds.items() if k in used}, self.title.upper() + "\n\n" + self.briefing.strip() + "\n" + marks, skyname=self.sky, message=self.title, MaxRange=8192)
+        with open(self.out / f"{self.name}.res", "a") as f:
+            f.writelines(f"models/{self.name}/{n}.mdl\n" for n in sorted(self.used))
+            f.writelines(f"gfx/env/{q.name}\n" for q in sorted((self.out / "gfx" / "env").glob("*.tga")))
+        size = sum(q.stat().st_size for q in (self.out / "models").rglob("*.mdl"))
+        print(f"{len(self.used)} models, {sum(self.used.values())} placed, {size / 1e6:.1f} MB, {len(m.detail)} detail brushes")
+
+
+# ------------------------------------------------------------------ light-weight plants for the masses
+def leafball(i):
+    m, r = Mesh(), random.Random(i + 40)
+    k = SH.use(m, ("leaves", "leaves2", "leaves", "flower", "leaves2", "leaves")[i])
+    m.bone = 1
+    SH.clump(m, k, (0, 0, 34), 74, r, 2, .4, .8)
+    SH.clump(m, k, (r.uniform(-40, 40), r.uniform(-40, 40), 66), 58, r, 1, .5, .8)
+    m.bone = 0
+    return m
+
+
+def fernlite(i):
+    m, r = Mesh(), random.Random(i + 9)
+    SH.use(m, "fern")
+    m.bone = 1
+    for j in range(7):
+        SH.leafcard(m, "fern", (0, 0, 0), j * SH.TAU / 7 + r.uniform(-.25, .25), r.uniform(46, 64), 27, r.uniform(56, 78), r.uniform(52, 66), 2)
+    m.bone = 0
+    return m
+
+
+def tuft(i):
+    m, r = Mesh(), random.Random(i)
+    SH.use(m, "grass")
+    m.bone = 1
+    for j in range(3):
+        SH.clumpgrass(m, "grass", (r.uniform(-22, 22), r.uniform(-22, 22)), r.uniform(15, 24), r)
+    m.bone = 0
+    return m
+
+
+def lowtree(i):
+    """Young tree for the slopes, 200 to 330 high."""
+    m, r = Mesh(), random.Random(i * 7 + 1)
+    SH.use(m, "bark2", "leaves", "leaves2", "vine2")
+    h = (230, 290, 330, 260)[i]
+    a = r.uniform(0, 6.28)
+    path = [(math.cos(a) * 30 * t * t, math.sin(a) * 30 * t * t, h * t - 12) for t in np.linspace(0, 1, 5)]
+    m.tube("bark2", path, [13, 9, 8, 6, 4], 6, 1, 150)
+    m.bone = 1
+    for j in range(7):
+        b, q = j * 2.4, (0 if j == 0 else r.uniform(46, 92))
+        m.bone = 1 + j % 3
+        SH.clump(m, ("leaves", "leaves2")[(i + j) % 2], (path[-1][0] + math.cos(b) * q, path[-1][1] + math.sin(b) * q, h - 10 + r.uniform(-52, 36)), r.uniform(66, 94), r, 2, .35)
+    for j in range(2):
+        b = r.uniform(0, 6.28)
+        c = np.array((path[-1][0] + math.cos(b) * 60, path[-1][1] + math.sin(b) * 60, h - 90))
+        m.card("vine2", c, (30, 12, 0), (0, 0, 62), n=(0, 0, 1))
+    m.bone = 0
+    return m

@@ -170,6 +170,8 @@ class Map:
         else:
             h = math.hypot(u[0], u[1])
             s, t = (-u[1] / h, u[0] / h, 0), (0, 0, -1)
+        if name.startswith("scroll"):           # the engine moves these along s: let them run down
+            s, t = t, s
         out = []
         for vec, texels in zip((s, t), self.sizes[name]):
             k, off = scale, 0

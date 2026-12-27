@@ -110,6 +110,8 @@ def main(folder):
         c.sounds()
     lo, hi = b.models[0][:3], b.models[0][3:6]
     b.rooms(meta["zones"], lo)
+    for q in meta.get("core", ()):                      # inside of hills
+        b.cells -= {(x, y) for x in range(q[0], q[2]) if (x - int(lo[0]) - 8) % 16 == 0 for y in range(q[1], q[3]) if (y - int(lo[1]) - 8) % 16 == 0}
     full = b.routes(lo, hi, max_drop=600)
     shut = meta["shut"]
 
@@ -158,7 +160,7 @@ def main(folder):
             c.need(sec and sec <= meta.get("rotate", 30), f"rotation {k} to {j} is too long or needs a door")
             c.need(not clear and sec and (sec >= 1.08 * line and sec >= 7 or meta.get("near")), f"{k} to {j} is a straight path")
     back = b.times(b.reverse(full), start["T"])
-    traps = [n for n in wide["T"] if n not in back and not any(abs(n[0] - x) < r and abs(n[1] - y) < r for x, y, r in meta["pads"])]
+    traps = [n for n in wide["T"] if n not in back and n[2] > meta.get('water', -9999) - 20 and not any(abs(n[0] - x) < r and abs(n[1] - y) < r for x, y, r in meta["pads"])]
     from collections import Counter
     c.need(len(traps) < 3, f"{len(traps)} spots with no way out: {Counter((n[0] // 128 * 128, n[1] // 128 * 128, n[2]) for n in traps).most_common(6)}")
     near = list(wide["T"])

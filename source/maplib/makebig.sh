@@ -4,13 +4,13 @@ set -uo pipefail
 ROOT="$(dirname "$(dirname "$(readlink -f "$0")")")"; MAP="$1"; T="$ROOT/tools/SDHLT/tools"; N="${THREADS:-1}"
 cd "$ROOT/$MAP" || exit 1
 export PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$ROOT/maplib"
-mkdir -p build; rm -rf build/sound
+mkdir -p build; rm -rf build/sound build/models build/gfx
 (
     set -e
     python3 generate.py
     cd build; rm -f "$MAP".{bsp,err,log,lin,pts}
     "$T/sdHLCSG" -threads $N -nowadtextures "$MAP"
-    "$T/sdHLBSP" -threads $N "$MAP"
+    "$T/sdHLBSP" -threads $N $(grep -q "from wild" ../generate.py && echo -nohull2) "$MAP"
     if [ -e "$MAP.lin" ] || [ -e "$MAP.pts" ]; then echo "error: LEAK"; exit 1; fi
     if [ "${2:-}" = fast ]; then "$T/sdHLVIS" -threads $N -fast "$MAP"; "$T/sdHLRAD" -threads $N -fast -bounce 1 "$MAP"
     else "$T/sdHLVIS" -threads $N -full "$MAP"; "$T/sdHLRAD" -threads $N -extra -bounce 5 -chart "$MAP"; fi

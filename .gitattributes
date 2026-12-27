@@ -2,3 +2,6 @@
 *.wav binary
 *.png binary
 *.sh text eol=lf
+*.mdl binary
+*.tga binary
+*.jpg binary

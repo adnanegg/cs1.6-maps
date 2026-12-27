@@ -9,10 +9,11 @@ Zone = namedtuple("Zone", "x0 y0 x1 y1 z0 z1 wall floor ceil")     # ceil "sky" 
 SIDES = {"west": (-1, 0), "east": (1, 0), "south": (0, -1), "north": (0, 1)}
 
 
-def carve(m, zones, bottom, top, margin=32):
+def carve(m, zones, bottom, top, margin=32, outside=None):
     xs = sorted({v for z in zones for v in (z.x0, z.x1)})
     ys = sorted({v for z in zones for v in (z.y0, z.y1)})
-    xs, ys = [xs[0] - margin, *xs, xs[-1] + margin], [ys[0] - margin, *ys, ys[-1] + margin]
+    if margin:
+        xs, ys = [xs[0] - margin, *xs, xs[-1] + margin], [ys[0] - margin, *ys, ys[-1] + margin]
     nx, ny = len(xs) - 1, len(ys) - 1
     inside = {(i, j): sorted((z for z in zones if z.x0 <= xs[i] and xs[i + 1] <= z.x1 and z.y0 <= ys[j] and ys[j + 1] <= z.y1), key=lambda z: z.z0)
               for i in range(nx) for j in range(ny)}
@@ -31,6 +32,8 @@ def carve(m, zones, bottom, top, margin=32):
 
     def side_texture(cell, run, side):
         i, j = cell[0] + SIDES[side][0], cell[1] + SIDES[side][1]
+        if outside and (i, j) not in inside:            # the outer wall of a house that stands in the open
+            return outside
         touching = [(min(run[1], q.z1) - max(run[0], q.z0), q.wall) for q in inside.get((i, j), ())]
         best = max(touching, default=(0, None))
         return best[1] if best[0] > 0 else None
