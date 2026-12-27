@@ -37,6 +37,8 @@ class Wild(Big):
         self.n = 2 * HALF // STEP + 1
         self.axis = np.arange(self.n) * STEP - HALF
         self.plants = []                    # (mesh, x, y, z, yaw, scale, lit, tilt)
+        self.simple = {}                    # name -> the same thing as it looks from very far away
+        self.shapes, self.moving, self.rooms, self.indoor = {}, [], [], False
         self.meta["steep"] = True
         self.out = Path(sys.argv[0]).resolve().parent / "build"
 
@@ -251,6 +253,15 @@ class Wild(Big):
     # ------------------------------------------------------------ models
     def model(self, name, mesh, x, y, z, yaw=0, lift=(0, 0, 0), anim=1, **kv):
         """Show a model. `lift` (in the model's own directions) is the free spot in the air that gives it its light."""
+        if "targetname" not in kv:                                      # nothing switches it: it can join the jungle's system
+            if name not in self.shapes:
+                self.shapes[name] = mesh() if callable(mesh) else mesh
+            q = self.shapes[name]
+            if q.anims:
+                self.moving.append((name, q, x, y, z, yaw, anim))
+            else:
+                self.plants.append(((q, q, "in" if self.indoor else "prop", self.simple.get(name, q)), x, y, z, yaw, 1.0, 0))
+            return
         if name not in self.models:
             self.models[name] = mdl.write(mesh() if callable(mesh) else mesh, self.out / "models" / self.name / f"{name}.mdl", name, [-v for v in lift])
         self.used[name] = self.used.get(name, 0) + 1
@@ -311,8 +322,11 @@ class Wild(Big):
         rnd = random.Random(seed)
         lib = {}
 
-        def get(kind, i, f):
-            return lib.setdefault((kind, i), f(i))
+        def get(kind, i, f, far=None, tier="tree", last=None):
+            """(near version, far version or None, tier)"""
+            if (kind, i) not in lib:
+                lib[kind, i] = (f(i), far(i) if far else None, tier, last(i) if last else None)
+            return lib[kind, i]
         put = self.plants
         done = []
 
@@ -339,19 +353,19 @@ class Wild(Big):
         for i, (x, y, z, nz) in enumerate(list(spots(int(66 * k), 40, 150, 430, "giant", wet=False))):
             self.giant(x, y, i, solid=False)
         for i, (x, y, z, nz) in enumerate(list(spots(int(150 * k), 70, 190, 230, "tree", wet=False))):
-            put.append((get("low", i % 4, lambda i: lowtree(i)), x, y, z - 14, rnd.randrange(360), rnd.uniform(.8, 1.35), 0))
+            put.append((get("low", i % 4, lambda i: lowtree(i), lambda i: lowtree(i, True), last=lambda i: lowtree(i, True, 2)), x, y, z - 14, rnd.randrange(360), rnd.uniform(.8, 1.35), 0))
         for i, (x, y, z, nz) in enumerate(list(spots(int(74 * k), -40, 110, 210, "palm", .3, wet=False))):
-            put.append((get("palm", i % 3, lambda i: SH.palmtree(i + 1, 200 + 45 * i, True)), x, y, z - 6, rnd.randrange(360), rnd.uniform(.9, 1.35), 0))
+            put.append((get("palm", i % 3, lambda i: SH.palmtree(i + 1, 200 + 45 * i, True), lambda i: SH.palmtree(i + 1, 200 + 45 * i, True, True), last=lambda i: SH.palmtree(i + 1, 200 + 45 * i, True, True, 1)), x, y, z - 6, rnd.randrange(360), rnd.uniform(.9, 1.35), 0))
         for i, (x, y, z, nz) in enumerate(list(spots(int(600 * k), 34, 170, 104, "wall", wet=False))):
-            put.append((get("ball", i % 6, lambda i: leafball(i)), x, y, z + rnd.uniform(4, 40), rnd.randrange(360), rnd.uniform(.95, 1.75), 0))
+            put.append((get("ball", i % 6, lambda i: leafball(i), lambda i: leafball(i, True), last=lambda i: leafball(i, True, 1)), x, y, z + rnd.uniform(4, 40), rnd.randrange(360), rnd.uniform(.95, 1.75), 0))
         for i, (x, y, z, nz) in enumerate(list(spots(int(90 * k), -30, 70, 150, "banana", .4, wet=False))):
-            put.append((get("banana", i % 3, lambda i: SH.bananaplant(i + 1, 110 + 20 * i)), x, y, z - 3, rnd.randrange(360), rnd.uniform(.9, 1.4), 0))
+            put.append((get("banana", i % 3, lambda i: SH.bananaplant(i + 1, 110 + 20 * i, 3), lambda i: SH.bananaplant(i + 1, 110 + 20 * i, 1, 6)), x, y, z - 3, rnd.randrange(360), rnd.uniform(.9, 1.4), 0))
         for i, (x, y, z, nz) in enumerate(list(spots(int(420 * k), -46, 60, 84, "fern", .4, wet=False))):
-            put.append((get("fern", i % 4, lambda i: fernlite(i)), x, y, z - 2, rnd.randrange(360), rnd.uniform(.8, 1.5), nz))
+            put.append((get("fern", i % 4, lambda i: fernlite(i), lambda i: fernlite(i, True), "cover"), x, y, z - 2, rnd.randrange(360), rnd.uniform(.8, 1.5), nz))
         for i, (x, y, z, nz) in enumerate(list(spots(int(150 * k), -400, -50, 190, "fern2", .8, wet=False))):
-            put.append((get("fern", i % 4, lambda i: fernlite(i)), x, y, z - 2, rnd.randrange(360), rnd.uniform(.45, .8), nz))
+            put.append((get("fern2", i % 4, lambda i: fernlite(i), None, "cover"), x, y, z - 2, rnd.randrange(360), rnd.uniform(.45, .8), nz))
         for i, (x, y, z, nz) in enumerate(list(spots(int(300 * k), -108, -70, 58, "grass", .7, wet=False)) + list(spots(int(200 * k), -20, 26, 58, "grass", .5, wet=False)) + list(spots(int(360 * k), -420, 20, 60, "grass", .75, wet=False))):
-            put.append((get("grass", i % 3, lambda i: tuft(i)), x, y, z - 2, rnd.randrange(360), rnd.uniform(.6, 1.25), nz))
+            put.append((get("grass", i % 3, lambda i: tuft(i), None, "cover"), x, y, z - 2, rnd.randrange(360), rnd.uniform(.6, 1.25), nz))
         # reeds and lily pads where land meets water
         n = 0
         for _ in range(9000):
@@ -360,23 +374,26 @@ class Wild(Big):
             if self.water_z - 46 < z < self.water_z + 8 and nz > .5 and self.free(x, y, 0) and all(math.hypot(x - q[0], y - q[1]) > 120 for q in done if q[6] == "reed"):
                 done.append((x, y, z, nz, 0, 0, "reed"))
                 if n % 3 == 2 and z < self.water_z - 16:
-                    put.append((get("lily", 0, lambda i: SH.lilypads(2)), x, y, self.water_z + .6, rnd.randrange(360), rnd.uniform(.7, 1.2), 0))
+                    put.append((get("lily", 0, lambda i: SH.lilypads(2), lambda i: SH.lilypads(2), "cover"), x, y, self.water_z + .6, rnd.randrange(360), rnd.uniform(.7, 1.2), 0))
                 else:
-                    put.append((get("reed", n % 2, lambda i: SH.grasspatch(i + 5, 46, "reed", 34, 6)), x, y, z - 3, rnd.randrange(360), rnd.uniform(.8, 1.3), 0))
+                    put.append((get("reed", n % 2, lambda i: reeds(i + 5), lambda i: reeds(i + 5, 3), "cover"), x, y, z - 3, rnd.randrange(360), rnd.uniform(.8, 1.3), 0))
                 n += 1
                 if n > 130 * k:
                     break
         for x, y, z, h, r, crown, sd, yaw, low in self.trees:
             q = (round(h / 60) * 60, round(r / 8) * 8, round(crown / 40) * 40)
-            t = lib.setdefault(("giant", sd % 5, *q), SH.jungletree(sd % 5 + 1, q[0], q[1], q[2], 11, 2))
+            t = get("giant", (sd % 5, *q), lambda i: SH.jungletree(sd % 5 + 1, q[0], q[1], q[2], 9, 2), lambda i: SH.jungletree(sd % 5 + 1, q[0], q[1], q[2], 5, 2, True), last=lambda i: SH.jungletree(sd % 5 + 1, q[0], q[1], q[2], 3, 2, True, True))
             put.append((t, x, y, low - 8, yaw, 1.0, 0))
         self.wildspots = done
         self.count_plants = {}
         for d in done:
             self.count_plants[d[6]] = self.count_plants.get(d[6], 0) + 1
 
-    def harvest(self, size=1000):
-        """Write all plants as one model per sector, with sun and shade painted into their normals."""
+    def harvest(self, size=800, near=850, far=2100, cover=1300):
+        """Write all plants as one model per sector, with sun and shade painted into their normals.
+
+        Every file has four bodies: 0 trees seen from nearby, 1 from far away, 2 ferns and grass, which are not shown from afar, 3 trees on the horizon.
+        Their entities live in closed rooms under the map; lod.py decides who sees them."""
         p, y = math.radians(self.pitch), math.radians(self.angle)
         sun = -np.array((math.cos(p) * math.cos(y), math.cos(p) * math.sin(y), math.sin(p)))
         self.sundir = sun
@@ -387,28 +404,81 @@ class Wild(Big):
             table.append(tuple(sun * c + side * math.sqrt(1 - c * c)))
         sectors = {}
         for q in self.plants:
-            sectors.setdefault((int((q[1] + HALF) // size), int((q[2] + HALF) // size)), []).append(q)
+            if q[0][2] == "in":
+                key = ("house", int((q[1] + HALF) // 640), int((q[2] + HALF) // 640), int(q[3] // 128))
+            else:
+                key = ("wood", int((q[1] + HALF) // size), int((q[2] + HALF) // size))
+            sectors.setdefault(key, []).append(q)
+        order = sorted(sectors)
+        rooms = {key: [self.hideout() for _ in range(4)] for key in order}
         global JOB
-        JOB = lambda q: self.sector(*q, sectors[q], size, sun, table)  # noqa: E731
-        total = 0
-        with get_context("fork").Pool(4) as pool:
-            for name, n, at in pool.imap(_job, sorted(sectors)):
-                total += n
-                self.models[name], self.used[name] = n, 1
-                self.m.ent("env_sprite", model=f"models/{self.name}/{name}.mdl", origin=at, angles="0 0 0.01", framerate=1)
-        print(f"jungle: {len(self.plants)} plants, {total} triangles in {len(sectors)} sectors", self.count_plants, len(self.trees), "giants")
+        JOB = lambda q: self.sector(q, sectors[q], rooms[q], sun, table)  # noqa: E731
+        total, plan = np.zeros(4, int), []
 
-    def sector(self, sx, sy, qs, size, sun, table):
-        M = Mesh()
-        M.frames, M.fps = 48, 9
-        cx, cy = (sx + .5) * size - HALF, (sy + .5) * size - HALF
-        best = max(((x, y) for x in np.arange(cx - 420, cx + 421, 105) for y in np.arange(cy - 420, cy + 421, 105)), key=lambda t: -float(self.field(*t)[1]) - .15 * math.hypot(t[0] - cx, t[1] - cy))
-        cx, cy = best                                                   # the middle of the valley sees it from everywhere
-        cz = min(self.sky_z - 60, self.ground(cx, cy)[0] + 640)
-        for j in range(4):
-            a = j * 1.57
-            M.joint(f"wind{j}", 0, (cx, cy, 0), lambda t, a=a: (3.4 * math.sin(6.283 * t + a), 2.6 * math.sin(6.283 * t + a + 1.2) + 1.2 * math.sin(12.566 * t + a), 0, 0, 0, 0))
+        def points(q):
+            """Spots that stand for a plant when somebody asks whether it can be seen."""
+            src, x, y, z, yaw, k, _ = q
+            lo, hi = src[0].bounds()
+            c, s = math.cos(math.radians(yaw)) * k, math.sin(math.radians(yaw)) * k
+            long = max(hi[0] - lo[0], hi[1] - lo[1]) > 200 and src[2] not in ("tree", "cover")
+            uv = [(lo[0] + (hi[0] - lo[0]) * a, lo[1] + (hi[1] - lo[1]) * b) for a in (.1, .5, .9) for b in (.1, .5, .9)] if long else [(0, 0)]
+            return [(x + u * c - v * s, y + u * s + v * c, z + max(12, hi[2] * k * t)) for u, v in uv for t in ((.15, .55, .95) if hi[2] * k > 60 else (.8,))]
+
+        with get_context("fork").Pool(4) as pool:
+            for key, (name, n) in zip(order, pool.imap(_job, order)):
+                inside = key[0] == "house"
+                total += n
+                self.models[name], self.used[name] = n, 4
+                for body, (lo, hi) in enumerate(((0, 1000 if inside else near), (near, far), (0, cover), (far, 1e6))):
+                    if not n[body] or inside and body:
+                        continue
+                    pts = [p for q in sectors[key] if (q[0][2] == "cover") == (body == 2) or body == 1 and q[0][1] for p in points(q)]
+                    at = rooms[key][body]
+                    self.m.ent("cycler_sprite", model=f"models/{self.name}/{name}.mdl", origin=at, angles="0 0 0", framerate=1, body=body)      # env_sprite would forget its body
+                    plan.append({"at": at, "pts": pts, "near": lo, "far": hi, "spread": 24 if inside else 150})
+        reach = {"flock": 4000, "butterfly": 900, "perch": 1500}
+        for i, (name, q, x, y, z, yaw, anim) in enumerate(self.moving):       # animals: each one has its own file, because its points are stored from its room
+            at, new = self.hideout(), f"{name}{i}"
+            c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+            d = np.array((x, y, z), float) - at
+            self.models[new] = mdl.write(q, self.out / "models" / self.name / f"{new}.mdl", new, (d[0] * c + d[1] * s, -d[0] * s + d[1] * c, d[2]))
+            self.used[new] = 1
+            self.m.ent("env_sprite", model=f"models/{self.name}/{new}.mdl", origin=at, angles=f"0 {yaw % 360:g} 0.01", framerate=anim)
+            plan.append({"at": at, "pts": points(((q, None, "prop"), x, y, z, yaw, 1, 0)), "near": 0, "far": reach.get(name, 1800), "spread": 60})
+        self.dig()
+        (self.out / "lod.json").write_text(json.dumps(plan, default=float))
+        print(f"jungle: {len(self.plants)} plants and things in {len(sectors)} sectors, triangles near / far / cover / horizon {total}", self.count_plants, len(self.trees), "giants,", len(self.moving), "moving")
+
+    def hideout(self):
+        """Place for one more origin: a closed little room under the ground, all of sky, so that its model gets the light of the sun."""
+        k = len(self.rooms)
+        self.rooms.append((-HALF + 200 + k % 20 * 48, -HALF + 200 + k // 20 * 48, SLAB - 200))
+        return self.rooms[-1]
+
+    def dig(self):
+        x0, y0, z = self.rooms[0]
+        nx, ny = 20, (len(self.rooms) + 19) // 20
+        x0, y0, x1, y1 = x0 - 32, y0 - 32, x0 + nx * 48 - 16, y0 + ny * 48 - 16
+        box = lambda *a: self.m.box(*a, "sky", self.m.world)  # noqa: E731
+        box(x0, y0, z - 32, x1, y1, z - 16), box(x0, y0, z + 16, x1, y1, z + 32)
+        for i in range(nx + 1):
+            box(x0 + 48 * i, y0, z - 16, x0 + 48 * i + 16, y1, z + 16)
+        for i in range(nx):
+            for j in range(ny + 1):
+                box(x0 + 48 * i + 16, y0 + 48 * j, z - 16, x0 + 48 * i + 48, y0 + 48 * j + 16, z + 16)
+
+    def sector(self, key, qs, rooms, sun, table):
+        at = np.array(rooms, float)
+        inside = key[0] == "house"
+        out = [Mesh() for _ in range(4)]
+        for M in out:
+            M.frames, M.fps = 48, 9
+            for j in range(4):
+                a = j * 1.57
+                M.joint(f"wind{j}", 0, (0, 0, 0), lambda t, a=a: (3.4 * math.sin(6.283 * t + a), 2.6 * math.sin(6.283 * t + a + 1.2) + 1.2 * math.sin(12.566 * t + a), 0, 0, 0, 0))
         for n, (src, x, y_, z, yaw, k, nz) in enumerate(qs):
+            near, far, tier = src[:3]
+            last = src[3] if len(src) > 3 else None
             R = mdl.turn(yaw)
             if nz and nz < .985:                                       # lean with the slope
                 d = 24
@@ -418,28 +488,38 @@ class Wild(Big):
                 e1 = unit(np.array((1, 0, 0)) - up * up[0])
                 R = np.array((e1, np.cross(up, e1), up)).T @ R
             off = np.array((x, y_, z), float)
-            tall = src.bounds()[1][2] * k
+            tall = near.bounds()[1][2] * k
             lit = self.shadeat(off + (0, 0, min(60, tall * .5)), sun) if tall < 400 else 1.0
             hi = self.shadeat(off + (0, 0, tall), sun) if 100 < tall < 400 else lit
-            for sk, img in src.skins.items():
-                if sk in src.strips:
-                    M.skin(sk, img)
-            for sk, strips in src.strips.items():
-                dst = M.strips.setdefault(sk, [])
-                for s in strips:
-                    P = np.array([c[0] for c in s]) @ R.T * k
-                    N = np.array([c[1] for c in s]) @ R.T
-                    t = np.clip(P[:, 2] / max(tall, 1), 0, 1)
-                    sunl = lit + (hi - lit) * t
-                    if tall >= 400:
-                        sunl = np.where(P[:, 2] > tall * .62, .55 + .45 * np.clip((P[:, 2] - tall * .62) / (tall * .3), 0, 1), .16 + .25 * t)
-                    b = .16 + .14 * (N[:, 2] + 1) / 2 + .10 * t + sunl * (.18 + .46 * np.clip(N @ sun, 0, 1))
-                    b = np.clip(b * 16, 0, 16).astype(int)
-                    P = P + off
-                    bn = [(0 if c[4] == 0 else 1 + (n + c[4]) % 4) for c in s]
-                    dst.append([(tuple(q), table[l], c[2], c[3], w) for q, l, c, w in zip(P, b, s, bn)])
-        name = f"wood{sx}{sy}"
-        return name, mdl.write(M, self.out / "models" / self.name / f"{name}.mdl", name, (-cx, -cy, -cz)), (round(cx), round(cy), round(cz))
+            if inside:
+                lit = hi = .34
+            elif tier == "prop" and np.ptp(np.array(near.bounds())[:, :2], axis=0).max() > 300:
+                lit = hi = .85
+            for body, mesh in ((2 if tier == "cover" else 0, near), (1, far), (3, last)):
+                if mesh is None or inside and body:
+                    continue
+                for M in out:
+                    for sk, img in mesh.skins.items():
+                        if sk in mesh.strips:
+                            M.skin(sk, img)
+                for sk, strips in mesh.strips.items():
+                    dst = out[body].strips.setdefault(sk, [])
+                    for s in strips:
+                        P = np.array([c[0] for c in s]) @ R.T * k
+                        N = np.array([c[1] for c in s]) @ R.T
+                        t = np.clip(P[:, 2] / max(tall, 1), 0, 1)
+                        sunl = lit + (hi - lit) * t
+                        if tall >= 400:
+                            sunl = np.where(P[:, 2] > tall * .62, .55 + .45 * np.clip((P[:, 2] - tall * .62) / (tall * .3), 0, 1), .16 + .25 * t)
+                        b = .16 + .14 * (N[:, 2] + 1) / 2 + .10 * t + sunl * (.18 + .46 * np.clip(N @ sun, 0, 1))
+                        b = np.clip(b * 16, 0, 16).astype(int)
+                        P = P + off - at[body]
+                        bn = [(0 if c[4] == 0 or body & 1 else 1 + (n + c[4]) % 4) for c in s]
+                        dst.append([(tuple(q), table[l], c[2], c[3], w) for q, l, c, w in zip(P, b, s, bn)])
+        for M in out[1:]:
+            M.skins = out[0].skins
+        name = "_".join(str(v) for v in key)
+        return name, np.array(mdl.write(out, self.out / "models" / self.name / f"{name}.mdl", name))
 
     def crowns(self):
         """Hidden blocks high in the trees that throw the dappled shade."""
@@ -454,7 +534,13 @@ class Wild(Big):
         self.m.ent("func_illusionary", b, zhlt_lightflags=2, zhlt_noclip=1, skin=-1)
 
     # ------------------------------------------------------------ rooms and furniture
-    def props3d(self, c, p, rnd, radio):
+    def props3d(self, *a):
+        self.indoor = True
+        done = self.furnish(*a)
+        self.indoor = False
+        return done
+
+    def furnish(self, c, p, rnd, radio):
         """Replace the block furniture of flats.py by models. Returns False for things that are boxes anyway."""
         L, D = p.L, p.D
         x, y, yaw = {"south": (p.x0, p.y0, 0), "north": (p.x1, p.y1, 180), "west": (p.x0, p.y1, 270), "east": (p.x1, p.y0, 90)}[p.side]
@@ -555,22 +641,26 @@ class Wild(Big):
 
 
 # ------------------------------------------------------------------ light-weight plants for the masses
-def leafball(i):
+def leafball(i, far=False, cards=2):
     m, r = Mesh(), random.Random(i + 40)
     k = SH.use(m, ("leaves", "leaves2", "leaves", "flower", "leaves2", "leaves")[i])
     m.bone = 1
-    SH.clump(m, k, (0, 0, 34), 74, r, 2, .4, .8)
-    SH.clump(m, k, (r.uniform(-40, 40), r.uniform(-40, 40), 66), 58, r, 1, .5, .8)
+    SH.clump(m, k, (0, 0, 34), 74, r, cards, .4, .8)
+    if not far:
+        SH.clump(m, k, (r.uniform(-40, 40), r.uniform(-40, 40), 66), 58, r, 1, .5, .8)
     m.bone = 0
     return m
 
 
-def fernlite(i):
+def fernlite(i, far=False):
     m, r = Mesh(), random.Random(i + 9)
     SH.use(m, "fern")
     m.bone = 1
-    for j in range(7):
-        SH.leafcard(m, "fern", (0, 0, 0), j * SH.TAU / 7 + r.uniform(-.25, .25), r.uniform(46, 64), 27, r.uniform(56, 78), r.uniform(52, 66), 2)
+    if far:
+        for j in range(3):
+            SH.leafcard(m, "fern", (0, 0, 0), j * SH.TAU / 3, 56, 40, 40, 34, 1, both=False)
+    for j in range(0 if far else 7):
+        SH.leafcard(m, "fern", (0, 0, 0), j * SH.TAU / 7 + r.uniform(-.25, .25), r.uniform(46, 64), 27, r.uniform(56, 78), r.uniform(52, 66), 2, both=False)
     m.bone = 0
     return m
 
@@ -580,25 +670,36 @@ def tuft(i):
     SH.use(m, "grass")
     m.bone = 1
     for j in range(3):
-        SH.clumpgrass(m, "grass", (r.uniform(-22, 22), r.uniform(-22, 22)), r.uniform(15, 24), r)
+        SH.sprig(m, "grass", (r.uniform(-22, 22), r.uniform(-22, 22)), r.uniform(15, 24), r)
     m.bone = 0
     return m
 
 
-def lowtree(i):
+def reeds(i, n=6):
+    m, r = Mesh(), random.Random(i)
+    SH.use(m, "reed")
+    m.bone = 1
+    for j in range(n):
+        a, q = j * 2.4, 46 * math.sqrt((j + .4) / n)
+        SH.sprig(m, "reed", (math.cos(a) * q, math.sin(a) * q), 34 * r.uniform(.8, 1.25) * (1 if n > 3 else 1.3), r)
+    m.bone = 0
+    return m
+
+
+def lowtree(i, far=False, balls=4):
     """Young tree for the slopes, 200 to 330 high."""
     m, r = Mesh(), random.Random(i * 7 + 1)
     SH.use(m, "bark2", "leaves", "leaves2", "vine2")
     h = (230, 290, 330, 260)[i]
     a = r.uniform(0, 6.28)
-    path = [(math.cos(a) * 30 * t * t, math.sin(a) * 30 * t * t, h * t - 12) for t in np.linspace(0, 1, 5)]
-    m.tube("bark2", path, [13, 9, 8, 6, 4], 6, 1, 150)
+    path = [(math.cos(a) * 30 * t * t, math.sin(a) * 30 * t * t, h * t - 12) for t in np.linspace(0, 1, 2 if far else 5)]
+    m.tube("bark2", path, [11, 6] if far else [13, 9, 8, 6, 4], 3 if far else 5, 1, 150)
     m.bone = 1
-    for j in range(7):
+    for j in range(balls if far else 7):
         b, q = j * 2.4, (0 if j == 0 else r.uniform(46, 92))
         m.bone = 1 + j % 3
-        SH.clump(m, ("leaves", "leaves2")[(i + j) % 2], (path[-1][0] + math.cos(b) * q, path[-1][1] + math.sin(b) * q, h - 10 + r.uniform(-52, 36)), r.uniform(66, 94), r, 2, .35)
-    for j in range(2):
+        SH.clump(m, ("leaves", "leaves2")[(i + j) % 2], (path[-1][0] + math.cos(b) * q, path[-1][1] + math.sin(b) * q, h - 10 + r.uniform(-52, 36)), r.uniform(66, 94) * (1.6 if balls < 4 else 1.25 if far else 1), r, 2, .35)
+    for j in range(0 if far else 2):
         b = r.uniform(0, 6.28)
         c = np.array((path[-1][0] + math.cos(b) * 60, path[-1][1] + math.sin(b) * 60, h - 90))
         m.card("vine2", c, (30, 12, 0), (0, 0, 62), n=(0, 0, 1))

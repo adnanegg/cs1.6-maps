@@ -107,6 +107,13 @@ def splash():
     return hall(x, .9, .3)
 
 
+def bite():
+    """Hiss, then jaws that slam shut in the water."""
+    s = 1.1
+    x = band(s, 1200, 5200) * curve(s, (0, 0), (.03, .5), (.10, .25), (.13, 0), (1, 0)) + band(s, 200, 2600) * curve(s, (0, 0), (.13, 0), (.135, 1.2), (.17, .3), (.5, .08), (1, 0))
+    return hall(x + voice(curve(s, (0, 95), (.2, 60), (1, 50)), curve(s, (0, 0), (.13, 0), (.14, 1), (.22, 0), (1, 0))), .5, .2)
+
+
 def branch():
     s, x = 2.6, np.zeros(int(2.6 * RATE))
     r = random.Random(8)

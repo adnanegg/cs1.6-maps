@@ -14,6 +14,7 @@ mkdir -p build; rm -rf build/sound build/models build/gfx
     if [ -e "$MAP.lin" ] || [ -e "$MAP.pts" ]; then echo "error: LEAK"; exit 1; fi
     if [ "${2:-}" = fast ]; then "$T/sdHLVIS" -threads $N -fast "$MAP"; "$T/sdHLRAD" -threads $N -fast -bounce 1 "$MAP"
     else "$T/sdHLVIS" -threads $N -full "$MAP"; "$T/sdHLRAD" -threads $N -extra -bounce 5 -chart "$MAP"; fi
+    python3 "$ROOT/maplib/lod.py" .
 ) > build/make.log 2>&1
 S=$?
 {

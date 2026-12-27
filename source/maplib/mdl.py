@@ -264,16 +264,20 @@ def _rle(vals):
 
 
 def write(mesh, path, name, shift=(0, 0, 0)):
-    """Save the mesh. `shift` is added to every point: it decides where the entity's origin sits."""
+    """Save the mesh. `shift` is added to every point: it decides where the entity's origin sits.
+    A list of meshes with the same skins and bones becomes one file; the entity's `body` chooses which one is shown."""
     shift = np.array(shift, float)
-    skins = [k for k in mesh.skins if k in mesh.strips]
-    assert set(mesh.strips) <= set(mesh.skins), set(mesh.strips) - set(mesh.skins)
+    bodies, mesh = (mesh, mesh[0]) if isinstance(mesh, list) else ([mesh], mesh)
+    skins = [k for k in mesh.skins if any(k in q.strips for q in bodies)]
+    assert all(set(q.strips) <= set(mesh.skins) for q in bodies)
     world = [np.array(b[2]) for b in mesh.bones]
     world[0] = -shift                           # points are stored relative to their bone
     # Split into body parts of less than 2,048 points.
-    parts, cur = [], None
-    for si, k in enumerate(skins):
-        for s in mesh.strips[k]:
+    split = [[] for _ in bodies]
+    for which, si, k, s in ((w, i, k, s) for w, q in enumerate(bodies) for i, k in enumerate(skins) for s in q.strips.get(k, ())):
+        parts = split[which]
+        cur = parts[-1] if parts else None
+        if True:
             if cur is None or len(cur["v"]) + len(s) > 1900 or len(cur["n"]) + len(s) > 1900:
                 cur = {"v": {}, "n": {}, "m": {}}
                 parts.append(cur)
@@ -285,7 +289,7 @@ def write(mesh, path, name, shift=(0, 0, 0)):
                 nk = (tuple(round(float(c), 3) for c in n), b, si)
                 cmd.append((cur["v"].setdefault(vk, len(cur["v"])), cur["n"].setdefault(nk, len(cur["n"])), int(round(u * (w - 1))), int(round(v * (h - 1)))))
             cur["m"].setdefault(si, []).append(cmd)
-    allp = np.array([c[0] for v in mesh.strips.values() for s in v for c in s]) + shift
+    allp = np.array([c[0] for q in bodies for v in q.strips.values() for s in v for c in s]) + shift
     lo, hi = allp.min(0) - 2, allp.max(0) + 2
     if mesh.anims:
         lo, hi = lo - 8, hi + 8
@@ -334,8 +338,11 @@ def write(mesh, path, name, shift=(0, 0, 0)):
     seq_at = put(seq)
     grp_at = put(struct.pack("<32s64s2i", b"default", b"", 0, 0))
     # body parts
-    bp_at = put(bytes(76 * len(parts)))
-    for pi, p in enumerate(parts):
+    count = max(len(q) for q in split)
+    bp_at = put(bytes(76 * count))
+    empty = {"v": {}, "n": {}, "m": {}}
+    todo, heads = [(pi, q[pi] if pi < len(q) else empty) for pi in range(count) for q in split], []
+    for pi, p in todo:
         verts, norms = list(p["v"]), sorted(p["n"].items(), key=lambda t: (t[0][2], t[1]))
         remap = {old: new for new, (_, old) in enumerate(norms)}
         vi = put(bytes(v[1] for v in verts))
@@ -347,8 +354,10 @@ def write(mesh, path, name, shift=(0, 0, 0)):
             blob = b"".join(struct.pack("<h", len(c)) + b"".join(struct.pack("<4h", a, remap[b], s, t) for a, b, s, t in c) for c in cmds) + struct.pack("<h", 0)
             meshes.append((sum(len(c) - 2 for c in cmds), put(blob), si, sum(k[2] == si for k, _ in norms), 0))
         ma = put(b"".join(struct.pack("<5i", *m) for m in meshes))
-        mo = put(struct.pack("<64sif10i", f"part{pi}".encode(), 0, 0.0, len(meshes), ma, len(verts), vi, va, len(norms), ni, na, 0, 0))
-        struct.pack_into("<64s3i", body, bp_at + 76 * pi, f"body{pi}".encode(), 1, 1, mo)
+        heads.append(struct.pack("<64sif10i", f"part{pi}".encode(), 0, 0.0, len(meshes), ma, len(verts), vi, va, len(norms), ni, na, 0, 0))
+    mo = put(b"".join(heads))
+    for pi in range(count):
+        struct.pack_into("<64s3i", body, bp_at + 76 * pi, f"body{pi}".encode(), len(bodies), 1, mo + 112 * len(bodies) * pi)
     # skins
     tex_at = put(bytes(80 * len(skins)))
     ref_at = put(struct.pack(f"<{len(skins)}h", *range(len(skins))))
@@ -363,7 +372,7 @@ def write(mesh, path, name, shift=(0, 0, 0)):
         body.append(0)
     struct.pack_into("<4si64si", body, 0, b"IDST", 10, name.encode(), len(body))
     struct.pack_into("<15f", body, 76, 0, 0, 0, *lo, *hi, *([0] * 6))
-    struct.pack_into("<27i", body, 136, 0, nb, bone_at, 0, bone_at, 1, box_at, 1, seq_at, 1, grp_at, len(skins), tex_at, first, len(skins), 1, ref_at, len(parts), bp_at, 0, bp_at, 0, 0, 0, 0, 0, 0)
+    struct.pack_into("<27i", body, 136, 0, nb, bone_at, 0, bone_at, 1, box_at, 1, seq_at, 1, grp_at, len(skins), tex_at, first, len(skins), 1, ref_at, count, bp_at, 0, bp_at, 0, 0, 0, 0, 0, 0)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(body)
-    return mesh.count()
+    return mesh.count() if len(bodies) == 1 else [q.count() for q in bodies]

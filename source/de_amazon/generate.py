@@ -11,7 +11,8 @@ LEVEL = -96
 w = Wild("de_amazon", "The Amazon", """
 Terrorists: the drowned village in the northwest (A) or the plane wreck in the southeast (B). Four researchers sit in your river lodge.
 Counter-Terrorists: stop the bomb, or walk the researchers back to the ranger post.
-Three ways over the river: the hanging bridge, the fallen giant, and two fords for people who like caimans.
+Three ways over the river: the hanging bridge, the fallen giant, and two fords. If you fall in, muddy tracks lead out of the water on both banks.
+The caimans bite: do not stand in front of one.
 Warning: if the time runs out, the bombsites are safe and the Counter-Terrorists win.
 """, LEVEL, sky="selva", sun=(255, 238, 200, 165), amb=(158, 188, 180, 120), angle=50, pitch=-52, lamp=(255, 220, 160), longest=4600, budget=4500,
          pal={"leaf": (44, 104, 40), "stone": (110, 116, 96), "cloth": (190, 110, 40)})
@@ -72,6 +73,14 @@ w.way((300, -1220, 40, 130), (820, -1540, 60, 130), (1420, -1380, 30, 135), (170
 w.way((-820, -1560, 40, 120), (-620, -2150, 60, 115), (-1050, -2700, 20, 130))
 w.way((2350, -1500, 10, 160), (2960, -1420, 30, 130), (3080, -900, 0, 135), (2800, -340, -100, 170))
 w.way((-3270, 2740, -150, 130), (-2760, 2520, -126, 140), (-2300, 2250, -122, 160))             # dead end with the waterfall
+# ways out of the water between the fords: a tapir track on each side of every crossing
+w.way((1080, 210, -140, 90), (1060, 560, -20, 95), (720, 930, 48, 110))                      # north, east of the bridge
+w.way((300, 230, -140, 90), (360, -200, -30, 95), (660, -640, 50, 110))                      # south, west of the bridge
+w.way((-420, 420, -140, 90), (-520, 640, -40, 90), (-760, 800, 28, 110))                     # north, in the middle
+w.way((-420, 160, -140, 90), (-380, -300, -20, 95), (-360, -760, 40, 100), (-300, -1160, 40, 130))       # south, in the middle: straight to the crossroads
+w.way((-1960, 60, -140, 90), (-1820, 320, -40, 90), (-1500, 440, 6, 110))                    # north, west of the log
+w.way((-1960, -250, -140, 90), (-1800, -560, -40, 90), (-1500, -840, 6, 110))                # south, west of the log
+w.way((1960, -330, -140, 90), (1880, -760, -30, 95), (1420, -1340, 30, 115))                 # south, below the wreck
 # flat places
 for x, y in ((1540, -90), (-60, 480), (-2230, 60)):                                            # islets: nobody looks down the whole river
     w.way((x - 30, y, -64, 34), (x + 30, y, -64, 34), bump=10, kind="pad")
@@ -121,6 +130,8 @@ def hanging(x, y0, y1, z, dip=34, half=52, n=11):
         w.ban(x, y, 74)
 
 
+LN = 680                                                                                       # length of the wreck
+w.simple.update(truck=SH.far_truck(), fuselage=SH.far_fuselage(LN), bridge=SH.far_bridgeside(810, 34), logpile=SH.far_logpile())
 hanging(700, -250, 560, 58)
 LOG = (-1500, -900, 340, 4)                                                                   # the fallen giant
 m.cyl("y", LOG[0], LOG[3], 50, LOG[1], LOG[2], "NULL", 8, 45, to=m.small)
@@ -209,7 +220,6 @@ def local(x, y):
 
 
 GAPS = ((60, 210, 1), (-230, -90, -1))
-LN = 680
 w.model("fuselage", lambda: SH.fuselage(LN, gaps=GAPS), PX, PY, PZ, PA, (0, 0, 190))
 cuts = sorted({-LN // 2, LN // 2, *(g[0] for g in GAPS), *(g[1] for g in GAPS)})
 angs = [-.58, 0, .52, 1.05, math.pi / 2]
@@ -277,12 +287,12 @@ def logs(x, y, yaw):
     thing("logpile", SH.logpile, x, y, yaw, LOGS, (0, 0, 180), 110)
 
 
-def stone(x, y, s, seed):
+def stone(x, y, s, seed, yaw=0):
     """Weathered boulder to hide behind."""
     r = random.Random(seed)
     pts = [(math.cos(a) * s * r.uniform(.8, 1.15), math.sin(a) * s * r.uniform(.8, 1.15), z) for z in (-30, s * .55) for a in np.arange(7) * math.tau / 7] + [(r.uniform(-.4, .4) * s, r.uniform(-.4, .4) * s, s * r.uniform(1.05, 1.25)) for _ in range(3)]
     pts = [tuple(round(v) for v in p) for p in pts]
-    thing(f"stone{seed}", lambda: SH.softhull(pts, (0, 0, s * .35), seed, "mossy", bottom=-26), x, y, 0, [pts], (0, 0, s * 1.3 + 70), s + 20, -4, s * .55)
+    thing(f"stone{seed}", lambda: SH.softhull(pts, (0, 0, s * .35), seed, "mossy", 10, 5, bottom=-26), x, y, yaw, [pts], (0, 0, s * 1.3 + 70), s + 20, -4, s * .55)
 
 
 # T: illegal logging camp
@@ -303,7 +313,7 @@ canoe(-1900, 1430, 25, 0, LEVEL - 8), canoe(-2420, 1760, 80, 2, LEVEL - 8), cano
 # cover on the way
 for i, (x, y, s) in enumerate(((-3000, -1500, 62), (-2540, -1700, 54), (-1950, -1980, 58), (-1050, -1420, 60), (-260, -1080, 66), (380, -1290, 54), (900, -1600, 60), (1450, -1300, 58), (3010, -1180, 62), (3120, -820, 56), (-1000, -2620, 60), (-330, -2880, 62), (360, -2600, 56), (880, -2780, 60), (1380, -2440, 54),
                                (3250, 2130, 60), (2850, 1500, 62), (3080, 940, 56), (2160, 1660, 58), (1640, 1390, 56), (1060, 1080, 60), (300, 1310, 62), (-380, 1230, 58), (-840, 1370, 60), (-1200, 940, 54), (-820, 780, 52), (-3150, 1130, 62), (-3010, 460, 56), (-960, 2840, 58), (-1330, 2500, 60), (2240, 2700, 54), (-2700, 60, 58), (2500, 0, 60), (-3180, -250, 64), (3080, 240, 58), (620, -700, 52), (760, 900, 54))):
-    stone(x, y, s, i)
+    stone(x, y, (56, 62, 58, 54, 60, 57, 64, 59)[i % 8], i % 8, i * 47 % 360)                  # eight shapes, turned
 logs(-1120, -2790, 100), logs(-620, 2480, 70), logs(1640, 2720, 10)
 
 # ------------------------------------------------------------ the river lodge, furnished on both floors
@@ -415,7 +425,7 @@ for i, (x, y, s_) in enumerate(((-3350, 2620, 78), (-3350, 2866, 84), (-3440, 26
 w.hum("falls", C(-3260), C(2740), LEVEL + 80, LARGE, 7), w.hum("falls", C(-3260), C(2700), LEVEL + 80, SMALL, 6)
 
 # ------------------------------------------------------------ big trees where they matter, then everything else grows by itself
-for i, (x, y) in enumerate(((-2320, 2330), (1540, -90), (-60, 480), (-2230, 60), (-1150, 1960), (-2560, 1900), (-1560, 1200), (420, 900), (960, 700), (420, -520), (1000, -420), (-1220, -760), (-1760, 560), (-1250, 420), (1500, -1960), (2520, -1960), (1560, -1180), (2560, -1300), (-3240, -120), (-2620, -820), (2450, 420), (3120, 500), (3180, -120), (-2100, -3330), (-2990, -3260), (-1750, -2500), (2380, 3260), (3480, 2620), (1450, 1900), (-420, 1700), (-520, 3150), (1500, 3100), (-700, -900), (-150, -1500), (150, 1000), (-500, 900), (1400, 1620), (2450, 2350), (3480, 1900), (2550, 1250), (-1800, -1350), (-2350, -2250), (-3230, -1850), (-700, -3150), (0, -2350), (620, -3050), (1150, -2050), (3260, -1250))):
+for i, (x, y) in enumerate(((-2320, 2330), (1540, -90), (-60, 480), (-2230, 60), (-1150, 1960), (-2560, 1900), (-1560, 1200), (420, 820), (1330, 560), (90, -520), (1000, -420), (-1220, -760), (-2020, 640), (-1250, 420), (1500, -1960), (2520, -1960), (1330, -1050), (2560, -1300), (-3240, -120), (-2620, -820), (2450, 420), (3120, 500), (3180, -120), (-2100, -3330), (-2990, -3260), (-1750, -2500), (2380, 3260), (3480, 2620), (1450, 1900), (-420, 1700), (-520, 3150), (1500, 3100), (-760, -820), (-150, -1500), (150, 1000), (-500, 900), (1400, 1620), (2450, 2350), (3480, 1900), (2550, 1250), (-1800, -1350), (-2350, -2250), (-3230, -1850), (-700, -3150), (0, -2350), (620, -3050), (1150, -2050), (3260, -1250))):
     w.giant(x, y, i + 100)
 for x, y in ((-1420, 3080), (-1500, 2940), (120, 3200), (200, 3130)):
     w.ban(x, y, 130)
@@ -426,10 +436,23 @@ def beast(name, mesh, x, y, yaw, z=None, lift=(0, 0, 90)):
     w.model(name, mesh, x, y, round(H(x, y)) if z is None else z, yaw, lift)
 
 
+def bites(x, y, yaw, z):
+    """Whoever steps in front of the jaws is bitten, 8 health at a time."""
+    i, a = len(jaws), math.radians(yaw)
+    jaws.append((x, y))
+    cx, cy = round(x + 74 * math.cos(a)), round(y + 74 * math.sin(a))
+    box = (C(cx - 44), C(cy - 44), z - 40, C(cx + 44), C(cy + 44), z + 60)
+    w.zone_later("trigger_multiple", *box, target=f"bite{i}", wait=2)
+    w.zone_later("trigger_hurt", *box, targetname=f"jaw{i}", dmg=16, spawnflags=2 | 32)          # starts off, players only; the game deals half of dmg at a time
+    w.noise_at(f"snap{i}", "bite", C(x), C(y), z + 20, MEDIUM)
+    w.plan(f"bite{i}", **{f"snap{i}": 0, f"jaw{i}": [.1, .45]})
+
+
+jaws = []
 for x, y, a in ((-2960, -40, 60), (2560, -200, 150), (-2520, 1560, 10), (3380, 700, 200)):
-    beast("caiman", SH.caiman, x, y, a)
+    beast("caiman", SH.caiman, x, y, a, max(round(H(x, y)), LEVEL - 9)), bites(x, y, a, max(round(H(x, y)), LEVEL - 9))
 for x, y, a in ((-1700, -420, 20), (300, 330, 200), (-2260, 200, 90), (1700, -120, 0), (-1450, 1950, 230)):
-    beast("caiman", SH.caiman, x, y, a, LEVEL - 9)                                             # only back and eyes above the water
+    beast("caiman", SH.caiman, x, y, a, LEVEL - 9), bites(x, y, a, LEVEL - 9)                                             # only back and eyes above the water
 for x, y, a in ((2900, 330, 250), (2960, 390, 200), (2840, 400, 300), (-2800, -620, 90), (-2860, -680, 140), (-3040, 330, 280)):
     beast("capy", SH.capybara, x, y, a)
 for x, y, a in ((-2060, 1660, 40), (560, 760, 160), (-2700, -2560, 300), (2440, -1420, 200), (2480, 3180, 20)):
@@ -445,7 +468,7 @@ w.trip("wake3", C(2020), C(1620), C(2300), C(1800), 30, "monkeys", wait=25), w.t
 w.trip("croc1", C(-3100), C(-450), C(-2800), C(-220), -140, "splash", wait=18), w.trip("croc2", C(2620), C(-60), C(2880), C(180), -140, "splash", wait=18)
 
 # ------------------------------------------------------------ sounds: carpets, then calls from all sides that take two and a half minutes to come round again
-one = {f.__name__: (f(), False) for f in (W.piha, W.howler, W.macaws, W.toucan, W.antbird, W.pecker, W.thunder, W.splash, W.branch, W.monkeys)}
+one = {f.__name__: (f(), False) for f in (W.piha, W.howler, W.macaws, W.toucan, W.antbird, W.pecker, W.thunder, W.splash, W.branch, W.monkeys, W.bite)}
 w.sounds = {**one, "cicadas": (W.cicadas(), True), "frogs": (W.frogs(), True), "river": (W.river(), True), "falls": (W.falls(), True), "drips": (W.drips(), True)}
 w.hum("cicadas", *w.snap(300, 1380), EVERYWHERE, 3)
 for x, y in ((3200, 480), (2100, -320), (700, 200), (-700, 60), (-1640, -260), (-2950, -330)):

@@ -98,7 +98,7 @@ def leafcard(m, skin, base, ang, ln, wd, rise, fall, seg=3, uv=(0, 0, 1, 1), bot
             m.strip(skin, [q[1], q[0], q[3], q[2]])
 
 
-def jungletree(seed=1, h=330, r=30, crown=190, n=14, leaves=3):
+def jungletree(seed=1, h=330, r=30, crown=190, n=14, leaves=3, far=False, last=False):
     """Rain forest giant: buttress roots, bent trunk, branches, a crown of leaf balls and hanging creepers."""
     m, rnd = Mesh(), random.Random(seed)
     use(m, "bark", "leaves", "leaves2", "vine")
@@ -106,7 +106,7 @@ def jungletree(seed=1, h=330, r=30, crown=190, n=14, leaves=3):
 
     def at(t):
         return np.array((lean[0][0] * math.sin(t * 2.4) * t, lean[0][1] * math.sin(t * 2.9 + .4) * t, h * t))
-    ts = (0, .035, .09, .18, .32, .5, .7, .88, 1.0)
+    ts = (0, 1.0) if last else (0, .09, .32, 1.0) if far else (0, .035, .09, .18, .32, .5, .7, .88, 1.0) if n > 12 else (0, .035, .10, .22, .42, .7, 1.0)
     nroot = rnd.choice((5, 6))
     ph = rnd.uniform(0, 6)
     rows = []
@@ -125,17 +125,20 @@ def jungletree(seed=1, h=330, r=30, crown=190, n=14, leaves=3):
         p0, ln = at(t0), crown * rnd.uniform(.55, .82)
         p1 = p0 + np.array((math.cos(a) * ln * .5, math.sin(a) * ln * .5, 26 + 20 * rnd.random()))
         p2 = p0 + np.array((math.cos(a + .2) * ln, math.sin(a + .2) * ln, 44 + 34 * rnd.random()))
-        m.tube("bark", [p0, p1, p2], (r * .36, r * .24, r * .1), 5, 1, 160)
+        if not far:
+            m.tube("bark", [p0, p1, p2], (r * .36, r * .24, r * .1), 5 if n > 12 else 4, 1, 160)
         tips += [(p1 + p2) / 2, p2]
     k = [m.joint(f"crown{j}", 0, (0, 0, h * .8), sway(1.1, j * 2.1)) for j in range(3)]
     for i, p in enumerate(tips):
+        if last and i % 4 != 3:
+            continue
         m.bone = k[i % 3]
-        clump(m, ("leaves", "leaves2")[i % 3 == 1], p + np.array((0, 0, 14)), crown * rnd.uniform(.40, .52), rnd, leaves)
-    for i in range(6):
-        a, q = i * TAU / 6 + .5, crown * rnd.uniform(.1, .5)
+        clump(m, ("leaves", "leaves2")[i % 3 == 1], p + np.array((0, 0, 14)), crown * rnd.uniform(.40, .52) * (1.5 if last else 1.12 if far else 1), random.Random(seed * 100 + i), leaves if not far else i % 2 * 2)
+    for i in range(3 if last else 6):
+        a, q = i * TAU / (3 if last else 6) + .5, crown * rnd.uniform(.1, .5)
         m.bone = k[i % 3]
-        clump(m, ("leaves", "leaves2")[i % 2], top + np.array((math.cos(a) * q, math.sin(a) * q, 78 + rnd.uniform(-10, 34))), crown * rnd.uniform(.42, .54), rnd, leaves)
-    for i in range(4):
+        clump(m, ("leaves", "leaves2")[i % 2], top + np.array((math.cos(a) * q, math.sin(a) * q, 78 + rnd.uniform(-10, 34))), crown * rnd.uniform(.42, .54) * (1.35 if last else 1), random.Random(seed * 100 + 50 + i), leaves)
+    for i in range(0 if far else 4 if n > 12 else 3):
         a, q = rnd.uniform(0, TAU), crown * rnd.uniform(.4, .75)
         c, ln = np.array((math.cos(a) * q, math.sin(a) * q, h + 6)), rnd.uniform(70, 125)
         j = m.joint(f"vine{i}", 0, c, sway(2.4, i * 1.7, .5))
@@ -147,37 +150,37 @@ def jungletree(seed=1, h=330, r=30, crown=190, n=14, leaves=3):
     return m
 
 
-def palmtree(seed=1, h=215, lite=False):
+def palmtree(seed=1, h=215, lite=False, far=False, seg=2):
     m, rnd = Mesh(), random.Random(seed)
     use(m, "bark2", "frond", "frondd", "clay")
     a0, bend = rnd.uniform(0, TAU), rnd.uniform(22, 46)
     path = [(math.cos(a0) * bend * t ** 1.9, math.sin(a0) * bend * t ** 1.9, h * t - (5 if t == 0 else 0)) for t in np.linspace(0, 1, 8)]
-    m.tube("bark2", path[::2] + path[-1:] if lite else path, [15, 10, 9, 8.4, 9] if lite else [15, 11.5, 10, 9.4, 9, 8.6, 8.4, 10], 6 if lite else 9, 2, 90)
+    m.tube("bark2", path[::3] + path[-1:] if far else path[::2] + path[-1:] if lite else path, [15, 10, 9, 8.4][:len(path[::3]) + 1] if far else [15, 10, 9, 8.4, 9] if lite else [15, 11.5, 10, 9.4, 9, 8.6, 8.4, 10], 3 if far else 6 if lite else 9, 2, 90)
     top = np.array(path[-1])
     m.frames, m.fps = 40, 8
     k = [m.joint(f"fr{i}", 0, top, sway(2.2, i * 1.6)) for i in range(4)]
     for i in range(0 if lite else 5):
         a = i * TAU / 5
         m.ball("clay", *(top + (math.cos(a) * 9, math.sin(a) * 9, -8)), 7, sides=7, rings=4)
-    for i in range(12 if lite else 15):
+    for i in range(8 if far else 11 if lite else 15):
         m.bone = k[i % 4]
         hi = i % 3
-        leafcard(m, "frond", top + (0, 0, 2), i * 2.399 + rnd.uniform(-.2, .2), rnd.uniform(108, 132), 48, (46, 78, 104)[hi], (112, 104, 84)[hi], 3 if lite else 4)
+        leafcard(m, "frond", top + (0, 0, 2), i * 2.399 + rnd.uniform(-.2, .2), rnd.uniform(108, 132), 48, (46, 78, 104)[hi], (112, 104, 84)[hi], seg if far else 3 if lite else 4)
     m.bone = 0
-    for i in range(4):
+    for i in range(0 if far else 3 if lite else 4):
         leafcard(m, "frondd", top - (0, 0, 4), i * TAU / 4 + .5, 62, 32, -28, 58, 2 if lite else 3)
     return m
 
 
-def bananaplant(seed=1, h=120):
+def bananaplant(seed=1, h=120, seg=4, n=9):
     m, rnd = Mesh(), random.Random(seed)
     use(m, "vine2", "banana", "grass", "bark2")
     m.frames, m.fps = 40, 8
     k = [m.joint(f"l{i}", 0, (0, 0, h * .3), sway(2, i * 2.2)) for i in range(3)]
-    m.tube("bark2", [(0, 0, -3), (2, 0, h * .3), (0, 3, h * .55)], (9, 7, 4), 7)
-    for i in range(9):
+    m.tube("bark2", [(0, 0, -3), (2, 0, h * .3), (0, 3, h * .55)], (9, 7, 4), 7 if seg > 3 else 4)
+    for i in range(n):
         m.bone = k[i % 3]
-        leafcard(m, "banana", (0, 0, h * rnd.uniform(.3, .55)), i * 2.4 + rnd.uniform(-.2, .2), rnd.uniform(70, 96), 36, rnd.uniform(60, 92), rnd.uniform(56, 92), 4)
+        leafcard(m, "banana", (0, 0, h * rnd.uniform(.3, .55)), i * 2.4 + rnd.uniform(-.2, .2), rnd.uniform(70, 96), 36, rnd.uniform(60, 92), rnd.uniform(56, 92), seg)
     m.bone = 0
     return m
 
@@ -297,6 +300,16 @@ def thicketcap(w, d, h, seed=1):
     return m
 
 
+def sprig(m, skin, at, s, rnd):
+    """Tuft of three pictures that each show one side: half the work of a cross, and full from everywhere."""
+    b = rnd.uniform(0, 3)
+    for i in range(3):
+        a = b + i * TAU / 3
+        r, f = np.array((-math.sin(a), math.cos(a), 0)), np.array((math.cos(a), math.sin(a), 0))
+        c = np.array((at[0], at[1], s - 2)) + f * s * .22
+        m.quad(skin, c - r * s - (0, 0, s), c + r * s - (0, 0, s), c + r * s + (0, 0, s), c - r * s + (0, 0, s), n=(0, 0, 1))
+
+
 def lilypads(seed=1):
     m, rnd = Mesh(), random.Random(seed)
     use(m, "lily", "reed")
@@ -343,7 +356,7 @@ def logpile(ln=160, seed=1, spots=((-46, 0), (0, 0), (46, 0), (-23, 40), (23, 40
     use(m, "bark", "rings", "fern")
     for o, h in spots:
         e, q = rnd.uniform(-8, 8), r * rnd.uniform(.94, 1.03)
-        m.tube("bark", [(-ln / 2 + e, o, r - 1 + h), (-ln / 6, o + rnd.uniform(-2, 2), r - 1 + h), (ln / 6, o + rnd.uniform(-2, 2), r - 1 + h), (ln / 2 + e, o, r - 1 + h)], (q, q, q * .97, q * .95), 11, 2, 110, "rings")
+        m.tube("bark", [(-ln / 2 + e, o, r - 1 + h), (-ln / 6, o + rnd.uniform(-2, 2), r - 1 + h), (ln / 6, o + rnd.uniform(-2, 2), r - 1 + h), (ln / 2 + e, o, r - 1 + h)], (q, q, q * .97, q * .95), 8, 2, 110, "rings")
         if rnd.random() < .5:
             x = rnd.uniform(-.3, .3) * ln
             m.tube("bark", [(x, o, h + r * 1.6), (x + 5, o + 2, h + r * 2.4)], (5, 4), 5, 1, None, "rings")
@@ -458,8 +471,8 @@ def canoe(col=(70, 110, 150), ln=220, up=False):
     m = Mesh()
     m.skin("hull", K.wood(col, 5, 4, 128, 128, False))
     use(m, "oldwood", "plank1")
-    n, rows, inner = 9, [], []
-    for t in np.linspace(-1, 1, 13):
+    n, rows, inner = 7, [], []
+    for t in np.linspace(-1, 1, 9):
         w, rise = 38 * (1 - abs(t) ** 2.6) + .6, 15 * abs(t) ** 3
         x = t * ln / 2
         rows.append([(x, w * math.sin(a) * (1 if abs(a) > 1 else 1), 31 + rise - (30 + rise * .4) * math.cos(a) ** .8) for a in np.linspace(-math.pi / 2, math.pi / 2, n)])
@@ -473,10 +486,10 @@ def canoe(col=(70, 110, 150), ln=220, up=False):
 
 
 def _boat(m, rows, inner, ln):
-    m.grid("hull", rows, np.linspace(0, 1, 9), np.linspace(0, 3, 13), closed=False, flip=False)
-    m.grid("oldwood", inner, np.linspace(0, 1, 9), np.linspace(0, 3, 13), closed=False, flip=True)
+    m.grid("hull", rows, np.linspace(0, 1, 7), np.linspace(0, 3, 9), closed=False, flip=False)
+    m.grid("oldwood", inner, np.linspace(0, 1, 7), np.linspace(0, 3, 9), closed=False, flip=True)
     for s in (0, -1):
-        m.tube("plank1", [r[s] for r in rows], 2, 5, 1, 60)
+        m.tube("plank1", [r[s] for r in rows], 2, 4, 1, 60)
     for x in (-.45, 0, .42):
         w = 38 * (1 - abs(2 * x) ** 2.6) * .95
         m.board("plank1", x * ln - 6, -w, 22, x * ln + 6, w, 25, scale=80)
@@ -489,14 +502,14 @@ def drumset(spots, seed=0):
     use(m, "dark", "steel")
     for i, (x, y, lying) in enumerate(spots):
         k = m.skin(f"drum{(i + seed) % 4}", K.paint(cols[(i + seed) % 4], i + 1, 128, 128, .28, (.33, .66)))
-        prof = [(22.6, 0), (24, 1.5), (23.2, 3), (23.2, 20), (24.3, 21.5), (23.2, 23), (23.2, 43), (24.3, 44.5), (23.2, 46), (23.2, 63), (24, 64.5), (22.6, 66)]
+        prof = [(23.4, 0), (23.2, 20), (24.4, 21.5), (23.2, 23), (23.2, 43), (24.4, 44.5), (23.2, 46), (23.4, 66)]
         ctx = m.at(x, y, 24, pitch=90) if lying else m.at(x, y, 0, yaw=i * 50)
         with ctx:
             if lying:
                 prof = [(r, z - 33) for r, z in prof]
-            m.lathe(k, prof, 16, 2, np.linspace(1, 0, len(prof)))
+            m.lathe(k, prof, 12, 2, np.linspace(1, 0, len(prof)))
             ztop = prof[-1][1]
-            top = [(math.cos(a), math.sin(a)) for a in np.arange(16) * TAU / 16]
+            top = [(math.cos(a), math.sin(a)) for a in np.arange(12) * TAU / 12]
             m.grid(k, [[(22.6 * c, 22.6 * s, ztop) for c, s in top], [(21, 0, 0)] * 0 or [(21 * c, 21 * s, ztop - 2) for c, s in top]])
             m.fan(k, [(21 * c, 21 * s, ztop - 2) for c, s in top], (0, 0, 1))
             if lying:
@@ -731,7 +744,9 @@ def body(m, skin, spine, sides=9, squash=1.0, wrap=1):
     old = m.bone
     before = {k: len(v) for k, v in m.strips.items()}
     us = [1 - abs(2 * v - 1) for v in vs]
-    m.grid(skin, pts, None, None)
+    k = len(pts) // 2                                                          # a spine may run either way: the skin must face outwards
+    out = np.cross(pts[k][1] - pts[k][0], pts[k][0] - pts[k - 1][0]) @ ((pts[k][0] + pts[k][1]) / 2 - pts[k].mean(0))
+    m.grid(skin, pts, None, None, flip=bool(out < 0))
     new = m.strips[skin][before.get(skin, 0):]
     look = {tuple(np.round(m.off + m.mat @ np.array(p), 3)): b for r in rows for p in r[0] for b in (r[1],)}
     for st in new:
@@ -1206,3 +1221,46 @@ def strawbale(L, D, two=True, seed=1):
 def _hay():
     from gear import straw
     return straw().resize((128, 128))
+
+
+# ------------------------------------------------------------------ the heaviest things as they look from very far away
+def far_truck():
+    m = truck()
+    q = Mesh()
+    for k in ("body", "canvas", "dark", "glass"):
+        q.skin(k, m.skins[k])
+    q.board("canvas", -152, -47, 46, 56, 47, 130), q.board("body", 60, -44, 36, 112, 44, 112), q.board("body", 112, -42, 36, 151, 42, 74)
+    q.quad("glass", (113, 40, 80), (113, -40, 80), (104, -36, 108), (104, 36, 108), n=(1, 0, .4), both=True)
+    for x in (-90, 121):
+        q.board("dark", x - 30, -45, 2, x + 30, 45, 40, "nsew")
+    return q
+
+
+def far_fuselage(ln, r=84):
+    m, a = Mesh(), np.linspace(-.58, math.pi + .58, 9)
+    use(m, "plane", "planeb")
+    rows = [[(x, r * math.cos(t), 46 + r * math.sin(t)) for t in a] for x in (-ln / 2, 0, ln / 2)]
+    m.grid("plane", rows, np.linspace(0, 1, 9), np.linspace(0, 2, 3), closed=False, flip=True, both=True)
+    for s in (-1, 1):
+        y = s * (r * math.cos(.3) + 2)
+        m.quad("planeb", (-ln / 2 * s, y, 62), (ln / 2 * s, y, 62), (ln / 2 * s, y, 80), (-ln / 2 * s, y, 80), n=(0, s, .3), both=True)
+    return m
+
+
+def far_bridgeside(ln, dip):
+    m = Mesh()
+    use(m, "bark2", "rope")
+    z = lambda x: -dip * max(0, 1 - (2 * x / ln) ** 2)  # noqa: E731
+    xs = np.linspace(-ln / 2, ln / 2, 9)
+    m.tube("rope", [(x, 0, 40 + z(x)) for x in xs], 2.4, 3, 1, 20)
+    for x in xs:
+        m.tube("bark2", [(x, 0, z(x) - 10), (x, 0, z(x) + 42)], 3, 3)
+    return m
+
+
+def far_logpile(ln=160):
+    m = Mesh()
+    use(m, "bark", "rings")
+    for o, h in ((-46, 0), (46, 0), (-23, 40), (23, 40), (0, 80)):
+        m.tube("bark", [(-ln / 2, o, 23 + h), (ln / 2, o, 23 + h)], 24, 5, 2, 110, "rings")
+    return m
