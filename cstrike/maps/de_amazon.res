@@ -1,0 +1,9 @@
+sound/de_amazon/crickets.wav
+sound/de_amazon/frogs.wav
+sound/de_amazon/birds1.wav
+sound/de_amazon/birds2.wav
+sound/de_amazon/river.wav
+sound/de_amazon/howler.wav
+sound/de_amazon/parrots.wav
+sound/de_amazon/monkey.wav
+sound/de_amazon/static.wav
