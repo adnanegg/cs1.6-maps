@@ -8,7 +8,9 @@ from gadgets import EVERYWHERE, Gadgets, LARGE, MEDIUM
 from medina import bed
 
 rnd = random.Random(1945)
-D_, G = Dress(w, dict(scooter=300, rack=108, tyres=96, cart=400, bed=140, stall0=140, stall1=140, stall2=140, sofa=90)), Gadgets(m, w.name)
+D_, G = Dress(w, dict(scooter=300, wallrack=110, rack=108, tyres=96, cart=400, bed=140, stall0=140, stall1=140, stall2=140, sofa=90)), Gadgets(m, w.name)
+D_.frail = {"barrel": (2, 60), "boxes": (1, 20), "plant": (4, 10), "fruit": (1, 20)}
+w.loose = []                                                                          # small crates break
 w.add("crate", M.pic("crate"), 1)
 c_ = lambda v: v * 128  # noqa: E731
 
@@ -216,9 +218,9 @@ for x, y, s in ((11.2, 4.6, 64), (9, 4.8, 64), (9.1, 4.35, 48), (4, 12.4, 64), (
     crate(x, y, s)
 for x, y in ((14.8, 4.9), (26.6, 5), (14.6, 34), (26, 33.8), (3.7, 9.2), (9.4, 24.9), (38.6, 23.6), (10.9, 14.0)):
     at("barrel", barrel, x, y, None, rnd.randrange(360), (15, 15, 48))
-coach_ = lambda: H.coach(342, 150, 3200, 1.1)  # noqa: E731
-w.middle["coach"] = H.coach(342, 150, 700, 1.1)
-at("coach", coach_, 7.2, 10.6, 0, 82, more=((-56, -170, 12, 56, 170, 150),))                                # waits on the siding for new windows
+coach_ = lambda: H.onwheels(H.coach(342, 150, 3200, 1.1))  # noqa: E731
+w.middle["coach"] = H.onwheels(H.coach(342, 150, 700, 1.1))
+at("siderails", H.rails, 7.2, 10.6, 0, 82), at("coach", coach_, 7.2, 10.6, 5, 82, more=((-56, -170, 12, 56, 170, 150),))                                # waits on the siding for new windows
 at("tyres", tyres, 21.7, 17.9, 0, 0, (19, 19, 36)), at("tyres", tyres, 3.2, 12.6, 0, 50, (19, 19, 36))
 
 for k, (x, y) in enumerate(((9.3, 2.0), (10.6, 35.2), (32.4, 2.0), (31.6, 33.2), (18.6, 5.0), (22.4, 1.4), (17.2, 38), (23.8, 34.2), (38.2, 12.6), (33, 26.6), (4.4, 23), (3.7, 11.4), (15.2, 36.6))):
@@ -236,11 +238,11 @@ w.indoor = True
 
 def put(kind, x, y, deg, z):
     """Furniture against the wall that lies towards deg."""
-    f, wide, tall, bx = {"glass": (glass, 138, 92, (69, 22, 92)), "drawers": (drawers, 138, 92, (69, 22, 92)), "bed": (bed_, 150, 60, (75, 62, 26)), "rack": (lambda: V.rack(128, 76, 40, True, 3), 128, 80, (64, 40, 76)), "chest": (lambda: A.fit("metal_tool_chest", 260, 60, 30, 48, at=(-30, 0, 0), size=128), 60, 48, (30, 30, 48)),
+    f, wide, tall, bx = {"glass": (glass, 138, 92, (69, 22, 92)), "drawers": (drawers, 138, 92, (69, 22, 92)), "bed": (bed_, 150, 60, (75, 62, 26)), "rack": (lambda: V.wallrack(128, 76, 40, True, 3), 128, 80, (64, 40, 76)), "chest": (lambda: A.fit("metal_tool_chest", 260, 60, 30, 48, at=(-30, 0, 0), size=128), 60, 48, (30, 30, 48)),
                          "stove": (lambda: A.fit("electric_stove", 0, 38, 36, 42, at=(-19, 0, 0), size=128), 40, 42, (19, 36, 42)), "cabinet": (lambda: A.fit("painted_wooden_cabinet", 0, 90, 28, 44, at=(-45, 0, 0), size=128), 90, 46, (45, 28, 44)), "sofa": (V.couch, 150, 60, (75, 48, 24))}[kind]
     for turn_ in (0, 90, -90, 180):
         try:
-            return wall(kind, f, x, y, D_.clear(c_(x), c_(y), deg + turn_, z, wide / 2, tall, 500), z, wide, tall, bx)
+            return wall({"rack": "wallrack"}.get(kind, kind), f, x, y, D_.clear(c_(x), c_(y), deg + turn_, z, wide / 2, tall, 500), z, wide, tall, bx)
         except SystemExit:
             continue
     print("WARNING, no wall for", kind, "at", (x, y, z))
@@ -284,6 +286,12 @@ for x, y, z in ((16.2, 10.4, 152), (17.8, 11, 152), (17, 10.4, R1 + 144), (16.6,
 put("rack", 16.4, 7, 90, 0), put("chest", 17.4, 6.8, 270, 0), at("table", table, 15.4, 7.3, 0, 0, (42, 25, 38)), put("rack", 24, 31.4, 270, 0), crate(25.1, 32.3, 64, 0), at("barrel", barrel, 23, 32.4, 0, 30, (15, 15, 48))
 
 # ------------------------------------------------------------ A: a coach over the inspection pit, a catwalk along the wall
+at("pitrails", lambda: H.rails(636, 8, 72), 6.1, 17.25, 0, 0)
+for s_ in (-1, 1):                                                                                                      # it stands on rails over the pit
+    X, Y = w.P(c_(6.1), c_(17.25))
+    w.ghost(round(X + s_ * 37 - 3), round(Y - 318), 0, round(X + s_ * 37 + 3), round(Y + 318), 8)
+    for y_ in np.linspace(-294, 294, 5):
+        w.ghost(round(X + s_ * 37 - 4), round(Y + y_ - 4), -72, round(X + s_ * 37 + 4), round(Y + y_ + 4), 0)
 at("coach", coach_, 6.1, 17.2, 8, 0, more=((-56, -170, 6, 56, 170, 150),))
 B(2, 13.25, 152, 3.2, 21.75, 160, "steel"), [B(3.1, y, 0, 3.2, y + .1, 152, "steel") for y in (15.4, 17.4, 19.6)]
 D_.freeladder(c_(3.2) + 12, c_(20.6), 0, 160, 0)

@@ -1,0 +1,11 @@
+de_petra: work by others
+
+Models, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/) unless noted, simplified and recoloured:
+- "An old pickup truck" by creosine, CC-BY-4.0, https://sketchfab.com/3d-models/an-old-pickup-truck-d52c6ed3b0ee4d9eb562f875b3c448a4 (simplified)
+- "Rusty Wheelbarrow" by MrM0lten, CC-BY-4.0, https://sketchfab.com/3d-models/rusty-wheelbarrow-2be2971dbfa742c292bfff11451d5bb8 (simplified)
+
+Textures, crates, furniture and sky: Poly Haven (https://polyhaven.com), CC0.
+
+Sounds: clips marked CC0 in ESC-50 by K. J. Piczak (https://github.com/karolpiczak/ESC-50), made from:
+- Foc.WAV (http://www.freesound.org/people/Everard/sounds/17808/) by Everard [CC0]
+- Water droplets (http://www.freesound.org/people/l3ardoc/sounds/212604/) by l3ardoc [CC0]

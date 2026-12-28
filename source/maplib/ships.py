@@ -32,7 +32,7 @@ def ladder(w, x, y, z0, z1, yaw, wide=40):
     X, Y = w.P(x, y)
     h = round((z1 - z0) / 8) * 8
     if f"ladder{h}" not in w.middle:
-        w.middle[f"ladder{h}"] = R.ladder(h, wide, lite=True)
+        w.middle[f"ladder{h}"] = w.simple[f"ladder{h}"] = R.ladder(h, wide, lite=True)
     w.model(f"ladder{h}", lambda: R.ladder(h, wide), X, Y, z1 - h, yaw - 90)
     b = []
     w.m.hull([tuple(map(round, p)) for p in w.turned(X, Y, yaw - 90, [(i, j, k) for i in (-wide / 2, wide / 2) for j in (0, 10) for k in (z0, z1 + 2)])], "AAATRIGGER", b)
@@ -75,16 +75,19 @@ def pier(w, *pts, wide=92, tex="planks", trim="trunk", every=170, posts=True, ra
             if g < z - 24:
                 deep = 40 * math.ceil((z - g) / 40)
                 name = f"piles{wide}_{deep}"
+                w.simple.setdefault(name, piles(wide, deep, True))
                 w.model(name, lambda: piles(wide, deep), x, y, z - 7, round(math.degrees(math.atan2(dy, dx))))
 
 
-def piles(wide, deep):
-    """Two piles and the beam between them; the boards lie on z = 0."""
+def piles(wide, deep, far=False):
+    """Two piles and the beam between them; the boards lie on z = 0. far: three-sided, without the beam."""
     import pirate as R
     m = R.Mesh()
     R.use(m, "wood")
     for s in (-1, 1):
-        m.tube("wood", [(0, s * wide * .43, -deep - 8), (0, s * wide * .43, -1)], [6.5, 5.5], 5, 1, 90)
+        m.tube("wood", [(0, s * wide * .43, -deep - 8), (0, s * wide * .43, -1)], [6.5, 5.5], 3 if far else 5, 1, 90)
+    if far:
+        return m
     R.bar(m, "wood", -4, -wide / 2, -9, 4, wide / 2, 0, "nsewb")
     return m
 

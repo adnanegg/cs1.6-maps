@@ -51,11 +51,12 @@ class Wild(Big):
         self.n = 2 * HALF // STEP + 1
         self.axis = np.arange(self.n) * STEP - HALF
         self.plants = []                    # (mesh, x, y, z, yaw, scale, lit, tilt)
+        self.sector_size = 640             # everything in a square of this size changes between near and far together: smaller is cheaper to draw, but each square needs rooms in the visibility table
         self.simple = {}                    # name -> the same thing as it looks from very far away
         self.whole = []                     # boxes around houses: from afar all of a house is drawn or nothing
         self.stands = []                    # (name, x, y) of all pieces, for lab/weigh.py
         self.middle = {}                    # name -> the same thing from 850 units on
-        self.shapes, self.moving, self.rooms, self.indoor, self.placed = {}, [], [], False, []
+        self.shapes, self.moving, self.rooms, self.indoor, self.placed, self.where, self.loose, self.nudge = {}, [], [], False, [], [], None, None
         self.meta["steep"] = True
         self.out = Path(sys.argv[0]).resolve().parent / "build"
 
@@ -268,8 +269,22 @@ class Wild(Big):
         return "trail" if e < -96 and nz > .9 else "forest"
 
     # ------------------------------------------------------------ models
+    def nudged(self, name, x, y):
+        """<map>/nudge.txt holds what lab/props.py found in a wall: "name x y dx dy" moves the thing at this place of the world, "name x y gone" leaves it out."""
+        if self.nudge is None:
+            p = self.out.parent / "nudge.txt"
+            self.nudge = [q.split() for q in p.read_text().splitlines() if q.strip() and q[0] != "#"] if p.exists() else []
+        for n, a, b, *to in self.nudge:
+            if n == name.removesuffix("_b") and abs(float(a) - x) < 3 and abs(float(b) - y) < 3:
+                return None if to[0] == "gone" else (x + float(to[0]), y + float(to[1]))
+        return x, y
+
     def model(self, name, mesh, x, y, z, yaw=0, lift=(0, 0, 0), anim=1, **kv):
         """Show a model. `lift` (in the model's own directions) is the free spot in the air that gives it its light."""
+        moved = self.nudged(name, x, y)
+        if moved is None:
+            return
+        x, y = moved
         if "targetname" not in kv:                                      # nothing switches it: it can join the jungle's system
             if name not in self.shapes:
                 self.shapes[name] = mesh() if callable(mesh) else mesh
@@ -279,6 +294,7 @@ class Wild(Big):
                 self.moving.append((name, q, x, y, z, yaw, anim))
             else:
                 self.stands.append((name, float(x), float(y)))
+                self.where.append((name, x, y, z, yaw))
                 self.plants.append(((q, self.middle.get(name, q), "in" if self.indoor else "prop", self.simple.get(name, None if small else q)), x, y, z, yaw, 1.0, 0))
             return
         if name not in self.models:
@@ -296,8 +312,52 @@ class Wild(Big):
         self.m.box(x0, y0, z0, x1, y1, z1, "NULL", self.m.small)
 
     def crate(self, x, y, w=64, h=64, z=0, tex=None):
+        moved = self.nudged("crate", x, y)
+        if moved is None:
+            return
+        x, y = round(moved[0]), round(moved[1])
         self.footprint("crate", [(x, y), (x + w, y), (x + w, y + w), (x, y + w)], z, "ground" if z - self.ground(x, y)[0] < 40 else "stack")
-        super().crate(x, y, w, h, z, tex)
+        if self.loose is None:
+            super().crate(x, y, w, h, z, tex)
+        else:
+            self.loose.append((x, y, w, h, z, tex))
+
+    def crates_done(self):
+        """w.loose = []: crates under 64 and those that stand on another can be shot to pieces. What stood on one goes with it: nothing stays in the air. One that carries a model stays whole."""
+        m, C = self.m, self.loose or []
+        over = lambda p, q: abs(p[4] + p[3] - q[4]) < 3 and p[0] < q[0] + q[2] and q[0] < p[0] + p[2] and p[1] < q[1] + q[2] and q[1] < p[1] + p[2]  # noqa: E731
+        on = [[j for j, q in enumerate(C) if over(p, q)] for p in C]
+        under = {j for l in on for j in l}
+        carries = [any(p[0] - 4 < x < p[0] + p[2] + 4 and p[1] - 4 < y < p[1] + p[2] + 4 and abs(z - p[4] - p[3]) < 6 for _, x, y, z, _ in self.where) for p in C]
+        for i, p in enumerate(C):
+            if self.placed and i not in under and any(n == "crate" and o == "stack" and abs(P[:, 0].min() - p[0]) + abs(P[:, 1].min() - p[1]) < 1 and z == p[4] for n, P, z, o in self.placed):
+                g = self.ground(p[0] + p[2] / 2, p[1] + p[2] / 2)[0]
+                if p[4] - g > 40:
+                    print("a crate that stands on nothing we know:", p[:5], "ground", g)
+        soft = [(p[2] < 64 or i in under) and not c for i, (p, c) in enumerate(zip(C, carries))]
+        for i in range(len(C)):
+            soft[i] = soft[i] and all(soft[j] for j in on[i])
+        for i, (x, y, w, h, z, tex) in enumerate(C):
+            if not soft[i]:
+                super().crate(x, y, w, h, z, tex)
+                continue
+            b = []
+            m.box(x, y, z, x + w, y + w, z + h, {"*": (tex or self.crate_tex, "fit")}, b)
+            m.ent("func_breakable", b, material=1, health=50 if w < 64 else 80, targetname=f"loose{i}", **({"target": f"loose{on[i][0]}"} if on[i] else {}))
+        self.broken = sum(soft)
+
+    def fragile(self, name, mesh, x, y, z, yaw, box, material, health):
+        """Thing that can be shot to pieces: its unseen box breaks and takes the model with it."""
+        if self.nudged(name, x, y) is None:
+            return
+        self.count += 1
+        t = f"frail{self.count}"
+        self.model(name + "_b", mesh, x, y, z, yaw, (0, 0, box[5] + 12), targetname=t, spawnflags=1)
+        b = []
+        self.m.hull([tuple(map(round, p)) for p in self.turned(x, y, yaw, [(i, j, z + k) for i in (box[0], box[3]) for j in (box[1], box[4]) for k in (box[2], box[5])])], "NULL", b)
+        self.smash(b, t, material, health)
+        self.where.append((name, x, y, z, yaw))
+        self.shapes.setdefault(name, mesh() if callable(mesh) else mesh)
 
     def flattest(self, x, y, long, wide, reach=400, clear=40, free=()):
         """Places near (x, y) where something long x wide stands level, clear of everything placed so far and of the boxes in `free`: (height range, distance, x, y, yaw)."""
@@ -722,8 +782,9 @@ class Wild(Big):
         self.settled()
         for f in self.later:
             f()
+        self.crates_done()
         self.crowns()
-        self.harvest()
+        self.harvest(self.sector_size)
         self.meta["off"] = (self.ox, self.oy)
         self.meta["zones"] = [(-HALF, -HALF, HALF, HALF, SLAB, self.sky_z)]
         self.meta["core"] = [(int(self.axis[i]), int(self.axis[j]), int(self.axis[a + 1]), int(self.axis[b + 1])) for i, j, a, b in self.rects(self.core)]
@@ -732,6 +793,8 @@ class Wild(Big):
         (self.out / "meta.json").write_text(json.dumps(self.meta, default=float))
         n = lambda q: q.count() if q is not None else 0  # noqa: E731
         (self.out / "weights.json").write_text(json.dumps([{k: (n(q), n(self.middle.get(k, q)), n(self.simple.get(k, q))) for k, q in self.shapes.items()}, self.stands]))
+        tri = lambda q: np.array([[v[0] for v in (t[i:i + 3] if i % 2 == 0 else (t[i + 1], t[i], t[i + 2]))] for ts in q.strips.values() for t in ts for i in range(len(t) - 2)], np.float32) if q.strips else np.zeros((0, 3, 3), np.float32)  # noqa: E731
+        np.savez_compressed(self.out / "placed.npz", what=json.dumps([(name, float(x), float(y), float(z), float(yaw)) for name, x, y, z, yaw in self.where]), **{f"m_{k}": tri(q) for k, q in self.shapes.items()})      # for lab/props.py
         text = "".join(b for b in m.world + m.detail + m.small + [c for _, bs in m.ents for c in bs])
         keep = {k: v for k, v in self.tex.items() if f" {k} " in text}
         marks = "\n3ALAMAT: " + ", ".join(f"{i[1]} = {a}" for a, i in sorted(self.marks.items())) + "\n" if self.marks else ""

@@ -26,8 +26,10 @@ def outline(low, axis, full, n=96):
 
 
 class Dress:
-    def __init__(self, w, lighter=()):
-        """lighter: {name: triangles} of heavy solid things (no leaves) that get a simpler copy from 850 units on, made here. lab/weigh.py tells which are worth it."""
+    def __init__(self, w, lighter=(), gone=()):
+        """lighter: {name: triangles} of heavy solid things (no leaves) that get a simpler copy from 850 units on, made here. lab/weigh.py tells which are worth it. gone: small things of the rooms that nobody can make out across the map; they are not drawn from 1700 units on."""
+        self.gone = tuple(gone)
+        self.frail = {}                                                                     # {name: (material, health)}: these can be shot to pieces (1 wood, 2 metal, 4 stone and pottery)
         self.w, self.taken, self.lighter = w, [], dict(lighter)                          # wall spots in use: (x, y, half width, z0, z1) in the world
 
     def simpler(self, name, mesh):
@@ -44,12 +46,22 @@ class Dress:
                 self.w.simple[name] = far = A.low(q, self.lighter[name] // 3, name + "_far", 32, .7)
                 print(f"        far {name}: {far.count()}, outline {min(outline(far, k, q) for k in (0, 1, 2)):.0%}")
 
+    def _last(self, name):
+        if name.startswith(self.gone) and self.gone:
+            self.w.simple[name] = None
+
     def at(self, name, mesh, x, y, z=None, yaw=0, box=None, more=()):
         """Free-standing thing; box = half length, half depth, height of its solid shape (its middle at the origin), or six numbers; more: further boxes."""
         w = self.w
         X, Y = w.P(x, y)
         z = w.ground(X, Y)[0] if z is None else z
-        self.simpler(name, mesh)
+        X, Y = w.nudged(name, X, Y) or (X, Y)
+        if name in self.frail and box and not more:
+            b = box if len(box) == 6 else (-box[0], -box[1], 0, box[0], box[1], box[2])
+            w.fragile(name, mesh, X, Y, z, yaw, b, *self.frail[name])
+            w.footprint(name, w.turned2(X, Y, yaw, [(b[0], b[1]), (b[3], b[1]), (b[3], b[4]), (b[0], b[4])]), z, "earth")
+            return X, Y
+        self.simpler(name, mesh), self._last(name)
         w.model(name, mesh, X, Y, z, yaw)
         for k, b in enumerate(([box] if box else []) + list(more)):
             b = b if len(b) == 6 else (-b[0], -b[1], 0, b[0], b[1], b[2])
@@ -67,7 +79,7 @@ class Dress:
         self.taken.append((X, Y, wide / 2, z - 10, z + tall))
         yaw = math.degrees(math.atan2(n[1], n[0])) - 90
         X, Y = X + n[0] * off, Y + n[1] * off
-        self.simpler(name, mesh)
+        self.simpler(name, mesh), self._last(name)
         w.model(name, mesh, X, Y, z, yaw)
         if box:
             w.ghosthull([tuple(map(round, p)) for p in w.turned(X, Y, yaw, [(i, j, z + k) for i in (-box[0], box[0]) for j in (0, box[1]) for k in (0, box[2])])])
@@ -121,10 +133,8 @@ class Dress:
         w = self.w
         X, Y = w.P(x, y)
         q = lambda x0, y0, a, x1, y1, b: [tuple(map(round, p)) for p in w.turned(X, Y, yaw - 90, [(i, j, k) for i in (x0, x1) for j in (y0, y1) for k in (a, b)])]  # noqa: E731
-        for u in (-wide / 2, wide / 2 - 4):
-            w.m.hull(q(u, 1, z0, u + 4, 5, z1), {"*": tex}, w.m.small)
-        for z in range(int(z0) + 10, int(z1), 16):
-            w.m.hull(q(-wide / 2 + 4, 1, z, wide / 2 - 4, 4, z + 3), {"*": tex}, w.m.small)
+        f, g = w.turned(X, Y, yaw - 90, [(0, 0, 0), (0, 1, 0)])
+        w.m.ladder_look(*w.turned(X, Y, yaw - 90, [(0, 2, 0)])[0][:2], (g[0] - f[0], g[1] - f[1]), z0, z1)
         b = []
         w.m.hull(q(-wide / 2, 0, z0, wide / 2, 10, z1 + 2), "AAATRIGGER", b)
         w.m.ent("func_ladder", b)

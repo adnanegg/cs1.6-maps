@@ -7,9 +7,14 @@ import soviet as V
 import venice as VE
 from gadgets import Gadgets
 from medina import bed
-D_ = Dress(w, {"iron stove": 90, "smack": 330, "barrel": 30, "buoys0": 90, "buoys1": 90, "coil": 40, "cabinlamp": 18, "rack_": 90, "workbench": 110, "bunk": 36, "harbourlamp": 46, "table": 24, "couch": 60, "stool": 16})
+D_ = Dress(w, {"iron stove": 90, "smack": 330, "cradle": 90, "barrel": 30, "coil": 40, "cabinlamp": 18, "rack_": 90, "workbench": 110, "bunk": 36, "harbourlamp": 46, "table": 24, "couch": 60, "stool": 16}, gone=("iron stove", "cabinlamp", "coil", "table", "bunk", "stool", "sledge", "bench", "workbench", "couch", "codline", "beam", "switch"))
+D_.frail = {"barrel": (1, 40), "stool": (1, 15), "fishbox": (1, 30)}
+w.loose = []                                                                          # small crates break
+w.sector_size = 420
 for k_, q_ in (("netting", lambda: R.netting(far=True)), *((f"fishbox{n}", lambda n=n: N.fishbox(n, n, True)) for n in (1, 2, 3))):              # see-through nets and slats: the light versions are made by hand
     w.middle[k_] = w.simple[k_] = q_()
+for n in (1, 2, 3):
+    w.simple[f"fishbox{n}"] = N.fishbox(n, n, 2)
 rnd = random.Random(7)
 at, wall = D_.at, D_.wall
 H_ = N.House
@@ -150,10 +155,10 @@ for x, y, z1, d in ((1900 + 48, 1550, 24, 0), (3500 - 48, 2100, 24, 180), (1551,
     ladder(w, x, y, -120, z1, d)
 
 # ------------------------------------------------------------ smacks and rowboats
-for x, y, yaw in ((1660, 1560, 4), (2130, 1480, 178), (1420, 2560, 74), (2990, 3020, 88)):
+for x, y, yaw in ((1660, 1560, 4), (2130, 1480, 178), (1420, 2560, 74), (2990, 3030, 2)):
     N.smack(D_, x, y, WET - 27, yaw)
 far("rowboat", lambda: N.rowboat(True))
-for x, y, yaw, z in ((2350, 1700, 40, WET - 8), (3300, 2560, 100, WET - 8), (1180, 1900, 12, WET - 8), (3720, 1700, 150, WET - 8), (1720, 3040, 100, WET - 8), (4740, 1720, 60, 24), (1480, 3060, 30, 24)):
+for x, y, yaw, z in ((2530, 1600, 40, WET - 8), (3300, 2560, 100, WET - 8), (1180, 1900, 12, WET - 8), (3720, 1700, 150, WET - 8), (1720, 3040, 100, WET - 8), (4740, 1720, 60, 24), (1480, 3060, 30, 24)):
     at("rowboat", N.rowboat, x, y, z, yaw, more=((-24, -84, 0, 24, 84, 24),))
 
 # ------------------------------------------------------------ racks of cod
@@ -192,6 +197,8 @@ for u in (100, 225, 350):
 HALL.put(D_, "hoistbeam", N.hoist, 410, 0, 268, -90)
 wall_ = lambda h, side, u, z, name, mesh: h.put(D_, name, mesh, *{"s": (u, -h.b / 2 - 1), "n": (u, h.b / 2 + 1), "w": (-h.a / 2 - 1, u), "e": (h.a / 2 + 1, u)}[side], z, {"s": 180, "n": 0, "w": 90, "e": -90}[side])  # noqa: E731
 buoys = lambda k: (lambda: N.buoys(6, k))  # noqa: E731
+for k_ in (0, 1):
+    w.middle[f"buoys{k_}"] = w.simple[f"buoys{k_}"] = N.buoys(6, k_, far=True)
 for h, s, u, z in ((HALL, "s", 60, 150), (HALL, "w", 120, 150), (CAB["water"], "w", 60, 118), (CAB["green"], "n", 0, 116), (CAB["quayside"], "s", 120, 112), (SHED, "s", -140, 140), (SEAH, "e", 100, 150), (SEAH, "w", 0, 150)):
     wall_(h, s, u, z, f"buoys{int(u) % 2}", buoys(int(u) % 2))
 for x, y, a in ((1000, 2650, 90), (760, 3560, 80), (4180, 1560, 170), (3130, 2520, 70) if False else (2900, 2560, 20), (2060, 3260, 0) if False else (3650, 3250, 40)):
@@ -268,6 +275,14 @@ for _, (x, y, z), steps, _ in K_.TESTS:                                         
             x, y = x + s_[2] * 215 * math.cos(math.radians(s_[1])), y + s_[2] * 215 * math.sin(math.radians(s_[1]))
 
 
+for i, g in enumerate(RIDGES[:-1]):                                                                 # no ridge ends in a flat top
+    c, o = g.representative_point(), list(g.simplify(12).exterior.coords)[:-1]
+    if not g.exterior.is_ccw:
+        o = o[::-1]
+    X, Y = w.P(c.x, c.y)
+    w.model(f"crest{i}", lambda: N.crest([(x - c.x, y - c.y) for x, y in o], i + 1, 200, (230, 210, 130, 130, 170)[i]), X, Y, 360, 0, (0, 0, 460))
+
+
 def rock(X, Y, r, h, z=None):
     """The same as a model, for everything that need not hide what is behind it: much cheaper, and it looks better. World position."""
     k = rnd.randrange(3)
@@ -289,14 +304,10 @@ def crag(x, y, r, h):
     w.middle[n] = w.simple[n] = N.crag(r, h, k, True)
     w.model(n, lambda: N.crag(r, h, k), X, Y, SEA, yaw, (0, 0, h + 40))
     c = [(math.cos(math.tau * (q + .5) / 6), math.sin(math.tau * (q + .5) / 6)) for q in range(6)]
-    m.hull([(round(X + a * r * f), round(Y + b_ * r * f), round(SEA + h * t)) for a, b_ in c for f, t in ((.9, -.01), (.9, .5), (.4, .93))], "NULL", m.detail)
+    m.hull([(round(X + a * r * f), round(Y + b_ * r * f), round(SEA + h * t)) for a, b_ in c for f, t in ((1.0, -.01), (.52, .88))], "NULL", m.detail)
     w.ban(X, Y, r + 40)
 
 
-# the skerries: a spine of rock north of the island cuts the harbour in two, two more stand west and east. Without them everybody sees (and the engine draws) all of the village at once.
-for x, y, r, h in ((1330, 2800, 130, 520), (1550, 2770, 160, 620), (1760, 2800, 170, 700), (1965, 2755, 160, 660), (2160, 2780, 130, 600), (2640, 2780, 140, 620), (2830, 2800, 170, 740), (3030, 2765, 160, 680), (3230, 2780, 150, 580), (3725, 2770, 140, 580), (3910, 2800, 150, 660), (4070, 2830, 120, 520),
-                   (1390, 1960, 130, 500), (1550, 2020, 160, 600), (1710, 2020, 120, 500), (3150, 1960, 140, 560), (3280, 1840, 130, 480)):
-    crag(x, y, r, h)
 for x, y, r, h in ((2330, 2170, 70, 120), (2920, 2450, 100, 160), (2880, 2080, 70, 90), (4100, 2320, 60, 80), (1500, 4150, 70, 110), (620, 3620, 70, 100), (900, 2960, 70, 80), (3480, 760, 60, 80), (4560, 1090, 70, 100), (3900, 4660, 90, 140), (4900, 2700, 70, 100)):
     if w.heights(*w.P(x, y)):
         rock(*w.P(x, y), r, h)
@@ -323,10 +334,9 @@ for a, b_, lo, hi, tex, q_, home, n in sorted(w.fronts(120), key=lambda f: (f[0]
 X, Y = w.P(4955, 2349)
 CQ = lambda pts: [tuple(map(round, p)) for p in w.turned(X, Y, 109.5, pts)]  # noqa: E731  x along the cliff, y away from it
 b = []
-lip_ = ((-118, .5, 6, -14), (-78, .72, -2, 0), (-28, .94, -8, 0), (26, .84, -2, 0), (74, .95, -6, 0), (118, .55, 4, -10))      # along the cliff: how far it reaches out, its underside, its top
-bow = lambda f, lo, hi: [(-90, 206 + lo), (4 * f, 206 + lo), (46 * f, 216 + lo), (66 * f, 236), (66 * f, 256 + hi * .5), (44 * f, 286 + hi), (0, 318 + hi), (-90, 350 + hi)]  # noqa: E731
-for (x0, *f0), (x1, *f1) in zip(lip_, lip_[1:]):
-    lump(w, CQ([(x0, *p) for p in bow(*f0)] + [(x1, *p) for p in bow(*f1)]), "drift", rnd, b, near=.998)
+lip_ = ((-118, .5, 6, -14), (-52, .88, -6, 0), (36, .92, -4, 0), (118, .55, 4, -10))      # along the cliff: how far it reaches out, its underside, its top
+bow = lambda f, lo, hi: [(-90, 206 + lo), (14 * f, 206 + lo), (66 * f, 236), (62 * f, 264 + hi * .5), (0, 318 + hi), (-90, 350 + hi)]  # noqa: E731
+lump(w, CQ([(x_, *p) for x_, *f_ in lip_ for p in bow(*f_)]), lambda n: "NULL" if n[0] * math.sin(math.radians(109.5)) - n[1] * math.cos(math.radians(109.5)) > .97 else "drift", rnd, b, near=.998)     # one block: pieces that touch cut each other to ribbons
 up_ = ((-250, .3, 300, 350), (-185, .8, 268, 392), (-118, 1, 262, 430), (-20, 1.15, 322, 452), (60, 1.05, 322, 440), (118, 1, 268, 424), (190, .75, 276, 380), (240, .3, 306, 344))                       # the slope it hangs from stays
 w.model("snowslope", lambda: N.slope(up_), X, Y, 0, 109.5, (0, 90, 330))
 m.ent("func_door", b, targetname="cornice", angles="90 0 0", speed=600, wait=-1, lip=150 - 184, dmg=150, spawnflags=0, movesnd=0, stopsnd=0)

@@ -344,6 +344,32 @@ def coach(L=342, H=150, n=3200, light=1.5):
     return m
 
 
+def onwheels(m, L=342):
+    """The coach with its wheels on: they stand on z = 0."""
+    k = use(m, "rail")
+    for y in (-L * .36, -L * .24, L * .24, L * .36):
+        for s_ in (-1, 1):
+            m.tube(k, [(s_ * 34, y, 15), (s_ * 40, y, 15)], 15, 10, 1, 40, k)
+        bar(m, k, -34, y - 2.5, 12, 34, y + 2.5, 17, "nstb")
+    return m
+
+
+def rails(L=420, z=5, posts=0):
+    """Two rails to stand a coach on, on sleepers; posts: on legs that go so far down, over a pit."""
+    m = Mesh()
+    k, d = use(m, "rail"), use(m, "wood")
+    for s_ in (-1, 1):
+        bar(m, k, s_ * 37 - 3, -L / 2, 0 if not posts else -4, s_ * 37 + 3, L / 2, z, "nsewtb")
+    if posts:
+        for y in np.linspace(-L / 2 + 24, L / 2 - 24, 5):
+            for s_ in (-1, 1):
+                bar(m, k, s_ * 37 - 4, y - 4, -posts, s_ * 37 + 4, y + 4, -4, "nsew")
+    else:
+        for y in np.arange(-L / 2 + 14, L / 2, 36):
+            bar(m, d, -56, y - 6, 0, 56, y + 6, 2, "nsewt")
+    return m
+
+
 def _engine(a):
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     green = np.clip((g - np.maximum(r, b)) / 50, 0, 1)[..., None]

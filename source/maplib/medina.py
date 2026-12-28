@@ -258,6 +258,8 @@ def lantern(arm=26):
         x, y = math.cos(t) * R, math.sin(t) * R
         u = np.array((-math.sin(t), math.cos(t))) * R * .24
         m.quad(g, (x - u[0], y - u[1] + arm, zl), (x + u[0], y + u[1] + arm, zl), (x + u[0], y + u[1] + arm, zh), (x - u[0], y - u[1] + arm, zh))
+    if not arm:
+        m.tube(i, [(0, 0, -9), (0, 0, 22)], .8, 4)                                          # chain up to the ceiling
     if arm:
         m.tube(i, [(0, 0, -14), (0, arm * .5, 2), (0, arm, 0), (0, arm, -6)], 1.1, 4)
         bar(m, i, -3, 0, -22, 3, 2, 4, "newtb")
@@ -342,6 +344,7 @@ def stall(L=120, D=54, col="band_red+sand", seed=1, step=0):
             bar(m, w, x - 2, y - 2, 0, x + 2, y + 2, h, "nsew")
     m.quad(w, (X, D, 30), (-X, D, 30), (-X, 4, 42), (X, 4, 42), (0, 0, 1, .5))
     m.quad(w, (X, D, 0), (-X, D, 0), (-X, D, 30), (X, D, 30), (0, 0, 1, .4))
+    m.quad(w, (-X, 4, 0), (X, 4, 0), (X, 4, 42), (-X, 4, 42), (0, 0, 1, .55), both=True)                 # the seller's side is closed too: nothing hangs in the air from behind
     for x, s in ((X, 1), (-X, -1)):
         q = [(x, 4, 0), (x, 4, 42), (x, D, 30), (x, D, 0)]
         m.quad(w, *(q if s < 0 else q[::-1]), (0, 0, .5, .4), both=True)
@@ -362,7 +365,7 @@ def stall(L=120, D=54, col="band_red+sand", seed=1, step=0):
         x = -X + L * (i + .5) / k
         for j, y in enumerate((18, 38)):
             z = 42 - 12 * (y - 4) / (D - 4)
-            with m.at(x, y, z):
+            with m.at(x, y, z - .6, roll=-math.degrees(math.atan2(12, D - 4))):                          # the bowls lie flat on the slope
                 m.lathe(use(m, "clay"), [(7, 0), (12, 5), (11, 6)], 7)
                 m.lathe(use(m, "wool_" + cols[(i * 2 + j) % 6]), [(11, 5), (5, 11), (0, 15)], 7)
     return m

@@ -101,7 +101,7 @@ class House:
         self.rise = rise or round(b / 2 * 1.04)                                    # a little more than 45 degrees: nobody stands on such a roof
         wall = "wall" + wall
         self.wall, self.inner, self.holes, self.windows, self.doors, self.over, self.base = wall, inner, list(holes), list(windows), list(doors), over, base
-        self.closed = closed
+        self.closed, self.snow = closed, snow + 5
         self.c, self.s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         m = w.m
         T = self.T
@@ -120,13 +120,17 @@ class House:
             for zz, us, hole in storeys:                                           # (height, (u0, u1), hole or None)
                 for q in self.minus((us[0], -b / 2 + t, us[1], b / 2 - t), hole):
                     m.hull([T(u, v, z + zz + k) for u in (q[0], q[2]) for v in (q[1], q[3]) for k in (-8, 0)], {"*": "planks", "bottom": under}, m.detail)
-        o, ge = over, 16
+        o, ge, ceiling = over, 16, []
         for k in (-1, 1):                                                          # boards and, on them, the snow
             e = b / 2 + o
             ze = h - o * r / (b / 2)
             L_ = a + 2 * ge
             R_ = self.along([(-a / 2 - ge, v, zz) for v, zz in ((0, h + r), (k * e, ze))], (L_, 0, 0))                # one block: boards below, snow on top and at the edges
-            m.hull(R_ + [(x_, y_, z_ + snow + 5) for x_, y_, z_ in R_], lambda n: ("NULL" if closed else under) if n[2] < -.3 else roof, m.detail)
+            m.hull(R_ + [(x_, y_, z_ + snow + 5) for x_, y_, z_ in R_], "NULL", m.detail)        # the snow itself is drawn by trim()
+            if not closed:                                                         # the boards below: an entity of its own, or every wall that touches the roof cuts them (48 pieces a house, now 6)
+                m.hull(R_ + [(x_, y_, z_ - 1) for x_, y_, z_ in R_], lambda n: under if n[2] < -.3 else "NULL", ceiling)
+        if ceiling:
+            m.ent("func_illusionary", ceiling, skin=-1)
         P = [T(u, v, 0)[:2] for u, v in ((-a / 2, -b / 2), (a / 2, -b / 2), (a / 2, b / 2), (-a / 2, b / 2))]
         if closed:
             w.footprint(name or "house", P, z - base, "stilts")
@@ -252,6 +256,21 @@ class House:
                     for q in ([(-x, v * b, h), (x, v * b, h), (x, y0, z0 - 5), (-x, y0, z0 - 5)], *([(e * a, 0, z1 - 5), (e * (a + ge - 2), 0, z1 - 5), (e * (a + ge - 2), v * b, h), (e * a, v * b, h)] for e in (-1, 1))):
                         q = [np.array(c, float) for c in q]
                         m.quad("soffit", *(q if np.cross(q[1] - q[0], q[3] - q[0])[2] < 0 else [q[1], q[0], q[3], q[2]]), (0, 0, 3, .6))
+        g_, e_, s_ = a + 16, b + o, self.snow                                      # the snow on the roof: as blocks it cost the engine twelve polygons a house
+        ze, L_ = h - o * k_, math.hypot(b + o, r + o * k_)
+        m.skin("roofsnow", F_.surface("snow_02", 128, 128, 1.3, (.9, .97, 1.1)))
+        for v in (-1, 1):
+            if v > 0:
+                q = [(g_, e_, ze + s_), (-g_, e_, ze + s_), (-g_, 0, h + r + s_), (g_, 0, h + r + s_)]
+            else:
+                q = [(-g_, -e_, ze + s_), (g_, -e_, ze + s_), (g_, 0, h + r + s_), (-g_, 0, h + r + s_)]
+            m.quad("roofsnow", *q, (0, 0, 2 * g_ / 260, L_ / 260))
+            m.quad("roofsnow", (q[0][0], q[0][1], ze), (q[1][0], q[1][1], ze), q[1], q[0], (0, 0, 2 * g_ / 260, s_ / 260))
+            for s in (-1, 1):
+                P = [(s * g_, v * e_, ze), (s * g_, 0, h + r), (s * g_, 0, h + r + s_), (s * g_, v * e_, ze + s_)]
+                if (s > 0) != (v < 0):
+                    P = [P[1], P[0], P[3], P[2]]
+                m.quad("roofsnow", *P, (0, 0, L_ / 260, s_ / 260))
         for side, u, z, wd, ht, look in self.windows:
             n = f"pane{look}{int(abs(u) * 7 + z) % 3}"
             use(m, n)
@@ -382,16 +401,19 @@ def stilts(L, h, step=110, two=True, W=0):
     return m
 
 
-def buoys(n=6, seed=1, R=13):
-    """Net floats on a rope, hung on a wall (y = 0)."""
+def buoys(n=6, seed=1, R=13, far=False):
+    """Net floats on a rope, hung on a wall (y = 0). far: rougher balls without the ropes."""
     m, r = use(Mesh(), "orange", "pink", "iron"), random.Random(seed)
     for i in range(n):
         x, z, q = (i - (n - 1) / 2) * 1.35 * R + r.uniform(-3, 3), -r.uniform(18, 46), R * r.uniform(.7, 1)
         c = ("orange", "orange", "pink")[r.randrange(3)]
-        t = np.linspace(0, math.pi, 5)
-        m.tube(c, [(x, q + 1, z + q * math.cos(k)) for k in t], [max(.4, q * math.sin(k)) for k in t], 7)
+        t = np.linspace(0, math.pi, 4 if far else 5)
+        m.tube(c, [(x, q + 1, z + q * math.cos(k)) for k in t], [max(.4, q * math.sin(k)) for k in t], 4 if far else 7)
+        if far:
+            continue
         m.tube("iron", [(x, q + 1, z + q), (x * .8, 1.5, 0)], .7, 3)
-    m.tube("iron", [(-n * .6 * R, 1.5, 0), (n * .6 * R, 1.5, 0)], 1, 3)
+    if not far:
+        m.tube("iron", [(-n * .6 * R, 1.5, 0), (n * .6 * R, 1.5, 0)], 1, 3)
     return m
 
 
@@ -464,6 +486,27 @@ def crag(r=150, h=560, seed=1, far=False):
         w0 = math.atan2(c[1], c[0])
         ang = [w0 + (math.atan2(p[1], p[0]) - w0 + math.pi) % math.tau - math.pi if math.hypot(p[0], p[1]) > r * .3 else w0 for p in f]
         m.tri(b if up else a, *f, [(p[0] / 180, p[1] / 180) if up else (g * round(math.tau * r / 300) / math.tau, -p[2] / 300) for p, g in zip(f, ang)], N_)
+    return m
+
+
+def crest(P, seed=1, foot=200, rise=150):
+    """Broken, snowed-in top for a block of rock with the outline P (counter-clockwise, round the origin). z = foot is the flat top it hides; the origin lies lower, in open air, so that lod.py can ask who sees it."""
+    m, q = Mesh(), random.Random(seed)
+    a, b = m.skin("crag", cliffskin()), m.skin("rocksnow", rockskin(1))
+    n = len(P)
+    ax = max(P, key=lambda p: math.hypot(*p))
+    wave = [q.uniform(0, 1) for _ in P]
+    R = [[(x * f(i) + g * ax[0], y * f(i) + g * ax[1], foot + z(i)) for i, (x, y) in enumerate(P)] for f, g, z in (
+        (lambda i: 1 + 3 / math.hypot(*P[i]), 0, lambda i: -10), (lambda i: q.uniform(.9, .97), 0, lambda i: rise * (.12 + .4 * wave[i])),
+        (lambda i: q.uniform(.6, .78), 0, lambda i: rise * (.3 + .35 * wave[i])), (lambda i: q.uniform(.22, .36), .14, lambda i: rise * (.62 + .3 * wave[i])))]
+    top = (ax[0] * .2, ax[1] * .2, foot + rise)
+    F = [f for i in range(3) for k in range(n) for o in ((k + 1) % n,) for f in ((R[i][k], R[i][o], R[i + 1][o]), (R[i][k], R[i + 1][o], R[i + 1][k]))] + [(R[-1][k], R[-1][(k + 1) % n], top) for k in range(n)]
+    for f in F:
+        N_ = np.cross(np.subtract(f[1], f[0]), np.subtract(f[2], f[0]))
+        N_ = N_ / max(1e-6, np.linalg.norm(N_))
+        up = N_[2] > .5
+        side = np.array((-N_[1], N_[0])) / max(.05, math.hypot(N_[0], N_[1]))
+        m.tri(b if up else a, *f, [(p[0] / 180, p[1] / 180) if up else ((p[0] * side[0] + p[1] * side[1]) / 300, -p[2] / 300) for p in f], N_)
     return m
 
 
@@ -551,7 +594,7 @@ def fishbox(n=3, seed=1, far=False):
     m.skin("slat", F_.surface("weathered_planks", 64, 64, 1.1)), m.skin("dark", F_.surface("weathered_planks", 32, 32, .4))
     if far:
         bar(m, "slat", -30, -19, 1, 30, 19, n * 21 - 2, "nsew", 40)
-        for i in range(1, 2 * n):
+        for i in range(1, 2 * n) if far < 2 else ():
             for s in (-1, 1):                                                    # the dark gaps between the slats
                 z = i * 10.5 - 1
                 m.quad("dark", (s * -30, s * -19.4, z), (s * 30, s * -19.4, z), (s * 30, s * -19.4, z + 2), (s * -30, s * -19.4, z + 2))

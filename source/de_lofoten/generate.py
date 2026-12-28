@@ -22,16 +22,16 @@ m, kit = w.m, Kit(w)
 add = kit.surface
 _rock = F_.blend(F_.dyed("cliff_side", (104, 106, 112), 512, 512, keep=.12, contrast=1.05), F_.dyed("rock_face_03", (98, 102, 110), 512, 512, keep=.15, contrast=1.25), 3, .45, .3)
 _snow = F_.surface("snow_02", 512, 512, 1.2, (.98, 1.0, 1.04))
-w.add("cliff", N.ledges(_rock, _snow), 1.9)
+w.add("cliff", N.ledges(_rock, _snow), 2)
 w.add("cave", F_.dyed("rock_face_03", (96, 98, 104), 256, 256, keep=.15, contrast=1.1), 1.5)
-add("snow", "snow_01", 512, 1.3, 1.02, (1, 1.01, 1.05)), add("drift", "snow_02", 256, 2, 1.08, (1, 1.01, 1.04)), add("snowroof", "snow_02", 256, 2.2, 1.1, (1, 1.01, 1.04))
+add("snow", "snow_01", 512, 2, 1.02, (1, 1.01, 1.05)), add("drift", "snow_02", 256, 2, 1.08, (1, 1.01, 1.04)), add("snowroof", "snow_02", 256, 2.2, 1.1, (1, 1.01, 1.04))
 add("seabed", "coast_sand_rocks_02", 256, 3.5, .7, (.8, .98, 1.02)), add("stonebase", "medieval_wall_01", 256, .7, .85, (.95, 1, 1.05), .5), add("gravel", "asphalt_02", 256, 1, .9, (1, 1, 1.04))
 for k_ in N.COLOURS:
     w.add("wall" + k_, N.boards(N.COLOURS[k_]), .95)
 w.add("panel", N.boards((186, 182, 164)), .85), w.add("panelblue", N.boards((104, 128, 140)), .85), w.add("panelgreen", N.boards((122, 138, 112)), .85)
 w.add("casing", N.pic("white"), 1), w.add("ice", N.ice(), 2), w.add("thinice", N.thin(), 1.5)
-add("planks", "weathered_planks", 256, 1.0, 1.0, (1, .98, .96), .6), add("floorwood", "brown_planks_03", 256, 1.0, .95), add("rawboards", "weathered_plank_siding", 256, 1.0, 1.2, (1, .96, .9), .7)
-add("trunk", "weathered_brown_planks", 128, .5, .62, (1, .98, .95), .5, turn=1), add("eaves", "weathered_planks", 256, 1.1, .8, (1, .96, .9), .7), add("sill", "weathered_planks", 256, .6, .7, turn=1)
+add("planks", "weathered_planks", 256, 1.25, 1.0, (1, .98, .96), .6), add("floorwood", "brown_planks_03", 256, 1.0, .95), add("rawboards", "weathered_plank_siding", 256, 1.0, 1.2, (1, .96, .9), .7)
+add("trunk", "weathered_brown_planks", 128, 2, .62, (1, .98, .95), .5, turn=1), add("eaves", "weathered_planks", 256, 1.7, .8, (1, .96, .9), .7), add("sill", "weathered_planks", 256, .6, .7, turn=1)
 kit.tex.update(planks="planks", trunk="trunk", eaves="eaves", thatch="snowroof", gable="planks", base="stonebase", hutin="rawboards")
 R_ = random.Random(12)
 
@@ -59,7 +59,25 @@ def tunnel(name, pts, wide=150, h=140, floor="gravel", sky=0, wall=None, **kv):
 
 SEA, WET = -190, -44
 # ------------------------------------------------------------ the harbour and the island in it
-out("harbour", [(1050, 1400), (2100, 1230), (3300, 1330), (3980, 1750), (4060, 2500), (3720, 3060), (2900, 3260), (1900, 3220), (1000, 2950), (850, 2300)], SEA, 560)
+from shapely.geometry import Polygon, box  # noqa: E402
+from shapely.ops import unary_union  # noqa: E402
+SEA_ = Polygon(rough([(1050, 1400), (2100, 1230), (3300, 1330), (3980, 1750), (4060, 2500), (3720, 3060), (2900, 3260), (1900, 3220), (1000, 2950), (850, 2300)], 26))
+# six ridges of rock stand in it, solid up to the sky: channels and jetties run between them. Without them everybody sees (and the engine draws) the whole village at once.
+state_ = R_.getstate()                                                                                # everything after this keeps the shape it had without the ridges
+RIDGES = [Polygon([(round(a), round(b)) for a, b in rough(q, 16, 130)]) for q in (
+    [(1270, 1720), (1760, 1710), (1850, 1840), (2030, 2060), (2010, 2220), (1720, 2280), (1530, 2130), (1240, 2110)],
+    [(1590, 2570), (1720, 2550), (2110, 2490), (2210, 2650), (2220, 2860), (2050, 2920), (1690, 2910)],
+    [(2720, 2600), (2900, 2580), (3290, 2720), (3370, 2790), (3280, 2860), (2730, 2870)],
+    [(2200, 1760), (2670, 1730), (2670, 1850), (2560, 1930), (2330, 1930)],
+    [(3100, 1600), (3340, 1570), (3350, 2090), (3220, 2180), (3130, 1990), (2960, 1910), (3040, 1790)],
+    [(3630, 2770), (3900, 2700), (4200, 2700), (4200, 3200), (3640, 3200)])]
+cut_ = sorted({0, 9000, *(round(r.representative_point().x) for r in RIDGES)})
+for i_, (a_, b_) in enumerate(zip(cut_, cut_[1:])):                                                 # a place has no holes: cut through every ridge
+    g_ = SEA_.difference(unary_union(RIDGES)).intersection(box(a_, 0, b_, 9000))
+    for k_, q_ in enumerate(getattr(g_, "geoms", [g_])):
+        if q_.area > 3000:
+            out(f"harbour {i_} {k_}", [(round(a), round(b)) for a, b in list(q_.exterior.coords)[:-1]], SEA, 560, amp=0)
+R_.setstate(state_)
 out("holmen", [(2240, 2040), (2880, 1980), (3080, 2300), (2860, 2640), (2320, 2600), (2150, 2330)], 24, 600, amp=12, rank=4)
 # ------------------------------------------------------------ south: where the ferry lands
 out("south quay", [(1300, 420), (3000, 380), (3420, 640), (3400, 1330), (3300, 1370), (2100, 1250), (1420, 1440), (1000, 1330), (1040, 700)], 8, 470, rank=3, amp=10)

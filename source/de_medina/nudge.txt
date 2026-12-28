@@ -1,0 +1,4 @@
+# found by lab/props.py: things that stood in a wall. name x y (world), then the way out, or gone
+carpet3 -585 580 -12 0
+crate 1770 -1280 -32 0
+stall4 1340 -20 0 72

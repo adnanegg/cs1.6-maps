@@ -5,6 +5,7 @@ cones share one code path.
 """
 import itertools
 import math
+import random
 import struct
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -46,8 +47,32 @@ def label(w, h, bg, lines, fg=(20, 20, 20), frame=None, sigma=8):
     return text(img, lines, fg)
 
 
+def ladder_picture():
+    """Two rails and rungs with nothing between them, 32 x 32: stands in for {ladder1 of the game, under its name (lab/classic.py takes ours out, the player's own game puts its picture there)."""
+    rnd = random.Random(5)
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    for y in range(32):
+        for x in range(32):
+            rail = 1 if x < 5 else -1 if x > 26 else 0
+            rung = 5 <= x <= 26 and y % 16 in (6, 7, 8, 9)
+            if rail or rung:
+                v = {0: 150, 1: 176, 2: 160, 3: 132, 4: 92}[x if rail == 1 else x - 27] if rail else {6: 184, 7: 158, 8: 126, 9: 82}[y % 16]
+                v += rnd.uniform(-10, 10)
+                img.putpixel((x, y), (int(v), int(v * .95), int(v * .86), 255))
+    return img
+
+
 def miptex(name, img):
     assert len(name) <= 15 and img.width % 16 == 0 and img.height % 16 == 0, name
+    if name[0] == "{":                                                                  # colour 255 of the palette is what one looks through
+        w, h = img.size
+        see = img.convert("RGBA").getchannel("A").point(lambda a: 255 if a < 128 else 0)
+        q = img.convert("RGB").quantize(255)
+        pal = (bytes(q.getpalette() or [])[:765].ljust(765, b"\0") + b"\0\0\xff")
+        q.paste(255, mask=see)
+        mips = [q.tobytes()] + [q.resize((w // s, h // s), Image.NEAREST).tobytes() for s in (2, 4, 8)]
+        offs = [40 + sum(map(len, mips[:i])) for i in range(4)]
+        return struct.pack("<16s6I", name.encode(), w, h, *offs) + b"".join(mips) + struct.pack("<H", 256) + pal + b"\0\0"
     q = img.convert("RGB").quantize(251 if name[0] == "!" else 256)
     pal = bytes(q.getpalette() or [])[:768].ljust(768, b"\0")
     if name[0] == "!":
@@ -139,6 +164,7 @@ def lift(axis, p, v):
 
 class Map:
     def __init__(self, textures, scales):
+        textures.setdefault("{ladder1", ladder_picture())
         self.sizes = {k: v.size for k, v in textures.items()}
         self.scales = scales
         self.world, self.detail, self.small, self.ents, self.ghostly = [], [], [], [], []          # ghostly: seen and shot, but players collide with something simpler (CLIP)
@@ -178,6 +204,11 @@ class Map:
             if scale == "fit":
                 along = [dot(vec, p) for p in on]
                 k = (max(along) - min(along)) / texels
+                off = -min(along) / k
+            elif isinstance(scale, tuple) and scale[0] == "across":                       # once from side to side, and as large the other way
+                along = [dot(vec, p) for p in on]
+                wide = [dot(s, p) for p in on]
+                k = (max(wide) - min(wide)) / self.sizes[name][0]
                 off = -min(along) / k
             elif isinstance(scale, tuple):
                 along = [dot(vec, p) for p in on]
@@ -233,10 +264,18 @@ class Map:
             xs = sorted((x + dx * a, x + dx * b)) if dx else (x - w, x + w)
             ys = sorted((y + dy * a, y + dy * b)) if dy else (y - w, y + w)
             return xs[0], ys[0], lo, xs[1], ys[1], hi
-        self.box(*slab(0, 3, z0, z1), {side: tex, "*": "NULL"}, self.small)
+        self.ladder_look(x + dx * 2, y + dy * 2, (dx, dy), z0, z1)
         zone = []
         self.box(*slab(3, 8, z0, z1), "AAATRIGGER", zone)
         self.ent("func_ladder", zone)
+
+    def ladder_look(self, x, y, out, z0, z1, wide=32):
+        """The ladder one sees: a flat picture nobody can bump into or stand on. (x, y) is its middle, `out` the way it faces."""
+        s = (-out[1], out[0])
+        pts = [(round(x + s[0] * u + out[0] * v), round(y + s[1] * u + out[1] * v), z) for u in (-wide / 2, wide / 2) for v in (0, 2) for z in (z0, z1)]
+        b = []
+        self.hull(pts, lambda u: ("{ladder1", ("across",)) if abs(u[0] * out[0] + u[1] * out[1]) > .8 else "NULL", b)
+        self.ent("func_illusionary", b, rendermode=4, renderamt=255)
 
     def sign(self, side, x, y, z, w, h, tex):
         """Thin picture on a wall, one polygon. (x, y, z) is the middle of its back."""

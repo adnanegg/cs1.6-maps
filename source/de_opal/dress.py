@@ -8,7 +8,9 @@ from medina import bed
 from PIL import ImageEnhance
 
 rnd = random.Random(1915)
-D_, G = Dress(w, dict(sofa=90, bed=140, table=90, oldute=500, wreck=500, blower=600, caravan=420, cart=240, barrow=160, rack=110, grinder=120, generator=300, television=60, stove=60)), Gadgets(m, w.name)
+D_, G = Dress(w, dict(sofa=90, bed=140, table=90, oldute=500, wreck=500, blower=600, caravan=420, cart=240, barrow=160, wallrack=110, rack=110, grinder=120, generator=300, television=60, stove=60)), Gadgets(m, w.name)
+D_.frail = {"barrel": (2, 60), "chair": (1, 15)}
+w.loose = []                                                                          # small crates break
 w.add("crate", ImageEnhance.Brightness(M.pic("crate")).enhance(1.04), 1)
 
 
@@ -258,7 +260,7 @@ print("rocks:", n_rock)
 w.indoor = True
 tele = lambda: A.thing("Television_01", 260, 34)  # noqa: E731
 FURN = {"glass": (lambda: V.wallunit(("glass", "glass", "glass")), 138, 92, (69, 22, 92)), "drawers": (lambda: V.wallunit(("drawers", "drawers", "drawers")), 138, 92, (69, 22, 92)), "bed": (lambda: A.fit("vintage_day_bed", 500, 150, 62, 60, at=(-75, 0, 0), size=128), 150, 60, (75, 62, 26)),
-        "rack": (lambda: V.rack(128, 76, 40, True, 3), 128, 80, (64, 40, 76)), "stove": (lambda: A.fit("electric_stove", 0, 38, 36, 42, at=(-19, 0, 0), size=128), 40, 42, (19, 36, 42)), "cabinet": (lambda: A.fit("painted_wooden_cabinet", 0, 90, 28, 44, at=(-45, 0, 0), size=128), 90, 46, (45, 28, 44)), "sofa": (V.couch, 150, 60, (75, 48, 24)),
+        "rack": (lambda: V.wallrack(128, 76, 40, True, 3), 128, 80, (64, 40, 76)), "stove": (lambda: A.fit("electric_stove", 0, 38, 36, 42, at=(-19, 0, 0), size=128), 40, 42, (19, 36, 42)), "cabinet": (lambda: A.fit("painted_wooden_cabinet", 0, 90, 28, 44, at=(-45, 0, 0), size=128), 90, 46, (45, 28, 44)), "sofa": (V.couch, 150, 60, (75, 48, 24)),
         "seam0": (lambda: O.opalseam(0), 120, 30, None), "seam1": (lambda: O.opalseam(1, 160, 34), 160, 34, None), "seam2": (lambda: O.opalseam(2, 90, 26), 90, 26, None)}
 
 
@@ -266,7 +268,7 @@ def put(kind, x, y, deg, z, up=0):
     f, wide, tall, bx = FURN[kind]
     for turn_ in (0, 90, -90, 180):
         try:
-            return wall(kind, f, x, y, D_.clear(x * 128, y * 128, deg + turn_, z + up, wide / 2, tall, 560), z + up, wide, tall, bx)
+            return wall({"rack": "wallrack"}.get(kind, kind), f, x, y, D_.clear(x * 128, y * 128, deg + turn_, z + up, wide / 2, tall, 560), z + up, wide, tall, bx)
         except (SystemExit, AssertionError):
             continue
     print("WARNING, no wall for", kind, "at", (x, y, z))

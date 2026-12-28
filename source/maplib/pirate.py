@@ -127,10 +127,24 @@ def netting(L=140, h=110, seed=1, posts=True, far=False):
     return m
 
 
-def hammock(L=150, col="sail", h=64):
+def spar(L, r=5):
+    m = Mesh()
+    use(m, "wood")
+    m.tube("wood", [(0, 0, 0), (L, 0, 0)], r, 6, 1, 60, "wood")
+    return m
+
+
+def pole(h, r=6):
+    m = Mesh()
+    use(m, "wood")
+    m.tube("wood", [(0, 0, 0), (0, 0, h)], r, 6, 1, 60, "wood")
+    return m
+
+
+def hammock(L=150, col="sail", h=64, posts=True):
     """Hammock along x between two hooks at height h; it hangs down to a third of that."""
     m = Mesh()
-    use(m, col, "rope")
+    use(m, col, "rope", "wood")
     n = 9
     rows = []
     for j in range(5):
@@ -140,6 +154,10 @@ def hammock(L=150, col="sail", h=64):
     for s in (-1, 1):
         for v in (-1, 0, 1):
             m.tube("rope", [(s * L * .36, v * 9, h * .42 + 24 + 9 * v * v), (s * L / 2, 0, h)], .9, 3, 1, 24)
+        if posts:                                                           # it hangs from something: a post with a strut and a foot
+            m.tube("wood", [(s * (L / 2 + 4), 0, 0), (s * (L / 2 + 4), 0, h + 14)], 4, 6, 1, 40)
+            m.tube("wood", [(s * (L / 2 + 34), 0, 1), (s * (L / 2 + 5), 0, h * .7)], 2.6, 5, 1, 40)
+            m.tube("wood", [(s * (L / 2 + 4), -22, 2), (s * (L / 2 + 4), 22, 2)], 3, 5, 1, 40)
     return m
 
 

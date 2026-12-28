@@ -616,6 +616,14 @@ def litter(seed=1, r=70, kind="paper"):
     return m
 
 
+def wallrack(*a, **kv):
+    """The same, for a wall: its back at y = 0."""
+    m = rack(*a, **kv)
+    d = kv.get("deep", a[2] if len(a) > 2 else 40) / 2
+    m.strips = {k: [[((p[0][0], p[0][1] + d, p[0][2]), *p[1:]) for p in t] for t in v] for k, v in m.strips.items()}
+    return m
+
+
 def rack(L=128, h=76, deep=40, goods=True, seed=1):
     """Shop shelf that stands free, with what was left in it."""
     m, r = Mesh(), random.Random(seed)

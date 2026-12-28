@@ -1,0 +1,37 @@
+# found by lab/props.py: things that stood in a wall. name x y (world), then the way out, or gone
+sign_WORK-1 -973 -1247 6.2 -3.2
+win_greyx -823 2228 gone
+shop_woodteal -914 -1996 gone
+win_greenx -849 1996 gone
+shop_woodgreen -987 1996 gone
+win_tealx -736 -2060 gone
+win_green2 -364 1696 gone
+shop_woodgreen -212 1696 gone
+shop_rollgrey 1073 2228 gone
+win_teal0 890 -2218 gone
+scooter -870 755 -40 0
+plant -858 -1280 gone
+plant -2138 -1741 gone
+barrel -1165 -704 -36 0
+tyres -2150 -883 20 0
+plant -691 -934 0 -40
+plant -205 -589 -21 -12
+plant 794 218 32 0
+crate -1126 -1907 -48 0
+crate -1408 -1882 0 -16
+crate -2125 678 0 -16
+crate 1651 -1856 -32 -16
+crate 2381 -1165 -16 0
+crate 653 1638 0 -16
+crate 2125 358 0 -16
+crate -1318 -915 -16 0
+crate -870 525 -32 0
+crate 1050 960 48 0
+crate 512 -320 0 -16
+crate 333 -589 0 -16
+crate -218 -269 0 -16
+crate -205 192 -16 0
+crate 1715 371 0 -16
+crate -1395 -1939 0 -18
+crate -1382 -922 -16 0
+crate 1229 2227 gone

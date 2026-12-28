@@ -9,6 +9,8 @@ from medina import bed
 
 rnd = random.Random(1500)
 D_ = Dress(w)
+D_.frail = {"chair": (1, 15), "boxes": (1, 20), "sacks": (3, 20), "fruit": (1, 20)}
+w.loose = []                                                                          # small crates break
 w.add("crate", M.pic("crate"), 1)
 c_ = lambda v: v * 128  # noqa: E731
 

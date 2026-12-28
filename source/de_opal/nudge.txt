@@ -1,0 +1,11 @@
+# found by lab/props.py: things that stood in a wall. name x y (world), then the way out, or gone
+saltbush2 2509 461 0 52
+saltbush1 2432 -2253 -28 48
+saltbush1 -435 -2560 0 56
+saltbush2 -1613 -691 40 0
+saltbush2 1485 -819 45 -26
+saltbush2 1792 1152 gone
+crate -1856 1254 -16 -16
+crate 2547 1971 -32 0
+crate 1331 -1971 16 0
+crate -2125 1331 16 -16

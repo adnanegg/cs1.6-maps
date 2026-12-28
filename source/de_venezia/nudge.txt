@@ -1,0 +1,28 @@
+# found by lab/props.py: things that stood in a wall. name x y (world), then the way out, or gone
+sign_GOND-1 -639 372 0.0 -7.0
+door_brown -168 -172 gone
+door_brown 2208 -2048 gone
+lantern -2320 1628 -36 0
+chimney -1048 366 -36 0
+chimney -814 472 44 0
+chimney -632 -1056 -52 0
+chimney -672 1948 0 32
+chimney -360 1296 36 0
+chimney -384 1948 0 32
+chimney -274 472 0 52
+chimney -24 1296 -48 0
+chimney 216 422 52 0
+chimney 160 1624 0 36
+chimney 968 -976 gone
+chimney 1000 -34 -36 0
+chimney 2168 -1488 36 0
+crate -1280 -794 -32 0
+crate -205 -205 -32 0
+crate -960 1894 0 -16
+crate 1203 -1267 0 -16
+crate -198 -141 -32 0
+crate -1459 1805 -16 0
+crate -461 1178 0 -16
+crate 563 1171 0 -16
+chimney -580 102 gone
+chimney -2544 -108 gone

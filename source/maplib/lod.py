@@ -238,6 +238,7 @@ def main(bsp, plan):
     data[old[0]:sum(old)] = bytes(old[1])
     data += vis
     bsp.write_bytes(data)
+    assert len(vis) <= 2 ** 21, f"error: visibility table of {len(vis)} bytes, the format allows 2097152: fewer leaves, that is fewer blocks (NULL ones count) in open places"
     print(f"lod: {len(rooms)} rooms, {n} leaves, table {old[1]} -> {len(vis)} bytes")
 
 

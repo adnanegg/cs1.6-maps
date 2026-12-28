@@ -270,6 +270,10 @@ class Town(Wild):
                 off = abs(np.dot(n, np.subtract(P[3], P[0]))) / np.linalg.norm(n)
                 for T in ([P] if off < .01 else [(P[0], P[1], P[2]), (P[0], P[2], P[3])]):       # four corners that are not in one plane give a floor people fall through: two triangles always are
                     m.hull(sorted({(x, y, z) for x, y, a in T for z in (z0 - 8, a)}), {"*": tex, "bottom": "NULL"}, m.detail)
+                for (a, b), (e, f), z in ((c[1::-1], c[2:], z1), (c[:2], c[3:1:-1], z0)):      # the floors at both ends lie on a grid of 4, the slope does not: a sill closes the dark crack
+                    a, b, e, f = (np.asarray(v, float) for v in (a, b, e, f))
+                    out_ = lambda p, q: p + (p - q) / np.linalg.norm(p - q) * 4  # noqa: E731
+                    m.hull([(round(x), round(y), h) for x, y in (a, out_(a, b), out_(e, f), e) for h in (z - 8, z)], {"*": tex, "bottom": "NULL"}, m.detail)
                 continue
             n = max(1, round((z1 - z0) / rise))
             for i in range(n):
@@ -460,10 +464,7 @@ class Town(Wild):
         q = lambda u, v: (px + n[0] * v + s[0] * u, py + n[1] * v + s[1] * u)  # noqa: E731
         slab = lambda u0, u1, v0, v1, a, b: [(*map(round, q(u, v)), z) for u in (u0, u1) for v in (v0, v1) for z in (a, b)]  # noqa: E731
         m = self.m
-        for u in (-wide / 2, wide / 2 - 4):
-            m.hull(slab(u, u + 5, 1, 6, z0, z1), {"*": tex}, m.small)
-        for z in range(int(z0) + 10, int(z1), 16):
-            m.hull(slab(-wide / 2 + 4, wide / 2 - 4, 1, 5, z, z + 4), {"*": tex}, m.small)
+        m.ladder_look(*q(0, 2), n, z0, z1)
         zone = []
         m.hull(slab(-wide / 2, wide / 2, 0, 10, z0, z1 + 2), "AAATRIGGER", zone)
         m.ent("func_ladder", zone)

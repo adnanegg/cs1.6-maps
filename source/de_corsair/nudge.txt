@@ -1,0 +1,13 @@
+# found by lab/props.py: things that stood in a wall. name x y (world), then the way out, or gone
+netting -470 -1810 0 12
+crate 868 1318 0 -16
+crate -1408 -1398 -16 0
+crate -1578 1452 0 -16
+crate 592 2272 -32 0
+crate -2048 -308 0 16
+sign_GALL1_CAVE-1 1150 1760 0 -7
+chest 2430 -1160 -22 -34
+keg 660 1860 -14 -24
+crate -1542 748 44 0
+crate -1332 1388 gone
+crate 1812 -108 gone

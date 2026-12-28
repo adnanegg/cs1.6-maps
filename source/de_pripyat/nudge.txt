@@ -1,0 +1,7 @@
+# found by lab/props.py: things that stood in a wall. name x y (world), then the way out, or gone
+car_red -1920 422 36 0
+sign_FUNF1 688 1536 0.0 -7.0
+canopy2 -144 -1472 gone
+crate 2074 1306 16 0
+crate -1203 -1933 -22 -34
+pipe274 192 -1319 gone

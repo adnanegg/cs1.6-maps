@@ -4,6 +4,7 @@ Plan coordinates are cells of 80 units, x east and y north; heights are plain un
 Every map draws its own floor plan with room / door / ramp and adds its own machines.
 """
 import json
+import re
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -110,6 +111,8 @@ class Big(Gear, Props):
     def add(self, name, img, scale=1):
         assert len(name) <= 15, name
         assert not name.lower().startswith(("sky", "null", "clip", "origin", "hint", "skip", "bevel", "solidhint", "aaatrigger")), f"{name}: the compiler gives this name a meaning of its own"
+        if name == "crate" and img.width > 64:                                          # as large as the crate of the game that takes its place (lab/classic.py)
+            img = img.resize((64, 64), 1)
         self.tex[name] = img
         self.m.sizes[name] = img.size
         self.scales[name] = scale
@@ -236,6 +239,26 @@ class Big(Gear, Props):
 
     def crates(self, *spots, z=0):
         self.cover(*((s[0] + .5, s[1] + .5) for s in spots), z=z)
+
+    def soften(self):
+        """Crates that stand alone, with nothing on them, can be shot to pieces. The ones people climb on (touching another crate) stay. Wild maps do this with w.loose."""
+        if hasattr(self, "loose"):
+            return
+        layer = lambda bs: [(P := [tuple(map(int, q)) for q in re.findall(r"\( (-?\d+) (-?\d+) (-?\d+) \)", b)]) and [min(c) for c in zip(*P)] + [max(c) for c in zip(*P)] for b in bs]  # noqa: E731
+        near = lambda p, q, e: all(p[k] - e < q[k + 3] and q[k] < p[k + 3] + e for k in (0, 1))  # noqa: E731
+        D = layer(self.m.detail)
+        spans = D + layer(self.m.world + self.m.small + [c for _, bs in self.m.ents for c in bs])
+        L = [i for i, b in enumerate(self.m.detail) if " crate " in b]
+        out = []
+        for i in L:
+            p = D[i]
+            alone = not any(j != i and near(p, D[j], 24) and p[2] - 8 < D[j][5] and D[j][2] < p[5] + 8 for j in L)
+            free = not any(s is not p and near(p, s, 0) and p[5] - 4 <= s[2] <= p[5] + 6 for s in spans)
+            if alone and free:
+                out.append(i)
+        for at in sorted(set(out), reverse=True):
+            self.smash([self.m.detail.pop(at)], None, 1, 60)
+        print(f"{len(out)} of {len(L)} crates can be shot to pieces")
 
     def stack(self, x, y, z=0):
         """Three crates to climb."""
@@ -561,6 +584,7 @@ class Big(Gear, Props):
         self.meta["off"] = (self.ox, self.oy)
         self.meta["zones"] = [(q.x0, q.y0, q.x1, q.y1, q.z0, q.z1) for q in self.zones]
         (out / "meta.json").write_text(json.dumps(self.meta))
+        self.soften()
         text = "".join(b for b in m.world + m.detail + m.small + [c for _, bs in m.ents for c in bs])
         keep = {k: v for k, v in self.tex.items() if f" {k} " in text}
         super().finish(out, keep, {k: v for k, v in self.sounds.items() if k in used}, self.title.upper() + "\n\n" + self.briefing.strip() + "\n" + ("\n3ALAMAT: " + ", ".join(f"{i[1]} = {a}" for a, i in sorted(self.marks.items())) + "\n" if self.marks else ""), skyname=self.sky, message=self.title, MaxRange=8192)

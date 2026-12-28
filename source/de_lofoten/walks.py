@@ -45,6 +45,6 @@ TESTS = [
     along("road tunnel up", 24, (4900, 2330), (4950, 2300), (5250, 2700), (5260, 3300), (5120, 3760), (4950, 4000)), along("road tunnel down", 152, (4950, 4000), (5120, 3760), (5260, 3300), (5250, 2700), (4950, 2300)), along("south tunnel", 8, (4240, 780), (4300, 800), (4760, 960), (5020, 1420), (4860, 1900)),
     along("row to the yard, west", 8, (3960, 1600), (4010, 1900)), along("row to the yard, east", 8, (4520, 1500), (4540, 1850)), along("slipway out of the water", -140, (3780, 2180), (4300, 2180), goal=(None, None, U(24))),
     # out of the water
-    *[(f"ladder at {x}, {y}", (x + 26 * math.cos(math.radians(d)), y + 26 * math.sin(math.radians(d)), -90), [("swim", (d + 180) % 360, .9, -50), ("climb", (d + 180) % 360, 2.4)], (None, None, U(24))) for x, y, d in ((1948, 1550, 0), (3452, 2100, 180), (1551, 2374, 126), (2628, 3130, 0), (3060, 2210, 330), (2108, 2392, 80))],
+    *[(f"ladder at {x}, {y}", (x + 26 * math.cos(math.radians(d)), y + 26 * math.sin(math.radians(d)), -90), [("swim", (d + 180) % 360, .9, -50), ("climb", (d + 180) % 360, 1.7)], (None, None, U(24))) for x, y, d in ((1948, 1550, 0), (3452, 2100, 180), (1551, 2374, 126), (2628, 3130, 0), (3060, 2210, 330), (2108, 2392, 80))],
     along("aboard the smack", 24, (1900, 1500), (1760, 1540)),
 ]

@@ -6,6 +6,7 @@ from paint import liquid
 
 rnd = random.Random(26)
 w.add("crate", M.pic("crate"), 1)
+w.loose = []                                                                          # small crates break
 taken = []                                                                                     # wall spots in use: (x, y, half width, z0, z1) in the world
 
 
@@ -21,6 +22,7 @@ for n_, f_, k_ in (("lantern", lambda: M.lantern(), 60), ("jars1", lambda: M.jar
 def at(name, mesh, x, y, z, yaw=0, box=None, lit=None):
     """Free-standing thing; box = half length, half depth, height of its solid shape (its middle at the origin), or six numbers."""
     X, Y = w.P(x, y)
+    X, Y = w.nudged(name, X, Y) or (X, Y)
     w.model(name, mesh, X, Y, z, yaw)
     if box:
         b = box if len(box) == 6 else (-box[0], -box[1], 0, box[0], box[1], box[2])
@@ -273,7 +275,7 @@ at("potA", lambda: A.fit("planter_pot_clay", 100, 30, 30, 26, at=(-15, -15, 0), 
 # ------------------------------------------------------------ dyer's and tea seller's houses
 w.indoor = True
 bulb(3100, 1780, 188), bulb(3440, 1730, 188), bulb(3500, 1470, 150, 90, hang=False), bulb(3750, 3300, 300), bulb(3500, 3390, 276, 100, hang=False), bulb(2890, 1780, 164, 80, hang=False)
-wall("skein130", lambda: M.skeins(130, 3), 3100, 1780, 90, 170, 130, 5, off=14), at("bales1", lambda: M.bales(1), 3020, 1700, 64, 0, (50, 30, 54)), at("bales2", lambda: M.bales(2), 3170, 1870, 64, 5, (50, 30, 54)), at("loom", M.loom, 3110, 1880, 64, 180, (54, 6, 92)) if False else None
+wall("skein130", lambda: M.skeins(130, 3), 3100, 1780, 90, 170, 130, 5, off=6), at("bales1", lambda: M.bales(1), 3020, 1700, 64, 0, (50, 30, 54)), at("bales2", lambda: M.bales(2), 3170, 1870, 64, 5, (50, 30, 54)), at("loom", M.loom, 3110, 1880, 64, 180, (54, 6, 92)) if False else None
 rug(2, 3110, 1780, 64, 90)
 for x, y, c_ in ((3360, 1640, "red"), (3360, 1840, "blue"), (3530, 1720, "saff")):
     w.basin(*w.P(x, y), 26, 34, 64, 98, 92, "pit", "!dye" + c_, 8, amount=225)

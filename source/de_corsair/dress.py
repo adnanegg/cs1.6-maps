@@ -4,6 +4,8 @@ import shapes as SH  # noqa: E402
 import shapely as _sh  # noqa: E402
 from medina import bed  # noqa: E402
 D_ = Dress(w)
+D_.frail = {"keg": (1, 40), "stool": (1, 15)}
+w.loose = []                                                                          # small crates break
 rnd = random.Random(12)
 at, wall = D_.at, D_.wall
 from PIL import ImageEnhance  # noqa: E402
@@ -138,6 +140,11 @@ Z0, Z1 = TOP + 84, ez + 92
 L = math.dist((X0, Y0), (X1, Y1))
 yaw_, dip = math.degrees(math.atan2(Y1 - Y0, X1 - X0)), Z0 - Z1
 at("slide", lambda: R.rope(L + 40, dip * (L + 40) / L, 0, 2, 3), sx, sy, Z0, yaw_)
+_m = G.place(-250, 0)                                                                                                    # an arm on the mast holds it, a post at the other end
+at("arm", lambda: R.spar(math.dist(_m, (sx, sy)) + 8, 5), *_m, Z0 + 3, math.degrees(math.atan2(*(np.array(w.P(sx, sy)) - w.P(*_m))[::-1])))
+_e = w.P(sx, sy) + np.array((X1 - X0, Y1 - Y0)) * (L + 34) / L - w.P(0, 0)
+_g = w.ground(*w.P(*_e))[0]
+at("post", lambda: R.pole(Z0 - dip * (L + 34) / L + 8 - _g, 6), *_e, _g, 0, (6, 6, round(Z0 - dip - _g)))
 nx, ny = -(Y1 - Y0) / L, (X1 - X0) / L
 ux, uy = (X1 - X0) / L, (Y1 - Y0) / L
 END = L * (Z0 - 205) / dip                                                                                               # let go here, high enough above the people on the pier
@@ -228,7 +235,7 @@ for (x, y, z, a_) in ((3420, 4500, 160, 270), (3600, 4500, 160, 270), (4100, 450
     at("cannon", R.cannon, x, y, z, a_, (44, 24, 44))
 for i, (x, y, z) in enumerate(((2140, 1010, 40), (5000, 1560, 24), (1020, 4060, 24), (3700, 3960, 24), (2560, 860, 8), (2900, 420, 8))):
     if w.heights(*w.P(x, y)) and z != 40:
-        at("coil", R.coil, x, y, z, i * 50)
+        at("coil", R.coil, x, y, z, i * 50) if w.ground(*w.P(x, y))[0] > z - 4 else print("no ground under the coil at", (x, y, z))
 w.indoor = True
 tbl = R.table  # noqa: E731
 stool = R.stool  # noqa: E731
@@ -240,7 +247,7 @@ at("table", tbl, 4760, 4120, 160, 20, (48, 24, 36)), at("stool", stool, 4790, 41
 at("table", tbl, *G.place(-600, -90), 152, 90, (48, 24, 36)), at("hammock", R.hammock, *G.place(-560, 120), 152, 90)
 w.indoor = False
 for x, y, z, a_ in ((900, 2560, 24, 40), (1200, 4060, 24, 0), (3000, 900, 8, 20), (4580, 2700, 24, 60), (2330, 890, 8, 0)):
-    at("netting", R.netting, x, y, z, a_)
+    at("netting", R.netting, x, y, z, a_) if w.ground(*w.P(x, y))[0] > z - 4 else print("no ground under the net at", (x, y, z))
 at("netting", R.netting, 1400, 1590, 8, 130)
 for i, (x, y, z, h) in enumerate(((2330, 240, 8, 260), (3130, 230, 8, 300), (2300, 940, 8, 280), (2990, 940, 8, 240), (640, 2600, 24, 280), (1840, 4180, 24, 260), (4780, 2620, 24, 270), (4190, 1310, 24, 240), (3900, 4100, 24, 250), (3380, 5080, 160, 260), (4420, 4540, 160, 230))):
     if w.heights(*w.P(x, y)):

@@ -1,5 +1,7 @@
 # Start here: CS 1.6 map builder
 
+**Picking up the work? Read [HANDOVER.md](HANDOVER.md) first:** where it stopped, the restore point, what is open.
+
 Python scripts write complete Counter-Strike 1.6 maps: geometry, textures, models, sounds, bot navigation. One folder per map with a
 `generate.py`; everything reusable lives in `maplib/`. `de_amazon` is the reference: copy its methods, never its look.
 
@@ -57,6 +59,9 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 | `shapes.py`, `skins.py`, `mdl.py` | own models, painted skins, the .mdl writer |
 | `lod.py`, `see.c` | after the compile: level of detail and hiding what hills and houses cover |
 | `bigcheck.py`, `checks.py`, `bspcheck.py` | automatic checks: reachability, spawns, timing, sight lines, hostages, polygons |
+| `lab/descend.py`, `lab/fixladders.py` | ladders: a real player with W held at every ladder; the repair of the climbing zones after every compile |
+| `lab/props.py`, `lab/hollow.py`, `lab/blank.py` | things that float or stand in walls; models with a side missing; sides of blocks without a picture (many false alarms) |
+| `lab/classic.py` | ladder and crates from the player's own game, by name; called by `pack.sh` (`OWN=1` keeps ours) |
 | `makebig.sh`, `pack.sh`, `lab/` | build, package, measure, photograph, play |
 
 ## Making or upgrading a map
@@ -73,6 +78,15 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 9. After changing shared code, generate two other maps and compare their `.map` files (ignore the wad path) with the old ones: they must not change by accident.
 
 If only models or skins changed and the `.map` is identical, keep the compile: regenerate, compare, `pack.sh`.
+
+## What the owner found by playing (test for these before every release)
+
+1. **Ladders:** walk straight on with W, from every open side, and you must go down: `lab/descend.py <map>`. Use only `ladder`, `rungs`, `freeladder` or `ships.ladder`: what one sees of a ladder must never be solid.
+2. **Nothing floats and nothing is sunk in a wall:** `lab/props.py <map>`, then look at each place it names. Hanging things need a post, a chain or a hook that one can see. Small repairs go into `<map>/nudge.txt`.
+3. **No way is blocked by furniture:** `lab/walks.py <map>` through every door and window.
+4. **Things are closed from behind and below** (stalls, shelves, racks, stairs): `lab/hollow.py <map>` and pictures from the back.
+5. **Enough things break:** `w.loose = []` for small crates, `Dress.frail` for barrels, chairs, jars and sacks. `Big` maps do it by themselves for crates that stand alone.
+6. **Crates and ladders look like those of the game,** the rest belongs to the place.
 
 ## Colours
 
@@ -126,12 +140,13 @@ Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` i
 - **`lab/paths.py <map>` first.** It tries the plain walks of `walks.py` on the compiled map in one second, without the engine and without VIS or light, and names the pieces that stand near a blocked spot. Generate, CSG, BSP, `paths.py` takes ten seconds; use it after every change of furniture. `walks.py` in the engine stays the real test.
 - Reserve the tested paths before loose things are strewn (`w.ban` along every walk, see `de_lofoten/dress.py`), or a rock lands on a stair.
 - `lab/faces.py <map> x,y,z` says which textures, places and heights the world polygons in sight belong to: the way to find what makes a view heavy.
-- **Open water shows the engine the whole map at once.** `de_lofoten` went from about 50 to 80 fps in its worst view with a spine of rock across the harbour. Tall rocks are models round a hull of `NULL` (`lofoten.crag` and `crag()` in its `dress.py`): the core stops eyes and bullets, costs no polygons, and as detail it costs no VIS time. The same rocks as textured world brushes made VIS take minutes and added 350 polygons.
+- **Open water shows the engine the whole map at once.** `de_lofoten` stayed below 70 fps in its worst view with tall loose rocks in the harbour; six ridges that are simply not carved (`RIDGES` in its `generate.py`, solid up to the sky, with a `lofoten.crest` model on each flat top) brought it to 85 and made the visibility table smaller too. Loose tall rocks are models round a hull of `NULL` (`lofoten.crag` and `crag()` in its `dress.py`): the core stops eyes and bullets, costs no polygons, and as detail it costs no VIS time. The same rocks as textured world brushes made VIS take minutes and added 350 polygons.
 - The insides of door and window openings belong to the model with the casings (`House.strip`, `House.trim`): hundreds of tiny faces less.
 - `Town.prism` cuts a block whose side bends by a hair; the compiler takes such sides for one plane ("Illegal Brush").
 - **The compiler can lose collision without an error** ("Ambiguous leafnode content" in `make.log` is only a hint). `lab/sink.py <map>` finds floors that people see and fall through, `lab/brushat.py <map> x,y,z` names the blocks there. Cures, in this order: no four-cornered slope that is not flat; `lab/clip.sh <map>` tries the compiler's four ways to build collision and writes the best to `<map>/clip.txt` (check afterwards that `bigcheck` finds no "spots with no way out": one way closed holes in `de_corsair` and opened 90 traps); `Hull.floor(plate=True)`, an unseen second deck as an entity.
 - `lab/ladders.py <map>`: is something above or in front of a ladder? A pier can cover one.
 - **Look at light models from afar.** `Dress(w, {piece: n})` prints how much of the outline its light copy keeps and says LOOK AT IT below 75%. The old simplifier ate hulls, table legs and shelves, and turned see-through nets blue; `assets.lighter` keeps loose parts whole. `lab/lows.py` draws both side by side.
+- **What a polygon costs:** one world polygon is worth about 14 model triangles. What helped, in order: solid ground between open places; roofs as part of the house model over a `NULL` block; ceilings as `func_illusionary`, so that walls do not cut them; coarse texture scales on thin trims and wide floors (a face is cut every 240 texels: a trim at scale .5 breaks every 120 units); one block instead of touching blocks in one entity; `Dress(gone=...)` for things in rooms that nobody can make out across the map; `w.sector_size` smaller while the visibility table stays below 2 MB (`lod.py` now stops above it).
 - `lab/drawn.py <map>`: polygons by picture and distance in the most expensive direction.
 - `Town.flow = True` lets the picture of a cliff run on round its corners.
 - Things that a shot sets off: in `lab/drive.sh` use `give weapon_9mmAR`, `+attack`. Its weapons do no damage until `sk_plr_9mmAR_bullet1 8` (also 2 and 3) and `restart`; `AUTO="name:seconds"` sets an entity off by a clock instead.
@@ -140,7 +155,8 @@ Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` i
 
 ## Where things stand (December 2026)
 
-- 33 maps are in the repository. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
+- After this list was written all maps went through a repair round; its results are in [HANDOVER.md](HANDOVER.md).
+- 33 maps are in the repository, a 34th (`de_petra`) only as source. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
 - `de_amazon`, fourth edition, **approved by the owner after playing it**: photo textures, new houses, scanned props, culling, bot navigation. Estimated 70 to 107 fps in the worst direction of each spot, before 41 to 57. **Not yet measured in the original game.**
 - `de_medina`, second edition: rebuilt after the owner played the first one and listed what was wrong (sounds, doors, clutter, posters, oven, well, stalls, pigeons, no signs); **the second edition is not yet played**. `generate.py` holds the town, `dress.py` everything in it, `PLAN.md` the idea. Estimated 113 fps or more in the worst direction of all spots that were measured; not measured in the original game.
 - `de_pripyat`: new, plan in cells of 128 units, `Town.steps(rise=0)` makes the smooth pool floor, `Town.picture()` draws the plan. Passed walks, plates, sight lines and bot rounds; **not yet played by a person**. Estimated 110 fps or more at every measured spot.
@@ -148,7 +164,7 @@ Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` i
 - `de_venezia`: new, canals and stone bridges (`venice.py`: windows, bridges, gondolas, furnace, `flat_view` = a flat picture of a wall piece for the distance). Passed the map checks, 111 walks, 21 street plates, the barge and bot rounds; **not yet played by a person**. Estimated 90 to 179 fps in the worst direction of each spot.
 - `de_hanoi`: new, a street with a running train (`hanoi.py`: lanterns, stalls, scooter, signal lamps; the train is a `func_train` with a clock in `generate.py`/`dress.py`). Passed the map checks, the walks, signs, the train (rails kill, the roof carries) and bot rounds; **not yet played by a person**. Estimated 93 fps or more in the worst direction of each spot.
 - `de_opal`: new, a desert mining town on three floors (`opal.py`: machine-cut sandstone, seams, bulbs, minecart, winch, showcase; `dress.py`: arched ceilings, leaning rocks, `tor`, tanks). Passed the map checks, 30 walks over every ramp, incline, shaft and tank, the generator, the jump into the hole (about 25 to 30 health) and bot rounds; **not yet played by a person**. Estimated 142 fps or more in the worst direction of each spot.
-- `de_lofoten`: new, a fishing village in the snow round a harbour (`lofoten.py`: `House` in boards with casings, stilts, racks of dried cod, boats, `crag`, `rock`, rendered mountains `shore`). Passed the map checks, 127 walks, 13 signs, bot rounds, and with a real player the hoist, the thin ice (shot through, then the dive) and the cornice that shuts the tunnel; **not yet played by a person**. Estimated 68 to 128 fps in the worst direction of each spot, about like `de_amazon`; the open harbour is what costs.
+- `de_lofoten`: new, a fishing village in the snow round a harbour (`lofoten.py`: `House` in boards with casings, stilts, racks of dried cod, boats, `crag`, `rock`, rendered mountains `shore`). Passed the map checks, 127 walks, 13 signs, bot rounds, and with a real player the hoist, the thin ice (shot through, then the dive) and the cornice that shuts the tunnel; **not yet played by a person**. Estimated 85 to 144 fps in the worst direction of each spot (T and the breakwater stay below 100).
 - Next for de_amazon if it is not enough: shorten the long views along the river (west ford is the heaviest) with bends and hills.
 - Known and open: nobody has yet seen a bot lead a hostage all the way to the rescue zone; `overview.png` shows an old de_amazon; the thin white line that a tester saw at site A was never reproduced here.
 - Test guide and results: `../testing/de_amazon/`.

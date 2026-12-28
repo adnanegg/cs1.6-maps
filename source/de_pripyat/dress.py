@@ -5,6 +5,8 @@ from medina import bed
 
 rnd = random.Random(86)
 D_ = Dress(w)
+D_.frail = {"chair": (1, 15), "chairw": (1, 15), "boxes": (1, 20)}
+w.loose = []                                                                          # small crates break
 w.add("crate", __import__("medina").pic("crate"), 1)
 c_ = lambda v: v * 128  # noqa: E731
 
@@ -244,7 +246,7 @@ for sx in (-1, 1):                                                              
 (X, Y) = w.P(FX, FY)
 m.box(X + 34, Y - 64, 271, X + 78, Y + 64, 275, "steelfloor", m.detail)
 D_.freeladder(FX + 78, FY, 128, 275, 0)
-rail_ = lambda L=128: A.join(*[(lambda q: (q.tube(V.use(q, "steel"), [(-L / 2, 0, z), (L / 2, 0, z)], 1.4, 4), q)[1])(V.Mesh()) for z in (18, 36)])  # noqa: E731
+rail_ = lambda L=128: A.join(*[(lambda q: (q.tube(V.use(q, "steel"), P, 1.4, 4), q)[1])(V.Mesh()) for P in ([(-L / 2, 0, 18), (L / 2, 0, 18)], [(-L / 2, 0, 36), (L / 2, 0, 36)], [(-L / 2, 0, 0), (-L / 2, 0, 36)], [(L / 2, 0, 0), (L / 2, 0, 36)])])  # noqa: E731
 at("fitrail", lambda: rail_(44), (FX + 56) / 128, (FY + 63) / 128, 275, 0), at("fitrail", lambda: rail_(44), (FX + 56) / 128, (FY - 63) / 128, 275, 0)
 RX, RY = 34.25, 30.75
 X, Y = w.P(RX * 128, RY * 128)
@@ -255,7 +257,7 @@ for x in np.linspace(-246, 246, 5):
         w.ghosthull([(round(X + x + i), round(Y + y + j), z) for i in (-4, 4) for j in (-4, 4) for z in (136, 286)])
 for k, (x, y, yaw) in enumerate(((-150, -90, 20), (-96, 60, 250), (-20, -110, 100), (30, 96, 170), (96, -40, 310), (160, 90, 60), (170, -120, 200), (-190, 110, 330), (56, -130, 80))):
     col = ("red", "blue", "yellow", "teal")[k % 4]
-    at("bumper_" + col, lambda: V.bumper(col), RX + x / 128, RY + y / 128, 136, yaw, (34, 24, 32))
+    at("bumper_" + col, lambda: V.bumper(col), RX + x / 128, RY + y / 128, 132, yaw, (34, 24, 36))
 crate(32.1, 32.6, 64), crate(36.2, 28.6, 64), crate(36.2, 29.2, 48), crate(33.6, 28.2, 64), crate(30.6, 31.7, 64)
 rim_ = [(q0 * 128, q1 * 128, q2 * 128, q3 * 128) for q0, q1, q2, q3 in ((21.94, 24.2, 22, 24.93), (21.5, 24.19, 22, 24.25), (21.5, 24.875, 22, 24.93))] + [(x0 * 128, y0 * 128, x1 * 128, y1 * 128) for x0, y0, x1, y1 in ((29.06, 31.8, 29.125, 32.5), (29.75, 31.8, 29.81, 32.5))]
 for x0, y0, x1, y1 in rim_:
