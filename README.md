@@ -9,7 +9,7 @@
 3. If you had an older `de_amazon`, delete the folder `models/de_amazon` before copying. The new bot file `maps/de_amazon.nav` is included.
 4. Start a game on any `de_...` map from the list.
 
-The ladders and wooden crates are the ones of the original game: the maps name them and your game loads them from its own `.wad` files (nothing of the game is in here). If a map stops with "couldn't open ... .wad", that file is missing in your `cstrike` folder.
+Most ladders and wooden crates are the ones of the original game (Corsair and Lofoten have their own wooden ladders): the maps name them and your game loads them from its own `.wad` files (nothing of the game is in here). If a map stops with "couldn't open ... .wad", that file is missing in your `cstrike` folder.
 
 ## Maps
 
