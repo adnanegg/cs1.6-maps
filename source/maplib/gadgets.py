@@ -48,5 +48,9 @@ class Gadgets:
         assert len(kv) <= 16, name
         self.m.ent("multi_manager", targetname=name, origin=self.m.nowhere, **kv)
 
+    def shown(self, name, target, yes):
+        """Fired by its name it shows or hides a model. Unlike a toggle it cannot get out of step when a round starts anew."""
+        self.m.ent("env_render", targetname=name, target=target, origin=self.m.nowhere, rendermode=0 if yes else 2, renderamt=255 if yes else 0, rendercolor="0 0 0", renderfx=0)
+
     def shake(self, name, at, radius=700):
         self.m.ent("env_shake", targetname=name, origin=at, amplitude=8, frequency=60, duration=0.6, radius=radius)

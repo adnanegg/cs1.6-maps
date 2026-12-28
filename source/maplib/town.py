@@ -256,6 +256,8 @@ class Town(Wild):
             n = max(1, round((z1 - z0) / rise))
             for i in range(n):
                 t0, t1 = i / n, (i + 1) / n
+                if i == n - 1:
+                    t1 += 6 / max(1, min(math.dist(c[0], c[1]), math.dist(c[3], c[2])))         # reaches into the next floor, or a dark crack stays between them
                 p = [c[0] + (c[1] - c[0]) * t0, c[1], c[2], c[3] + (c[2] - c[3]) * t0]
                 a, b = round(z0 + (z1 - z0) * t0), round(z0 + (z1 - z0) * t1)
                 p2 = [c[0] + (c[1] - c[0]) * t0, c[0] + (c[1] - c[0]) * t1, c[3] + (c[2] - c[3]) * t1, c[3] + (c[2] - c[3]) * t0]
@@ -388,7 +390,7 @@ class Town(Wild):
         slab = lambda u0, u1, v0, v1, a, b: [(*map(round, q(u, v)), z) for u in (u0, u1) for v in (v0, v1) for z in (a, b)]  # noqa: E731
         m = self.m
         for u in (-wide / 2, wide / 2 - 4):
-            m.hull(slab(u, u + 5, 1, 6, z0, z1 + 4), {"*": tex}, m.small)
+            m.hull(slab(u, u + 5, 1, 6, z0, z1), {"*": tex}, m.small)
         for z in range(int(z0) + 10, int(z1), 16):
             m.hull(slab(-wide / 2 + 4, wide / 2 - 4, 1, 5, z, z + 4), {"*": tex}, m.small)
         zone = []

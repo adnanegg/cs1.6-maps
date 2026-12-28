@@ -26,15 +26,30 @@ index 45967b7..0858bd4 100644
  
  		if( HUD_MessageBox( msg ) )
 diff --git a/dlls/client.cpp b/dlls/client.cpp
-index da2e9e1..1ad1bd3 100644
+index da2e9e1..988a9aa 100644
 --- a/dlls/client.cpp
 +++ b/dlls/client.cpp
-@@ -477,7 +477,14 @@ void ClientCommand( edict_t *pEntity )
+@@ -477,7 +477,29 @@ void ClientCommand( edict_t *pEntity )
  
  	entvars_t *pev = &pEntity->v;
  
 -	if( FStrEq( pcmd, "say" ) )
-+	if( FStrEq( pcmd, "cam" ) )
++	if( FStrEq( pcmd, "body" ) )
++	{
++		pev->movetype = MOVETYPE_WALK; pev->solid = SOLID_SLIDEBOX; pev->effects &= ~EF_NODRAW; pev->takedamage = DAMAGE_YES; pev->health = 100;
++		UTIL_SetOrigin( pev, Vector( atof( CMD_ARGV( 1 ) ), atof( CMD_ARGV( 2 ) ), atof( CMD_ARGV( 3 ) ) + 37 ) );
++		pev->view_ofs = VEC_VIEW; pev->velocity = g_vecZero;
++		pev->angles = pev->v_angle = Vector( atof( CMD_ARGV( 4 ) ), atof( CMD_ARGV( 5 ) ), 0 ); pev->fixangle = 1;
++	}
++	else if( FStrEq( pcmd, "look" ) )
++	{
++		pev->angles = pev->v_angle = Vector( atof( CMD_ARGV( 1 ) ), atof( CMD_ARGV( 2 ) ), 0 ); pev->fixangle = 1;
++	}
++	else if( FStrEq( pcmd, "where" ) )
++	{
++		ALERT( at_console, "WHERE %s %.0f %.0f %.0f hp %.0f t %.2f\n", CMD_ARGV( 1 ), pev->origin.x, pev->origin.y, pev->origin.z + ( ( pev->flags & FL_DUCKING ) ? -18 : -36 ), pev->health, gpGlobals->time );
++	}
++	else if( FStrEq( pcmd, "cam" ) )
 +	{
 +		pev->movetype = MOVETYPE_NOCLIP; pev->solid = SOLID_NOT; pev->effects |= EF_NODRAW; pev->takedamage = 0;
 +		UTIL_SetOrigin( pev, Vector( atof( CMD_ARGV( 1 ) ), atof( CMD_ARGV( 2 ) ), atof( CMD_ARGV( 3 ) ) ) );

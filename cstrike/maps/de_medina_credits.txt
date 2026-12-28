@@ -7,20 +7,14 @@ Models, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), simpl
 - "Carpet" by Mehdi Shahsavan, CC Attribution, https://sketchfab.com/3d-models/carpet-ab0ffe307b514642907d545fd1da5d93 (simplified)
 - "Sleeping Cat On The Bed 1 - 3D scan" by Alben Tan, CC Attribution, https://sketchfab.com/3d-models/sleeping-cat-on-the-bed-1-3d-scan-ae07a741be6944e8ba5e2657069d3aaf (simplified)
 - "Lowpoly moroccan lantern" by n-malmberg, CC Attribution, https://sketchfab.com/3d-models/lowpoly-moroccan-lantern-e9f56aaea13546ad8b889d5ccc47edd8 (simplified)
-- "Pigeon" by FourthGreen, CC Attribution, https://sketchfab.com/3d-models/pigeon-5884a0f5200c44ceaa7d0399bea577f9 (simplified)
+- "Slipper" by Andy Woodhead, CC Attribution, https://sketchfab.com/3d-models/slipper-29ac27c5382b4842bac325a5b2d3c870 (simplified)
 - "Low Poly Tajine - Earthenware Pot" by SoapyCanine, CC Attribution, https://sketchfab.com/3d-models/low-poly-tajine-earthenware-pot-d94e461276e5447d809650a9afb52955 (simplified)
 
 Textures, crates, pots, furniture and sky: Poly Haven (https://polyhaven.com), CC0.
 
 Sounds: clips marked CC0 in ESC-50 by K. J. Piczak (https://github.com/karolpiczak/ESC-50), made from:
-- brahma-rooster.wav (http://www.freesound.org/people/signorvaso/sounds/154957/) by signorvaso [CC0]
-- Hungry cats (http://www.freesound.org/people/missozzy/sounds/169983/) by missozzy [CC0]
-- Chickens & Hens (http://www.freesound.org/people/musicradiocreative/sounds/197103/) by musicradiocreative [CC0]
-- Flies (http://www.freesound.org/people/miklovan/sounds/198278/) by miklovan [CC0]
-- Fire.wav (http://www.freesound.org/people/Adam_N/sounds/164661/) by Adam_N [CC0]
+- general birdsong.wav (http://www.freesound.org/people/keweldog/sounds/223127/) by keweldog [CC0]
+- bird chirps.wav (http://www.freesound.org/people/keweldog/sounds/181132/) by keweldog [CC0]
+- bird chirps4.wav (http://www.freesound.org/people/keweldog/sounds/182795/) by keweldog [CC0]
 - binaural-birds-06-05-2013.flac (http://www.freesound.org/people/dwareing/sounds/187769/) by dwareing [CC0]
 - Water droplets (http://www.freesound.org/people/l3ardoc/sounds/212604/) by l3ardoc [CC0]
-- winter wind 01a.aiff (http://www.freesound.org/people/klangfabrik/sounds/117504/) by klangfabrik [CC0]
-- Filling Teapot (http://www.freesound.org/people/LanDub/sounds/182839/) by LanDub [CC0]
-- CrDr_002.wav (http://www.freesound.org/people/tec%20studios/sounds/107117/) by tec studios [CC0]
-- Music wood.wav (http://www.freesound.org/people/vumseplutten1709/sounds/208820/) by vumseplutten1709 [CC0]

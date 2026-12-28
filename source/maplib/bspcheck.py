@@ -54,7 +54,7 @@ class Bsp:
         return [e for e in self.ents if e.get("classname") == cls]
 
     def bounds(self, e):
-        m = self.models[int(e["model"][1:])]
+        m = self.models[int(e["model"][1:])] if e["model"][0] == "*" else (-100, -100, -40, 100, 100, 40)       # a door that moves a model: about a flock of birds
         o = [float(v) for v in e.get("origin", "0 0 0").split()]
         return [a + b for a, b in zip(m[:3], o)], [a + b for a, b in zip(m[3:6], o)]
 

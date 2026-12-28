@@ -20,7 +20,11 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 - **Quality assets or none.** No bare boxes as houses, furniture, vehicles or trees. Walls carry photo textures and real trim: posts, beams, stone base, roof overhang, shutters. If a scan or model does not hold up in a picture, leave it out.
 - **Every map is unique:** its own idea, tricks, routes, mind games, building shapes, mood. As if made by different people. Automate the repetitive work, not the design.
 - **Big, but quick to defend:** Counter-Terrorists walk from A to B well under a minute; never one straight path between the sites. Hostage and bomb maps are about twice de_dust.
-- **Bombsites are marked with funny unique pictures** (`w.marks`), not just "A" and "B".
+- **No poster jokes.** Pictures with a drawn icon and a slogan (`w.marks`, `marks.py`) look machine made: do not use them in new maps. Bombsites are recognised by what they are (`w.site(..., floor=False)`) plus a street plate. A joke has to be something that could really stand there: one slipper too many in the row, a slate that says credit is given tomorrow.
+- **Quiet, natural sound.** No wind, hum, creaking, scraping or other one-off noises; nothing synthetic that can be heard as such. A few cleaned bird calls and a little water with silence between are enough (`medina.bed`, `medina.clean`).
+- **One or two things per street,** not a row of props. Few doors (de_medina went from 89 to 26). Nothing where it does not belong, such as cars in a medina.
+- **People must find their way:** a few plates with arrows at the forks (`medina.signs`). Test every arrow against the shortest walk.
+- **What looks climbable has to be climbable:** stall roofs, ledges, wells. Prove it with `lab/drive.sh`.
 - **Rooms are furnished**, there are roofs, ladders, ropes, sewers, shortcuts, big shapes. No vast empty places. Fighting comes first: nothing may block fair movement or hide a player unfairly.
 - **A sense of place:** every area looks and plays differently, with height, landmarks, cover and choices on the way. No long flat corridors that players only run through.
 - **Steady FPS** on a weak laptop (Ryzen 5 PRO 2500U). New maps: 100 everywhere, also in the worst direction. Plan sight lines for it from the first sketch; see "Performance".
@@ -105,7 +109,7 @@ Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` i
 
 - 27 maps are in the repository. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
 - `de_amazon`, fourth edition, **approved by the owner after playing it**: photo textures, new houses, scanned props, culling, bot navigation. Estimated 70 to 107 fps in the worst direction of each spot, before 41 to 57. **Not yet measured in the original game.**
-- `de_medina`, first edition, **not yet played by the owner**: `generate.py` holds the town, `dress.py` everything in it, `PLAN.md` the idea. Estimated 102 fps or more in the worst direction of all 26 spots that were measured; not measured in the original game.
+- `de_medina`, second edition: rebuilt after the owner played the first one and listed what was wrong (sounds, doors, clutter, posters, oven, well, stalls, pigeons, no signs); **the second edition is not yet played**. `generate.py` holds the town, `dress.py` everything in it, `PLAN.md` the idea. Estimated 113 fps or more in the worst direction of all spots that were measured; not measured in the original game.
 - Next for de_amazon if it is not enough: shorten the long views along the river (west ford is the heaviest) with bends and hills.
 - Known and open: nobody has yet seen a bot lead a hostage all the way to the rescue zone; `overview.png` shows an old de_amazon; the thin white line that a tester saw at site A was never reproduced here.
 - Test guide and results: `../testing/de_amazon/`.

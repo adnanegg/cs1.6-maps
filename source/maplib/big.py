@@ -372,13 +372,14 @@ class Big(Gear, Props):
         self.areas.append((self.X(x0), self.Y(y0), self.X(x1), self.Y(y1)))
         self.meta["starts"][which] = (xs[cols // 2], ys[rows // 2], z)
 
-    def site(self, letter, name, x0, y0, x1, y1, z=0, plant=None, lead=None):
+    def site(self, letter, name, x0, y0, x1, y1, z=0, plant=None, lead=None, floor=True):
         self.zone_later("func_bomb_target", x0, y0, z, x1, y1, z + 110)
         px, py = plant or ((x0 + x1) / 2, (y0 + y1) / 2)
         t = f"site{letter}"
         icon = self.marks.get(letter)
-        self.add(t, mark(*icon) if icon else site(letter, name))
-        self.after(self.m.box, self.X(px) - 64, self.Y(py) - 64, z, self.X(px) + 64, self.Y(py) + 64, z + 1, {"top": (t, "fit"), "*": "NULL"}, self.m.small)
+        if floor:                                                                       # picture on the ground; without it the map has to show the site in its own way
+            self.add(t, mark(*icon) if icon else site(letter, name))
+            self.after(self.m.box, self.X(px) - 64, self.Y(py) - 64, z, self.X(px) + 64, self.Y(py) + 64, z + 1, {"top": (t, "fit"), "*": "NULL"}, self.m.small)
         self.meta["sites"][letter] = {"box": (self.X(x0), self.Y(y0), self.X(x1), self.Y(y1)), "spot": (self.X(px), self.Y(py), z), "lead": lead}
 
     def board(self, letter, side, x, y, z, s=112):

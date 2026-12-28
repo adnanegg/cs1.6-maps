@@ -1,16 +1,6 @@
 sound/de_medina/birds.wav
-sound/de_medina/fire.wav
 sound/de_medina/drip.wav
-sound/de_medina/wind.wav
-sound/de_medina/flies.wav
-sound/de_medina/tap.wav
-sound/de_medina/hen.wav
-sound/de_medina/rooster.wav
-sound/de_medina/catty.wav
-sound/de_medina/saw.wav
-sound/de_medina/creak.wav
 sound/de_medina/wings.wav
-sound/de_medina/rip.wav
 models/de_medina/doveair.mdl
 models/de_medina/doves.mdl
 models/de_medina/house_10_10_1.mdl

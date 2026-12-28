@@ -103,6 +103,11 @@ def cloth(rgb, rgb2=None, bands=6, size=128):
     return Image.fromarray((im * fold).clip(0, 255).astype(np.uint8))
 
 
+def crate():
+    a = np.array(A.shot(A.load("wooden_crate_01"), (200, 200), 90, 0, keep=False)[0].convert("RGB").crop((10, 11, 192, 197)).resize((128, 128))).astype(float)
+    return Image.fromarray((a * (1.45, 1.45, 1.4)).clip(0, 255).astype(np.uint8))
+
+
 @lru_cache(None)
 def pic(name):
     k, _, c = name.partition("_")
@@ -121,7 +126,7 @@ def pic(name):
         return F_.dyed("plastered_wall_02", tuple(int(v) for v in c.split("+")), 64, 64, contrast=1.3)
     if k == "lamp":
         return F_.dyed("rusty_painted_metal", (150, 112, 54), 128, 128, contrast=.9)
-    return {"plaster": lambda: F_.surface("plastered_wall_02", 128, 128, 1.25, (1.05, 1, .92)), "tiles": lambda: F_.dyed("clay_roof_tiles", (44, 118, 84), 128, 128, part=(0, 0, .5, .5), keep=.12, contrast=1.3), "terra": lambda: F_.surface("clay_roof_tiles", 128, 128, 1.25, part=(0, 0, .5, .5)),
+    return {"crate": crate, "soot": lambda: F_.dyed("clay_plaster", (30, 24, 20), 64, 64), "bricks": lambda: F_.surface("rough_plaster_brick_02", 128, 128, 1.0, part=(.5, .5, 1, 1)), "enamel": lambda: Image.new("RGB", (8, 8), (30, 62, 104)), "plaster": lambda: F_.surface("plastered_wall_02", 128, 128, 1.25, (1.05, 1, .92)), "tiles": lambda: F_.dyed("clay_roof_tiles", (44, 118, 84), 128, 128, part=(0, 0, .5, .5), keep=.12, contrast=1.3), "terra": lambda: F_.surface("clay_roof_tiles", 128, 128, 1.25, part=(0, 0, .5, .5)),
             "wood": lambda: F_.surface("weathered_brown_planks", 128, 128, .82, (1.06, .98, .88), part=(0, 0, .5, .5)), "old": lambda: F_.surface("old_planks_02", 128, 128, 1.05, part=(0, 0, .5, .5)), "iron": lambda: F_.dyed("rusty_painted_metal", (62, 56, 52), 64, 64), "clay": lambda: F_.dyed("clay_floor_001", (186, 104, 66), 128, 128, contrast=1.4),
             "ember": lambda: Image.new("RGB", (16, 16), (222, 96, 30)), "glow": lambda: Image.new("RGB", (16, 16), (255, 214, 140)), "leather": lambda: F_.dyed("brown_leather", (178, 112, 56), 128, 128, contrast=1.6), "hide": lambda: F_.dyed("brown_leather", (208, 168, 74), 128, 128, contrast=1.7), "sack": lambda: F_.dyed("hessian_230", (176, 146, 100), 128, 128, contrast=1.3),
             "bread": lambda: F_.dyed("clay_floor_001", (206, 148, 78), 64, 64, contrast=2)}[name]()
@@ -327,13 +332,13 @@ def goods(seed, n=3, spices=True):
     return m
 
 
-def stall(L=120, D=54, col="band_red+sand", seed=1):
-    """Market stall: a sloping table of crates and bowls under striped cloth."""
+def stall(L=120, D=54, col="band_red+sand", seed=1, step=0):
+    """Market stall: a sloping table of bowls under striped cloth. step 1 or -1 adds a crate on that side, the way up onto the roof."""
     m, r = Mesh(), random.Random(seed)
     w, c = use(m, "wood"), use(m, col)
     X = L / 2
     for x in (-X + 2, X - 2):
-        for y, h in ((2, 118), (D - 2, 98)):
+        for y, h in ((2, 109), (D - 2, 87)):
             bar(m, w, x - 2, y - 2, 0, x + 2, y + 2, h, "nsew")
     m.quad(w, (X, D, 30), (-X, D, 30), (-X, 4, 42), (X, 4, 42), (0, 0, 1, .5))
     m.quad(w, (X, D, 0), (-X, D, 0), (-X, D, 30), (X, D, 30), (0, 0, 1, .4))
@@ -344,11 +349,14 @@ def stall(L=120, D=54, col="band_red+sand", seed=1):
     for i in range(n):
         a, b = X + 8 - (L + 16) * i / n, X + 8 - (L + 16) * (i + 1) / n
         for s in (1, -1):
-            q = [(a, D + 14, 92), (b, D + 14, 92), (b, -2, 120), (a, -2, 120)]
+            q = [(a, D + 14, 82), (b, D + 14, 82), (b, -2, 111), (a, -2, 111)]
             m.quad(c, *(q if s > 0 else [q[1], q[0], q[3], q[2]]), (i / n, 0, (i + 1) / n, 1), n=(0, .3, s))
-        m.quad(c, (a, D + 14, 82), (b, D + 14, 82), (b, D + 14, 92), (a, D + 14, 92), (i / n, .8, (i + 1) / n, 1), both=True)
+        m.quad(c, (a, D + 14, 72), (b, D + 14, 72), (b, D + 14, 82), (a, D + 14, 82), (i / n, .8, (i + 1) / n, 1), both=True)
     cols = ["saffron", "red", "green", "rose", "white", "indigo"]
     r.shuffle(cols)
+    if step:
+        x = X + 6 if step > 0 else -X - 50
+        m.board(use(m, "crate"), x, 6, 0, x + 44, 50, 42, "nsewt", 42)
     k = max(2, int(L // 34))
     for i in range(k):
         x = -X + L * (i + .5) / k
@@ -434,21 +442,32 @@ def hides(L=130, n=3, seed=1):
     return m
 
 
-def oven():
-    """Bread oven: a clay dome on a bench, with loaves. The mouth is at +y."""
+def oven(wall="trim_190+132+84"):
+    """Neighbourhood bread oven built against a wall: clay hump, brick arch with the fire inside, a chimney, a shelf of loaves and the baker's peel."""
     m = Mesh()
-    c, b, p = use(m, "clay"), use(m, "iron"), use(m, "trim_190+132+84")
-    bar(m, p, -58, 0, 0, 58, 60, 30, "newt", 96)
-    with m.at(-14, 30, 30):
-        m.lathe(c, [(32, 0), (32, 14), (24, 32), (10, 42), (0, 44)], 12)
-        bar(m, c, -15, 20, 0, 15, 37, 24, "newt")
-        arch = [(10, 1), (10, 12), (6, 18), (0, 20), (-6, 18), (-10, 12), (-10, 1)]
-        m.fan(b, [(x, 37.4, z) for x, z in arch], (0, 1, 0))
-        m.fan(use(m, "ember"), [(x * .8, 37.8, z * .45 + 1) for x, z in arch], (0, 1, 0))
-    k = use(m, "bread")
-    for x, y, z in ((32, 16, 30), (46, 34, 30), (30, 42, 30), (36, 28, 35)):
-        with m.at(x, y, z):
-            m.lathe(k, [(9, 0), (9, 3), (5, 6), (0, 6.6)], 8)
+    c, b, k = use(m, wall), use(m, "soot"), use(m, "bricks")
+    W, n = 58, 9
+    rows = []
+    for y, r in ((0, 1.0), (26, .98), (40, .88), (48, .70)):                                    # half dome that comes out of the wall
+        rows.append([(-W * r * math.cos(a), y, 96 * r * math.sin(a) ** .8) for a in np.linspace(0, math.pi, n)])
+    m.grid(c, rows, np.linspace(0, 1, n), np.linspace(0, 1, 4), closed=False, both=True)
+    m.fan(c, [(x, 48, z) for x, _, z in rows[-1]], (0, 1, 0))
+    arch = lambda r, z0, h: [(r, z0), *[(r * math.cos(a), z0 + h + r * math.sin(a)) for a in np.linspace(0, math.pi, 7)], (-r, z0)]  # noqa: E731
+    out, ins = arch(27, 22, 10), arch(19, 26, 8)
+    m.fan(k, [(x, 56, z) for x, z in out[::-1]], (0, 1, 0))
+    for (x0, z0), (x1, z1) in zip(out, out[1:]):
+        m.quad(k, (x0, 44, z0), (x0, 56, z0), (x1, 56, z1), (x1, 44, z1), (0, 0, .4, .3), both=True)
+    m.fan(b, [(x, 56.6, z) for x, z in ins[::-1]], (0, 1, 0))
+    m.fan(use(m, "ember"), [(x, 57, z) for x, z in ((-15, 27), (-10, 33), (-3, 35), (4, 33), (10, 34), (15, 27))], (0, 1, 0))
+    bar(m, k, -32, 44, 18, 32, 66, 23, "newtb")
+    bar(m, c, -13, 0, 60, 13, 22, 190, "newt", 128), bar(m, k, -16, 0, 186, 16, 25, 192, "newtb")
+    w = use(m, "wood")
+    bar(m, w, 64, 0, 40, 116, 24, 43, "newtb"), bar(m, w, 68, 2, 0, 72, 20, 40, "newt"), bar(m, w, 108, 2, 0, 112, 20, 40, "newt")
+    for x in (76, 90, 104):
+        with m.at(x, 12, 43):
+            m.lathe(use(m, "bread"), [(6.5, 0), (7, 2), (4, 4.6), (0, 5)], 7)
+    m.tube(w, [(-72, 14, 0), (-76, 3, 92)], 1.4, 5)                                               # the peel leans on the wall
+    m.quad(w, (-66, 4.5, 86), (-86, 4.5, 86), (-86, 2, 112), (-66, 2, 112), both=True)
     return m
 
 
@@ -516,25 +535,153 @@ def pigeons(seed=2, n=7):
     return m
 
 
-def flight(radius=170, n=7):
-    """The same birds in the air, circling and climbing."""
-    m = Mesh()
-    m.frames, m.fps = 90, 14
-    q = A.thing("sk_pigeon", 150, 26, tag="flyer")
-    k = list(q.skins)[0]
-    im = np.array(q.skins[k].convert("RGB")).astype(float) * (.62, .64, .72)
-    m.skin(k, Image.fromarray(im.clip(0, 255).astype(np.uint8)))
-    P = np.array([c[0] for v in q.strips.values() for s in v for c in s])
-    c = (P.min(0) + P.max(0)) / 2
-    m.reach = (radius + 80, radius + 80, 200)
+def takeoff(seed=2, n=7, spread=1.0):
+    """The birds of pigeons() with the same seed in the air, wings beating, heading for +x. Something else has to move them."""
+    m, r = Mesh(), random.Random(seed)
+    m.frames, m.fps = 24, 30
+    g, d = m.skin("dove", F_.dyed("rough_linen", (132, 136, 148), 32, 32)), m.skin("doved", F_.dyed("rough_linen", (74, 80, 96), 32, 32))
     for i in range(n):
-        a0, r, dz = -i * .33, radius + 40 * math.sin(i * 2.2), 26 * math.cos(i * 1.7)
-        m.bone = m.joint(f"b{i}", 0, (0, 0, 0), lambda t, a0=a0, r=r, dz=dz, i=i: (r * math.cos(math.tau * t + a0), r * math.sin(math.tau * t + a0), 60 + dz + 40 * math.sin(math.tau * t + i), math.radians(14) * math.sin(9 * math.tau * t + i), 0, math.tau * t))
-        with m.at(yaw=math.degrees(a0)):
-            for v in q.strips.values():
-                for s in v:
-                    m.strip(k, [((p[0][0] - c[0], p[0][1] - c[1], p[0][2] - c[2]), *p[1:4]) for p in s])
+        x, y, _, ph = r.uniform(-70, 70), r.uniform(-70, 70), r.uniform(0, 360), r.random()
+        with m.at(x * spread, y * spread, 14 * math.sin(i * 2.4), yaw=24 * math.sin(i * 1.9), pitch=-14):
+            m.bone = 0
+            m.ball(g, 0, 0, 0, 7.5, 2.8, 2.6, 7, 4), m.ball(d, 7.6, 0, 1.6, 2, sides=5, rings=3)
+            m.quad(d, (-6, -1.6, .4), (-6, 1.6, .4), (-14, 4, .4), (-14, -4, .4), both=True)
+            for s in (-1, 1):
+                m.bone = m.joint(f"w{i}{s}", 0, (0, 1.6 * s, 1.4), lambda t, s=s, ph=ph: (0, 0, 0, s * math.radians(12 + 52 * math.sin(math.tau * (6 * t + ph))), 0, 0))
+                m.quad(g, (4, 1.6 * s, 1.4), (-4, 1.6 * s, 1.4), (-5, 9 * s, 1.6), (4.5, 9 * s, 1.6), both=True)
+                m.tri(d, (4.5, 9 * s, 1.6), (-5, 9 * s, 1.6), (-5, 17 * s, 1.4), both=True)
     m.bone = 0
+    return m
+
+
+def cart():
+    """Porter's handcart, standing on its two wheels and a prop."""
+    m = Mesh()
+    w, o, i = use(m, "wood"), use(m, "old"), use(m, "iron")
+    for y in (-26, 26):
+        ring = [(18 * math.cos(a), y, 19 + 18 * math.sin(a)) for a in np.linspace(0, math.tau, 13)]
+        m.tube(w, ring, 1.7, 5, 1, 40)
+        for a in np.arange(4) * math.pi / 4:
+            c, q = 17 * math.cos(a), 17 * math.sin(a)
+            m.tube(o, [(-c, y, 19 - q), (c, y, 19 + q)], .9, 4)
+        m.tube(i, [(0, y - 3, 19), (0, y + 3, 19)], 3, 6, caps=i)
+        bar(m, w, -46, y * .72 - 2, 24, 82, y * .72 + 2, 28, "nsewtb")
+        bar(m, w, -46, y * .8 - 1, 30, 40, y * .8 + 1, 42, "nsewt")
+    m.tube(i, [(0, -26, 19), (0, 26, 19)], 1.4, 5)
+    m.board(o, -46, -21, 28, 40, 21, 30, "nsewtb", 64)
+    bar(m, w, 78, -21, 24, 81, 21, 27, "nsewtb"), bar(m, w, 52, -2, 0, 55, 2, 25, "nsew"), bar(m, w, 52, -19, 23, 55, 19, 25, "nsewtb")
+    for x, y, c in ((-28, -7, "wool_indigo"), (-28, 8, "wool_saffron"), (8, 0, "sack")):
+        with m.at(x, y, 30, yaw=x):
+            m.pillow(use(m, c), -13, -8, 0, 15, 8, 15, 6, 2)
+    return m
+
+
+def wellhead():
+    """Two posts, a roller, the rope and a bucket over a well; the middle of the well is the origin, on the ground."""
+    m = Mesh()
+    w, i, s = use(m, "wood"), use(m, "iron"), use(m, "sack")
+    for y in (-70, 70):
+        bar(m, w, -5, y - 5, 0, 5, y + 5, 128, "nsewt")
+    bar(m, w, -6, -82, 128, 6, 82, 136, "nsewtb")
+    m.tube(w, [(0, -66, 104), (0, 66, 104)], 5, 8, 1, 40), m.tube(s, [(0, -14, 104), (0, 12, 104)], 6.4, 8, 3, 10)
+    m.tube(i, [(0, 74, 104), (0, 84, 104), (12, 84, 104), (12, 94, 104)], 1.4, 5)
+    m.tube(s, [(-6, 0, 104), (-6, 0, 46)], .9, 4)
+    q = A.fit("wooden_bucket_01", 260, 20, 20, 24, size=64, at=(-16, -10, 24))
+    return A.join(m, q)
+
+
+def spout():
+    """Marble bowl on a stem, in the middle of a fountain."""
+    m = Mesh()
+    s = m.skin("marble", F_.surface("marble_01", 64, 64, 1.0) if False else pic("trim_204+194+174"))
+    m.lathe(s, [(9, 0), (5, 6), (4, 22), (7, 28), (17, 33), (18, 36), (15, 35), (0, 32)], 10)
+    return m
+
+
+def slippers(n=3, odd=False, seed=1):
+    """Pairs of leather slippers in a row; with odd, one of them is alone."""
+    r, out = random.Random(seed), []
+    cols = ((214, 172, 62), (150, 62, 44), (206, 190, 156), (214, 172, 62))
+    for i in range(n):
+        for s in (0, 1):
+            if odd and i == n - 1 and s:
+                continue
+            q = A.thing("sk_slipper", 60, 13, tag="babouche")
+            k = list(q.skins)[0]
+            g = np.array(q.skins[k].convert("L").resize((64, 64))).astype(float)[..., None]
+            c = cols[i % 4]
+            q.skins = {f"bab{i % 4}": Image.fromarray((np.array(c) * (.62 + .5 * g / max(g.mean(), 1) * .7)).clip(0, 255).astype(np.uint8))}
+            q.strips = {f"bab{i % 4}": q.strips[k]}
+            out.append(shifted(q, i * 19 + s * 7.5, r.uniform(-1.5, 1.5), 0, r.uniform(-9, 9)))
+    return A.join(*out)
+
+
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+
+def plate(arabic, latin, letter="", arrow=0):
+    """Street plate in blue enamel. arrow: 1 points to the reader's right, -1 left, 2 straight on, 0 none."""
+    from PIL import ImageFont
+    W, H = 512, 176
+    im = Image.new("RGB", (W, H), (28, 60, 108))
+    d = ImageDraw.Draw(im)
+    pale = (222, 216, 198)
+    d.rounded_rectangle((9, 9, W - 10, H - 10), 16, outline=pale, width=5)
+    x0, x1 = 28, W - 28
+    if arrow:
+        c = x1 - 34 if arrow in (1, 2) else x0 + 34
+        p = [(-34, -9), (4, -9), (4, -28), (36, 0), (4, 28), (4, 9), (-34, 9)]
+        p = [(-a, b) for a, b in p] if arrow == -1 else [(b, -a) for a, b in p] if arrow == 2 else p
+        d.polygon([(c + a, H / 2 + b) for a, b in p], fill=pale)
+        x0, x1 = (x0, x1 - 82) if arrow in (1, 2) else (x0 + 82, x1)
+    if letter:
+        c = x0 + 34 if arrow != -1 else x1 - 34
+        d.ellipse((c - 34, H / 2 - 34, c + 34, H / 2 + 34), fill=(164, 44, 34), outline=pale, width=4)
+        d.text((c, H / 2), letter, font=ImageFont.truetype(FONT, 46), fill=pale, anchor="mm")
+        x0, x1 = (x0 + 80, x1) if arrow != -1 else (x0, x1 - 80)
+    for t, y, size, kw in ((arabic, 58, 56, dict(direction="rtl", language="ar")), (latin, 124, 44, {})):
+        while size > 14 and d.textlength(t, font=ImageFont.truetype(FONT, size), **kw) > x1 - x0:
+            size -= 2
+        d.text(((x0 + x1) / 2, y), t, font=ImageFont.truetype(FONT, size), fill=pale, anchor="mm", **kw)
+    r = random.Random(latin + letter)
+    for x, y in ((18, 18), (W - 18, 18), (18, H - 18), (W - 18, H - 18)):                        # rust around the screws and on chipped edges
+        k = r.randint(7, 15)
+        d.ellipse((x - k, y - k, x + k, y + k), fill=(104, 58, 34)), d.ellipse((x - 5, y - 5, x + 5, y + 5), fill=(60, 50, 44))
+    for _ in range(4):
+        x, k = r.randint(20, W - 20), r.randint(8, 18)
+        y = r.choice((2, H - 3))
+        d.ellipse((x - k, y - k * .6, x + k, y + k * .6), fill=(96, 56, 36))
+    return grain(im.resize((256, 88), Image.LANCZOS), "rusty_painted_metal", .28)
+
+
+def signs(rows, wide=74):
+    """Plates one under the other; the middle is the origin. rows: arguments for plate()."""
+    m = Mesh()
+    h = wide * 88 / 256
+    e = use(m, "iron")
+    for i, a in enumerate(rows):
+        z = (len(rows) / 2 - i - 1) * (h + 3)
+        face(m, m.skin(f"plate{i}", plate(*a)), -wide / 2, z, wide / 2, z + h, 2.5)
+        bar(m, e, -wide / 2, 0, z, wide / 2, 2.4, z + h, "ewtb")
+    return m
+
+
+def slate(lines, w=30, h=38):
+    """Shopkeeper's blackboard in chalk."""
+    from PIL import ImageFont
+    im = Image.new("RGB", (240, 304), (44, 46, 44))
+    d = ImageDraw.Draw(im)
+    for i, t in enumerate(lines):
+        ar = any(ord(c) > 1500 for c in t)
+        size, kw = 60, dict(direction="rtl", language="ar") if ar else {}
+        while d.textlength(t, font=ImageFont.truetype(FONT, size), **kw) > 204:
+            size -= 2
+        d.text((120, 304 * (i + 1) / (len(lines) + 1)), t, font=ImageFont.truetype(FONT, size), fill=(204, 200, 188), anchor="mm", **kw)
+    m = Mesh()
+    s, q = m.skin("slate", grain(im.resize((120, 152), Image.LANCZOS), "clay_plaster", .8)), use(m, "wood")
+    face(m, s, -w / 2, 0, w / 2, h, 1.5)
+    for x0, z0, x1, z1 in ((-w / 2 - 2, -2, -w / 2, h + 2), (w / 2, -2, w / 2 + 2, h + 2), (-w / 2, h, w / 2, h + 2), (-w / 2, -2, w / 2, 0)):
+        bar(m, q, x0, 0, z0, x1, 3, z1)
     return m
 
 
@@ -572,24 +719,51 @@ def loop(x, blend=.6):
     return y[:-k]
 
 
+def clean(x, low=700, cut=1.0):
+    """Take the hiss, hum and wind out of a field recording: whatever is there all the time goes, calls stay."""
+    from scipy.signal import istft, stft
+    f, _, Z = stft(x, 22050, nperseg=1024, noverlap=768)
+    a = np.abs(Z)
+    floor = np.percentile(a, 40, axis=1, keepdims=True) * 2.2 * cut
+    g = np.clip((a - floor) / np.maximum(a, 1e-9), 0, 1) ** 1.3
+    g = np.apply_along_axis(lambda r: np.convolve(r, np.ones(5) / 5, "same"), 1, g)
+    g[f < low] *= 0
+    return istft(Z * g, 22050, nperseg=1024, noverlap=768)[1]
+
+
+def bed(clips, sec, seed=1, low=700, gap=(1.0, 3.0), level=.35):
+    """Long quiet loop: cleaned recordings one after another with silence between, each time at another loudness. Ends in silence, so it closes by itself."""
+    r, out, t, i = random.Random(seed), np.zeros(int(sec * 22050)), .5, 0
+    parts = [clean(recorded(c), low) for c in clips]
+    parts = [p / max(np.percentile(np.abs(p), 99.7), 1e-6) for p in parts]
+    while True:
+        p = parts[i % len(parts)]
+        n, at = len(p), int(t * 22050)
+        if at + n > len(out):
+            return np.tanh(out * level)
+        k = min(6000, n // 3)
+        w = np.ones(n)
+        w[:k], w[-k:] = np.linspace(0, 1, k), np.linspace(1, 0, k)
+        out[at:at + n] += p * w * r.uniform(.45, 1)
+        t, i = t + n / 22050 + r.uniform(*gap), i + 1
+
+
 def flap():
-    """A flock taking off: many wing beats that thin out."""
+    """Pigeons taking off: soft wing claps, nine a second for every bird, thinning out."""
+    from scipy.signal import butter, sosfilt
     r = np.random.default_rng(4)
-    n = int(2.6 * 22050)
-    out = np.zeros(n)
-    for i in range(70):
-        t = int(r.beta(1.2, 2.6) * (n - 1800))
-        k = int(r.uniform(700, 1500))
-        x = np.convolve(r.uniform(-1, 1, k), np.ones(6) / 6, "same") * np.sin(np.linspace(0, math.pi, k)) ** 2
-        out[t:t + k] += x * r.uniform(.4, 1)
-    return out
-
-
-def rip():
-    r = np.random.default_rng(5)
-    n = int(.7 * 22050)
-    t = np.linspace(0, 1, n)
-    return r.uniform(-1, 1, n) * (.4 + .6 * (np.sin(t * 900 * (1 + t)) > 0)) * np.sin(math.pi * t ** .6)
+    n = int(2.4 * 22050)
+    out, band = np.zeros(n + 3000), butter(2, (180, 1500), "band", fs=22050, output="sos")
+    for b in range(5):
+        t, k = r.uniform(0, .22), 0
+        while t < 2.2:
+            q = int(.055 * 22050)
+            e = np.minimum(np.linspace(0, 8, q), 1) * np.exp(-np.linspace(0, 5, q))
+            i = int(t * 22050)
+            out[i:i + q] += sosfilt(band, r.normal(size=q)) * e * math.exp(-1.5 * t) * r.uniform(.6, 1)
+            t, k = t + r.normal(.108, .008), k + 1
+    out = out[:n] * np.clip(np.linspace(6, 0, n), 0, 1)
+    return out / np.abs(out).max() * .5
 
 
 def smoke(h=230):
