@@ -112,17 +112,18 @@ def shroud(h=300, wide=110, lean=70, top=22):
     return m
 
 
-def netting(L=140, h=110, seed=1, posts=True):
+def netting(L=140, h=110, seed=1, posts=True, far=False):
     """Fishing net hung up to dry between two posts, along x."""
     m, r = Mesh(), random.Random(seed)
     use(m, "net", "wood", "rope")
     if posts:
         for s in (-1, 1):
-            m.tube("wood", [(s * L / 2, 0, -10), (s * L / 2, 0, h + 12)], [4, 3], 6, 1, 80, "wood")
-    n = 7
+            m.tube("wood", [(s * L / 2, 0, -10), (s * L / 2, 0, h + 12)], [4, 3], 3 if far else 6, 1, 80, "wood")
+    n = 3 if far else 7
     P = [[(L * (.49 - .98 * i / (n - 1)), (6 if j == 1 else 14 * j / 3) * r.uniform(.3, 1), h - (12 * math.sin(math.pi * i / (n - 1))) - (h - 16) * j / 3) for i in range(n)] for j in range(4)]
     m.grid("net", P, np.linspace(0, L / 60, n), np.linspace(0, h / 60, 4), closed=False, both=True)
-    m.tube("rope", P[0], 1.4, 4, 1, 24)
+    if not far:
+        m.tube("rope", P[0], 1.4, 4, 1, 24)
     return m
 
 

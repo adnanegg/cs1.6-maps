@@ -9,7 +9,7 @@ mkdir -p build; rm -rf build/sound build/models build/gfx
     set -e
     python3 generate.py
     cd build; rm -f "$MAP".{bsp,err,log,lin,pts}
-    "$T/sdHLCSG" -threads $N -nowadtextures "$MAP"
+    "$T/sdHLCSG" -threads $N -nowadtextures -cliptype "$(cat ../clip.txt 2>/dev/null || echo simple)" "$MAP"          # lab/clip.sh writes clip.txt
     "$T/sdHLBSP" -threads $N $(grep -q "from wild" ../generate.py && echo -nohull2) "$MAP"
     if [ -e "$MAP.lin" ] || [ -e "$MAP.pts" ]; then echo "error: LEAK"; exit 1; fi
     if [ "${2:-}" = fast ]; then "$T/sdHLVIS" -threads $N -fast "$MAP"; "$T/sdHLRAD" -threads $N -fast -bounce 1 $(cat ../light.txt 2>/dev/null) "$MAP"

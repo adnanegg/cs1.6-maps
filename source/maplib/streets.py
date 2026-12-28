@@ -7,6 +7,24 @@ def box(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
+def outline(low, axis, full, n=96):
+    """How much of the outline of a mesh its light version keeps, seen along an axis (shared part / both together)."""
+    from PIL import Image, ImageDraw
+    a, b = [k for k in range(3) if k != axis]
+    lo, hi = full.bounds()
+    s, pic = max(hi[a] - lo[a], hi[b] - lo[b], 1e-6), []
+    for m in (low, full):
+        im = Image.new("1", (n, n))
+        d = ImageDraw.Draw(im)
+        for strips in m.strips.values():
+            for c in strips:
+                p = [((v[0][a] - lo[a]) / s * (n - 1), (v[0][b] - lo[b]) / s * (n - 1)) for v in c]
+                for i in range(len(p) - 2):
+                    d.polygon(p[i:i + 3], fill=1)
+        pic.append(np.array(im))
+    return (pic[0] & pic[1]).sum() / max(1, (pic[0] | pic[1]).sum())
+
+
 class Dress:
     def __init__(self, w, lighter=()):
         """lighter: {name: triangles} of heavy solid things (no leaves) that get a simpler copy from 850 units on, made here. lab/weigh.py tells which are worth it."""
@@ -17,8 +35,14 @@ class Dress:
             import assets as A
             q = self.w.shapes.setdefault(name, mesh() if callable(mesh) else mesh)
             low = A.low(q, self.lighter[name], name + "_low", 64)
-            print(f"simpler {name}: {q.count()} -> {low.count()}")
+            holes = [k for k, im in q.skins.items() if (np.array(im.convert("RGB")).reshape(-1, 3) == (0, 0, 255)).all(1).mean() > .02]
+            assert not holes, f"{name}: {holes} has see-through parts, which A.low turns blue. Give w.middle and w.simple a version made by hand"
+            same = min(outline(low, k, q) for k in (0, 1, 2))
+            print(f"simpler {name}: {q.count()} -> {low.count()}, outline {same:.0%}" + ("  LOOK AT IT: afar it is another shape" if same < .75 else ""))
             self.w.middle[name] = self.w.simple[name] = low
+            if low.count() > 60:                                                  # across the map: only the large parts
+                self.w.simple[name] = far = A.low(q, self.lighter[name] // 3, name + "_far", 32, .7)
+                print(f"        far {name}: {far.count()}, outline {min(outline(far, k, q) for k in (0, 1, 2)):.0%}")
 
     def at(self, name, mesh, x, y, z=None, yaw=0, box=None, more=()):
         """Free-standing thing; box = half length, half depth, height of its solid shape (its middle at the origin), or six numbers; more: further boxes."""

@@ -95,6 +95,7 @@ class Town(Wild):
         self.middle_at, self.bottom = middle, bottom
         self.areas2, self.quarters, self.steps_at, self.style = [], [], [], (wall, floor, roof)
         self.cuts, self.edges = [], []
+        self.flow, self.along_ = False, {}                                       # flow: the pattern of a wall runs on round its corners (cliffs). Off: every side starts its own (houses)
 
     # ------------------------------------------------------------ the plan
     def P(self, x, y):
@@ -187,7 +188,7 @@ class Town(Wild):
     @staticmethod
     def stack(here):
         air = []
-        for a in sorted(here, key=lambda a: -a.rank):
+        for a in sorted(here, key=lambda a: (-a.rank, 0 if a.rank else a.z0)):         # ledges of rank 0 from below to above
             hit = [r for r in air if a.z0 < r[1] and a.z1 > r[0]]
             if not hit:
                 air.append((a.z0, a.z1, a))
@@ -209,6 +210,8 @@ class Town(Wild):
                 C = list(r.coords)
                 for a, b in zip(C, C[1:]):
                     side.setdefault(frozenset(((int(a[0]), int(a[1])), (int(b[0]), int(b[1])))), []).append(i)
+        if self.flow:
+            self.unroll(side)
         count = 0
         for i, (f, home, air) in enumerate(self.cells):
             runs, z, under = [], self.bottom, "NULL"
@@ -262,18 +265,48 @@ class Town(Wild):
             m.box(*b, "NULL" if b[2] < 0 else "sky", m.world)
         for q, c, z0, z1, tex, rise in self.steps_at:
             if not rise:                                                         # a smooth slope
-                m.hull([(round(x), round(y), z) for (x, y), a in zip(c, (z0, z1, z1, z0)) for z in {z0 - 8, a}], {"*": tex, "bottom": "NULL"}, m.detail)
+                P = [(round(x), round(y), a) for (x, y), a in zip(c, (z0, z1, z1, z0))]
+                n = np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0]))
+                off = abs(np.dot(n, np.subtract(P[3], P[0]))) / np.linalg.norm(n)
+                for T in ([P] if off < .01 else [(P[0], P[1], P[2]), (P[0], P[2], P[3])]):       # four corners that are not in one plane give a floor people fall through: two triangles always are
+                    m.hull(sorted({(x, y, z) for x, y, a in T for z in (z0 - 8, a)}), {"*": tex, "bottom": "NULL"}, m.detail)
                 continue
             n = max(1, round((z1 - z0) / rise))
             for i in range(n):
                 t0, t1 = i / n, (i + 1) / n
+                a, b = round(z0 + (z1 - z0) * t0), round(z0 + (z1 - z0) * t1)
                 if i == n - 1:
                     t1 += 6 / max(1, min(math.dist(c[0], c[1]), math.dist(c[3], c[2])))         # reaches into the next floor, or a dark crack stays between them
                 p = [c[0] + (c[1] - c[0]) * t0, c[1], c[2], c[3] + (c[2] - c[3]) * t0]
-                a, b = round(z0 + (z1 - z0) * t0), round(z0 + (z1 - z0) * t1)
                 p2 = [c[0] + (c[1] - c[0]) * t0, c[0] + (c[1] - c[0]) * t1, c[3] + (c[2] - c[3]) * t1, c[3] + (c[2] - c[3]) * t0]
-                m.hull([(round(x), round(y), z) for x, y in p2 for z in (z0, b)], {"*": tex, "bottom": "NULL"}, m.detail)
+                m.hull([(round(x), round(y), z) for x, y in p2 for z in (z0, b)], {"*": tex, "bottom": "NULL"} if isinstance(tex, str) else {"*": tex[1], "top": tex[0], "bottom": "NULL"}, m.detail)       # one picture, or (tread, riser)
         print(f"town: {len(self.cells)} cells, {count} blocks, {len(self.steps_at)} flights of steps")
+
+    def unroll(self, side):
+        """Length along the foot of the walls for every side of a cell that shows a wall: self.along_ = {(a, b): length at a}."""
+        show = set()
+        for i, (f, _, air) in enumerate(self.cells):
+            own = [(r[0], r[1]) for r in air]
+            C = [(int(x), int(y)) for x, y in shapely.geometry.polygon.orient(f).exterior.coords]
+            for a, b in zip(C, C[1:]):
+                for j in side.get(frozenset((a, b)), ()):
+                    if j != i and any(not any(p <= q0 and q1 <= r for p, r in own) for q0, q1, _ in self.cells[j][2]):
+                        show.add((a, b))
+        begin, end = {}, {}
+        for a, b in show:
+            begin.setdefault(a, []).append((a, b)), end.setdefault(b, []).append((a, b))
+
+        def straightest(e, others):
+            d = np.subtract(e[1], e[0]) / math.dist(*e)
+            return max(others, key=lambda o: d @ np.subtract(o[1], o[0]) / math.dist(*o), default=None)
+        after = {e: straightest(e, begin.get(e[1], ())) for e in show}
+        after = {e: o for e, o in after.items() if o and straightest(o, end[o[0]]) == e}
+        first = sorted(show - set(after.values()))
+        for e in first + sorted(show):                                           # open chains, then rings
+            t = 0.0
+            while e and e not in self.along_:
+                self.along_[e] = t
+                t, e = t + math.dist(*e), after.get(e)
 
     def divided(self, pieces, i, home, side):
         """A straight side of a block has one texture. Where two rooms with different walls lie along the same side, the block is cut into triangles."""
@@ -295,6 +328,13 @@ class Town(Wild):
 
     def prism(self, P, z0, z1, top, bottom, sides):
         """Upright block over a convex outline (counter-clockwise, whole numbers)."""
+        for i in range(len(P)):                                                  # a side that bends by a hair: the compiler takes both halves for one plane. Cut the block there
+            a, b, c = P[i - 1], P[i], P[(i + 1) % len(P)]
+            bend = abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]))
+            if len(P) > 3 and 0 < bend < .004 * math.dist(a, b) * math.dist(b, c):
+                Q = P[i:] + P[:i]
+                h = len(Q) // 2
+                return self.prism(Q[:h + 1], z0, z1, top, bottom, sides), self.prism(Q[h:] + Q[:1], z0, z1, top, bottom, sides)
         m, faces, n = self.m, [], len(P)
         k = next(i for i in range(n) if (P[(i + 1) % n][0] - P[i][0]) * (P[(i + 2) % n][1] - P[i][1]) - (P[(i + 1) % n][1] - P[i][1]) * (P[(i + 2) % n][0] - P[i][0]) != 0)
         a, b, c = P[k], P[(k + 1) % n], P[(k + 2) % n]
@@ -313,16 +353,18 @@ class Town(Wild):
             if line in done:                                                     # a corner in the middle of a straight side
                 continue
             done.add(line)
-            tex = sides.get((a, b), "NULL")
+            tex, e = sides.get((a, b), "NULL"), (a, b)
             if tex == "NULL":
                 for j in range(1, n):
                     u, v = P[(i + j) % n], P[(i + j + 1) % n]
                     if d[0] * (v[1] - a[1]) - d[1] * (v[0] - a[0]) != 0 or d[0] * (u[1] - a[1]) - d[1] * (u[0] - a[0]) != 0:
                         break
-                    tex = sides.get((u, v), tex)
+                    if (u, v) in sides:
+                        tex, e = sides[u, v], (u, v)
             ln = math.hypot(*d)
             s = (d[0] / ln, d[1] / ln, 0)
-            face([(*a, z0), (*a, z1), (*b, z1)] if False else [(*b, z0), (*a, z0), (*a, z1)], "sky" if top == bottom == "sky" else tex, s, (0, 0, -1))
+            face([(*a, z0), (*a, z1), (*b, z1)] if False else [(*b, z0), (*a, z0), (*a, z1)], "sky" if top == bottom == "sky" else tex, s, (0, 0, -1),
+                 (self.along_[e] - e[0][0] * s[0] - e[0][1] * s[1]) / self.scales.get(tex, 1) % 1024 if e in self.along_ else 0)
         m.world.append("{\n" + "\n".join(faces) + "\n}\n")
 
     # ------------------------------------------------------------ questions

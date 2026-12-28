@@ -90,7 +90,7 @@ H.blind = lambda u, z: z < -30 and abs(u) > 190
 H.sides(shares=(0, .3, .62, 1), holes=[(1, -216, -144, 96, 200), (1, 262, 340, 96, 220), (-1, -350, -290, 96, 220)], cut=lambda u, z, side: -64 < u < 64 and (z > -70 or side < 0))
 H.keelson()
 HOL = [(-238, -27, -176, 27), (152, -27, 216, 27)]
-H.floor(96, u1=-66, holes=HOL, beams=200), H.floor(96, u0=66, holes=HOL, beams=200), H.floor(-24, "holdwood", u1=-60), H.floor(-24, "holdwood", u0=60)
+H.floor(96, u1=-66, holes=HOL, beams=200, plate=True), H.floor(96, u0=66, holes=HOL, beams=200, plate=True), H.floor(-24, "holdwood", u1=-60), H.floor(-24, "holdwood", u0=60)
 H.box(-90, -58, 96, 100, -6, 103, "planks")                                                                             # planks over the gap
 H.mast(-250, -24, 640, 14), H.mast(230, -24, 420, 14)
 for u, d in ((-234, 25), (213, 205)):
@@ -100,7 +100,7 @@ at("yard_brig", lambda: R.yard(330, "torn", 170, 3), *H.place(-230, 0), 420, 115
 # ------------------------------------------------------------ a sloop on her keel in the east water
 K_ = Hull(w, 4330, 2080, 70, 620, 104, -150, 40, sheer=(30, 60), bulwark=26, step=104)
 K_.blind = lambda u, z: z < 36
-K_.sides(shares=(0, .3, .65, 1)), K_.keelson(), K_.floor(40), K_.mast(60, 30, 430, 12)
+K_.sides(shares=(0, .3, .65, 1)), K_.keelson(), K_.floor(40, plate=True), K_.mast(60, 30, 430, 12)
 at("yard_sloop", lambda: R.yard(260, "furled", 0, 5), *K_.place(74, 0), 300, 160)
 
 # ------------------------------------------------------------ boardwalks

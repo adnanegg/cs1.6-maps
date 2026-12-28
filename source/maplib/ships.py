@@ -40,15 +40,16 @@ def ladder(w, x, y, z0, z1, yaw, wide=40):
     w.meta.setdefault("ladders", []).append((X, Y, z0, z1, yaw))
 
 
-def lump(w, P, tex, rnd, to=None, flat=False):
-    """Any convex block of whole numbers; corners move a little until no two sides are almost, but not quite, in one plane. flat: the foot stays level."""
+def lump(w, P, tex, rnd, to=None, flat=False, near=.985):
+    """Any convex block of whole numbers; corners move a little until no two sides are almost, but not quite, in one plane. flat: the foot stays level.
+    near: cosine of the smallest angle allowed between two sides; tall towers need .998."""
     foot = min(p[2] for p in P)
     for t in range(60):
         Q = sorted({tuple(round(c + (rnd.uniform(-t, t) if t else 0)) for c in p) for p in P})
         if flat:                                                               # and nobody sees it: only x and y may move
             Q = sorted({(*(round(c + (rnd.uniform(-t, t) if t else 0)) for c in p[:2]), round(p[2] + (rnd.uniform(-t, t) if t and p[2] > foot else 0))) for p in P})
         N = [np.array(n, float) / math.sqrt(sum(v * v for v in n)) for n, _ in hull_faces(Q)]
-        if all(a is b or a @ b < .985 for a in N for b in N):
+        if all(a is b or a @ b < near for a in N for b in N):
             w.m.hull(Q, tex, w.m.detail if to is None else to)
             return
     print("lump: no shape found, left out at", [round(c) for c in P[0]])
@@ -231,12 +232,17 @@ class Hull:
         P = [(u, max(0, self.half(u, z) - slack)) for u in us]
         return Polygon([(u, -v) for u, v in P] + [(u, v) for u, v in reversed(P)]).buffer(0)
 
-    def floor(self, z, tex="deckwood", under=None, u0=None, u1=None, holes=(), thick=8, beams=0):
-        """Deck at height z, cut to the hull; holes = (u0, v0, u1, v1)."""
+    def floor(self, z, tex="deckwood", under=None, u0=None, u1=None, holes=(), thick=8, beams=0, plate=False):
+        """Deck at height z, cut to the hull; holes = (u0, v0, u1, v1). plate: a second deck that nobody sees, as an entity with a collision tree of its own:
+        for decks where the compiler loses the collision of the first one (lab/sink.py finds them)."""
         shape = self.outline(z - 1, u0, u1)
         for h in holes:
             shape = shape.difference(rect(*h))
         self.sheet(shape, lambda u, v: (u, v, z), (0, 0, -thick), {"*": self.trim, "top": tex, "bottom": under or self.lining})
+        if plate:
+            b = []
+            self.sheet(shape, lambda u, v: (u, v, z), (0, 0, -thick), "NULL", b)
+            self.w.m.ent("func_wall", b)
         if beams:
             a, b = shape.bounds[0] + 40, shape.bounds[2] - 30
             for i in range(int((b - a) // beams) + 1):

@@ -5,7 +5,7 @@ import math
 import urllib.request
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 STORE = Path(__file__).resolve().parent.parent / "assets"
 
@@ -451,10 +451,64 @@ def picture(m, name, size=(128, 128), light=1.0):
     return out
 
 
-def low(m, n, name, size=128):
-    """A finished Mesh with fewer triangles and one picture, for seeing it from afar. Not for leaves."""
+def outlines(P, I, lo, span, n=112):
+    """Shape from the side, the front and above, as three pictures of yes and no."""
+    out = []
+    for a, b in ((0, 2), (1, 2), (0, 1)):
+        im = Image.new("1", (n, n))
+        d = ImageDraw.Draw(im)
+        q = (P[:, (a, b)] - (lo[a], lo[b])) / span * (n - 1)
+        for t in I:
+            d.polygon([tuple(q[k]) for k in t], fill=1)
+        out.append(np.array(im))
+    return np.array(out)
+
+
+def lighter(m, keep=.94):
+    """Points and triangles of a Mesh for afar. The mesh is taken apart: every loose part stays whole or goes whole (the smallest first), and only
+    round parts lose triangles, as long as their outline stays. A simplifier that sees all parts at once eats hulls, table legs and shelves."""
+    P, I, b = [], [], 0
+    for q in parts(m):
+        P.append(q[0]), I.append(q[3] + b)
+        b += len(q[0])
+    P, I = np.concatenate(P), np.concatenate(I)
+    _, first, same = np.unique(P.round(2), axis=0, return_index=True, return_inverse=True)
+    P, I = P[first], same.reshape(-1)[I]
+    I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    e = np.concatenate((I[:, :2], I[:, 1:]))
+    own = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(P), len(P))), False)[1][I[:, 0]]
+    lo, span = P.min(0), max(np.ptp(P, axis=0).max(), 1e-6)
+    pool = []
+    for k in np.unique(own):
+        J = I[own == k]
+        used, J = np.unique(J, return_inverse=True)
+        p, J = P[used], J.reshape(-1, 3)
+        l0, s0 = p.min(0), max(np.ptp(p, axis=0).max(), 1e-6)
+        want, best = outlines(p, J, l0, s0), (p, J)
+        for share in (.15, .25, .4, .6) if len(J) > 16 else ():
+            q, _, t, _ = slim(p, np.zeros((len(p), 2)), J, max(8, share * len(J)))
+            if len(t) >= 4 and len(t) < len(J) and all((g & h).sum() >= (.86 if keep > .8 else .7) * (g | h).sum() for g, h in zip(outlines(q, t, l0, s0), want)):
+                best = (q, t)
+                break
+        pool.append((*best, outlines(p, J, lo, span)))
+    full = np.any([q[2] for q in pool], 0)
+    pool.sort(key=lambda q: -q[2].sum())
+    seen, Q, T, b = np.zeros_like(full), [], [], 0
+    for q, t, o in pool:
+        if all(a.sum() >= keep * f.sum() for a, f in zip(seen, full)):
+            break
+        if (o & ~seen).any():
+            Q.append(q), T.append(t + b)
+            b, seen = b + len(q), seen | o
+    return np.concatenate(Q), np.concatenate(T)
+
+
+def low(m, n, name, size=128, keep=.94):
+    """A finished Mesh with fewer triangles and one picture, for seeing it from afar. Not for leaves. n: what it should cost; the outline comes first."""
     from mdl import Mesh
-    Q, CN, uv, T, im = bake(parts(m), n, size, centre=False)
+    Q, CN, uv, T, im = bake(parts(m), n, size, centre=False, onto=lighter(m, keep))
     out = Mesh()
     k = out.skin(name, im)
     for t, nn, w in zip(T, CN, uv):
