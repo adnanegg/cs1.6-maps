@@ -12,3 +12,7 @@ See [de_pripyat/credits.txt](../de_pripyat/credits.txt); that file is packed wit
 ## de_corsair
 
 See [de_corsair/credits.txt](../de_corsair/credits.txt); that file is packed with the map.
+
+## de_venezia
+
+See [de_venezia/credits.txt](../de_venezia/credits.txt); that file is packed with the map.

@@ -46,6 +46,8 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 | `soviet.py` | pieces of a Soviet town: panel walls, half-painted walls, balconies, doors, Cyrillic letters, big wheel, bumper cars, wall units, dosimeter ticks |
 | `streets.py` | class `Dress(w)`: `at`, `wall`, `clear`, `sign`, `solid`, `freeladder`. Use it to furnish any town map |
 | `lab/walks.py` | steers a real player through every doorway, window, ladder and flight of steps and lists what did not arrive; ladders and jumps go into `<map>/walks.py` |
+| `lab/pieces.py` | contact sheet of pieces of any module with their triangle counts; it also shows faces that look away, the game does not |
+| `lab/credits.py` | writes `<map>/credits.txt` from the licence notes kept beside every scan |
 | `lab/arrows.py` | compares every street plate with the shortest walk; `w.meta["lead"]` in the map says where the unlettered plates lead |
 | `kit.py` | ready pieces: `hut`, `lodge`, `walkway`, `hanging` bridge, `stone`, `deadtree`, `tent`, `canoe`, `drums`, `car`, `surface`, `thing` |
 | `cabins.py` | the timber around walls: frames, roofs, shutters, railings, near / middle / far versions |
@@ -110,6 +112,7 @@ Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` i
 - `bake` results are cached in `assets/baked`; delete an entry after changing how it is made.
 
 - `lab/walks.py` also tries by itself: every ladder in `meta["ladders"]`, every boardwalk or bridge in `meta["boards"]` both ways, every corner the checker calls a trap. Failures get two more tries alone, because parallel games stutter. Step `("swim", yaw, seconds, pitch)` is for water.
+- A walk that fails every time is checked by hand with `lab/drive.sh`, also when it looks like a fault of the test: a door frame lower than 140 units at the foot of a flight of steps stops people who come down it.
 - `m.ghostly` holds brushes without collision (planks of a hull); put coarse CLIP brushes next to them. This keeps leaves and clipnodes low.
 - `w.dive = z` turns the extra culling off for eyes below that height (divers under a ship saw walls vanish); lay `HINT` brushes at the surface so that leaves end there. `meta["water"]` gives divers their own polygon limit.
 - Use `GAZE=90000` (the default) for a release; fewer rays are only for drafts.
@@ -117,11 +120,12 @@ Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` i
 
 ## Where things stand (December 2026)
 
-- 29 maps are in the repository. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
+- 30 maps are in the repository. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
 - `de_amazon`, fourth edition, **approved by the owner after playing it**: photo textures, new houses, scanned props, culling, bot navigation. Estimated 70 to 107 fps in the worst direction of each spot, before 41 to 57. **Not yet measured in the original game.**
 - `de_medina`, second edition: rebuilt after the owner played the first one and listed what was wrong (sounds, doors, clutter, posters, oven, well, stalls, pigeons, no signs); **the second edition is not yet played**. `generate.py` holds the town, `dress.py` everything in it, `PLAN.md` the idea. Estimated 113 fps or more in the worst direction of all spots that were measured; not measured in the original game.
 - `de_pripyat`: new, plan in cells of 128 units, `Town.steps(rise=0)` makes the smooth pool floor, `Town.picture()` draws the plan. Passed walks, plates, sight lines and bot rounds; **not yet played by a person**. Estimated 110 fps or more at every measured spot.
 - `de_corsair`: new, ships with rooms (`ships.py`: `Hull`, `ladder`, `pier`; `pirate.py`: sails, nets, cannon, signs). Passed the map checks, 141 walks, signs and bot rounds; **not yet played by a person**. Estimated 86 to 185 fps in the worst direction of each spot.
+- `de_venezia`: new, canals and stone bridges (`venice.py`: windows, bridges, gondolas, furnace, `flat_view` = a flat picture of a wall piece for the distance). Passed the map checks, 111 walks, 21 street plates, the barge and bot rounds; **not yet played by a person**. Estimated 90 to 179 fps in the worst direction of each spot.
 - Next for de_amazon if it is not enough: shorten the long views along the river (west ford is the heaviest) with bends and hills.
 - Known and open: nobody has yet seen a bot lead a hostage all the way to the rescue zone; `overview.png` shows an old de_amazon; the thin white line that a tester saw at site A was never reproduced here.
 - Test guide and results: `../testing/de_amazon/`.

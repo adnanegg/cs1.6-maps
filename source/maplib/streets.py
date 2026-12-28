@@ -49,7 +49,7 @@ class Dress:
             back = math.degrees(math.atan2(-n[1], -n[0]))
             px, py = np.array((X, Y)) + n * 24 - np.array(w.P(0, 0))
             ok = True
-            for u in (-half, -half / 2, half / 2, half):
+            for u in (-half, -half / 2, 0, half / 2, half):
                 for z_ in (z + 2, z + tall - 2):
                     q = w.wall_at(px - n[1] * u, py + n[0] * u, z_, back, 40)
                     ok = ok and q is not None and abs(math.dist(q[:2], (X + 24 * n[0] - n[1] * u, Y + 24 * n[1] + n[0] * u)) - 24) < 1.5
@@ -68,6 +68,14 @@ class Dress:
         self.wall("sign_" + "_".join(f"{q[1][:4].strip()}{q[3]}" for q in out), lambda: make(out), x, y, deg, z, half * 2, 40)
         self.w.meta.setdefault("plates", []).append((out, *self.w.P(x, y), deg, z))
         print("sign", out, "at", (x, y), "seen towards", deg)
+
+    def front(self, name, mesh, *p, size=(64, 96)):
+        """Wall piece that turns into a flat picture of itself in the distance."""
+        from venice import flat_view
+        w = self.w
+        if name not in w.middle:
+            w.middle[name] = w.simple[name] = flat_view(mesh(), size)
+        w.model(name, mesh, *p)
 
     def solid(self, x0, y0, z0, x1, y1, z1):
         a, b = self.w.P(x0, y0), self.w.P(x1, y1)

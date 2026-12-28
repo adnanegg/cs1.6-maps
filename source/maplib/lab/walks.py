@@ -87,7 +87,7 @@ def main():
                 goal[axis] = (">" if s > 0 else "<", (cx, cy)[axis] + s * (half - 14))
                 if z0 - a > 64:
                     continue                                    # too high to get in from here
-                tests.append((f"{n} {'xy'[axis]}{'+-'[s < 0]} at {round(cx)} {round(cy)} {round(z0)}", (*p, a), [("go", yaw, (2 * half + 90) / 250 + .25)] if z0 - a < 20 else [("jump", yaw, (2 * half + 60) / (250 if half < 20 else 95) + .45)], goal))
+                tests.append((f"{n} {'xy'[axis]}{'+-'[s < 0]} at {round(cx)} {round(cy)} {round(z0)}", (*p, a + (24 if a > z0 + 4 else 0)), [("go", yaw, (2 * half + 90) / 250 + .25)] if z0 - a < 20 else [("jump", yaw, (2 * half + 60) / (250 if half < 20 else 95) + .45)], goal))
     own = ROOT / MAP / "walks.py"
     if own.exists():
         q = runpy.run_path(str(own))

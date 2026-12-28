@@ -1,6 +1,6 @@
 # CS 1.6 maps
 
-29 large custom maps for Counter-Strike 1.6, each with its own layout, tricks and sounds.
+30 large custom maps for Counter-Strike 1.6, each with its own layout, tricks and sounds.
 
 ![Layout of the first 26 maps](overview.png)
 
@@ -45,6 +45,7 @@ Sizes are in game units. "A to B" is the walking time between the two bombsites.
 | `de_medina` | Old hill town on market day: tannery, merchants' inn, covered souk, roofs above and drains below. Pigeons tell on people who run, awnings drop who stands on them. | Bomb | 6414 x 6124 | 12.1 s |
 | `de_pripyat` | An abandoned Soviet town in autumn. A is the deep end of a drained pool, B the bumper cars under the big wheel. School, flats and heating ducts to walk through; the garden shortcut is radioactive. | Bomb | 6160 x 6224 | 15.8 s |
 | `de_corsair` | A pirate hideout in a ring of sea cliffs. A is the hold of a stranded galleon, B a sea cave. Boardwalks, a rope slide, a cargo trap, one cannon shot that opens a tunnel, and a dive into the cave. | Bomb | 6624 x 6434 | 29.7 s |
+| `de_venezia` | The back canals of Venice. The water is the quiet road and the seven bridges are the loud one. A is a gondola yard, B a glass hall with burning furnaces that you can also reach by swimming. A winch lets a barge down that becomes the eighth bridge. | Bomb | 6800 x 6736 | 24.0 s |
 | `de_amazon` | Dense jungle, a winding river, a village on stilts and a wrecked plane. Rebuilt with 3D models, and the caimans bite. | Bomb + hostages | 8064 x 8064 | 26.0 s |
 
 On the bomb + hostages maps the Counter-Terrorists win when the time runs out, so the Terrorists have to plant.

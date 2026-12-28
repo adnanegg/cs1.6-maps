@@ -1,0 +1,17 @@
+de_venezia: work by others
+
+Models, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/) unless noted, simplified and recoloured:
+- "Venice well 3D Scan Asset" by Marcin.Adamski1, CC-BY-4.0, https://sketchfab.com/3d-models/venice-well-3d-scan-asset-bd2b067ca4b64b829f6b56f91fc9e725 (simplified)
+- "Old Boat" by donnichols, CC-BY-4.0, https://sketchfab.com/3d-models/old-boat-a9ce4ca0cac14f448c72bb94ad193437 (simplified)
+- "Low-Poly Fruit Box Assets" by Bowen154, CC-BY-4.0, https://sketchfab.com/3d-models/low-poly-fruit-box-assets-9c66e47273b14057a1c6a646336cffda (simplified)
+- "Persian Rug" by Nicholas Record, CC-BY-4.0, https://sketchfab.com/3d-models/persian-rug-fe13eecfc9b8405dab1fe76c5dd28a4c (simplified)
+- "Realistic Small Furnace | Game Ready HQ Prop" by GAMICO, CC-BY-4.0, https://sketchfab.com/3d-models/realistic-small-furnace-game-ready-hq-prop-2f5d5647fc3a413ea195934209bfa983 (simplified)
+- "Lowpoly moroccan lantern" by n-malmberg, CC-BY-4.0, https://sketchfab.com/3d-models/lowpoly-moroccan-lantern-e9f56aaea13546ad8b889d5ccc47edd8 (simplified)
+
+Textures, crates, furniture and sky: Poly Haven (https://polyhaven.com), CC0.
+
+Sounds: clips marked CC0 in ESC-50 by K. J. Piczak (https://github.com/karolpiczak/ESC-50), made from:
+- general birdsong.wav (http://www.freesound.org/people/keweldog/sounds/223127/) by keweldog [CC0]
+- binaural-birds-06-05-2013.flac (http://www.freesound.org/people/dwareing/sounds/187769/) by dwareing [CC0]
+- bird chirps4.wav (http://www.freesound.org/people/keweldog/sounds/182795/) by keweldog [CC0]
+- Water droplets (http://www.freesound.org/people/l3ardoc/sounds/212604/) by l3ardoc [CC0]
