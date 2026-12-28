@@ -46,6 +46,7 @@ class Wild(Big):
         super().__init__(name, title, briefing, (100, 100), {}, **kv)
         self.levels, self.water_z, self.sky_z = [], level, top
         self.ways, self.models, self.used, self.trees, self.bans, self.caves = [], {}, {}, [], [], []
+        self.count_plants = {}
         self.lofty = []                     # (x0, y0, x1, y1): bridges and other high ways
         self.n = 2 * HALF // STEP + 1
         self.axis = np.arange(self.n) * STEP - HALF
@@ -516,12 +517,18 @@ class Wild(Big):
     def hideout(self):
         """Place for one more origin: a closed little room under the ground, all of sky, so that its model gets the light of the sun."""
         k = len(self.rooms)
-        self.rooms.append((-HALF + 200 + k % 20 * 48, -HALF + 200 + k // 20 * 48, SLAB - 200))
+        self.rooms.append((-HALF + 200 + k % 20 * 48, -HALF + 200 + k // 20 * 48, SLAB - 200 - k // 100 * 96))
         return self.rooms[-1]
 
     def dig(self):
-        x0, y0, z = self.rooms[0]
-        nx, ny = 20, (len(self.rooms) + 19) // 20
+        if not self.rooms:                                                   # nothing to show yet
+            return
+        for k in range(0, len(self.rooms), 100):                             # blocks of 100 at different depths: the vis tool allows 256 openings around one space
+            self.dig_block(self.rooms[k:k + 100])
+
+    def dig_block(self, rooms):
+        x0, y0, z = rooms[0]
+        nx, ny = 20, (len(rooms) + 19) // 20
         x0, y0, x1, y1 = x0 - 32, y0 - 32, x0 + nx * 48 - 16, y0 + ny * 48 - 16
         box = lambda *a: self.m.box(*a, "sky", self.m.world)  # noqa: E731
         box(x0, y0, z - 32, x1, y1, z - 16), box(x0, y0, z + 16, x1, y1, z + 32)

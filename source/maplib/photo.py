@@ -253,3 +253,31 @@ def install():
         if f:
             SH.PICS[k] = (kept(k, f),)
     SH.pic.cache_clear()
+
+
+def skybox(folder, name, photo, sun, size=256, haze=(236, 214, 178), light=1.0, wash=0.0):
+    """Six pictures from a photographed sky (Poly Haven, assets/skies), turned so that its sun stands where the light comes from.
+    sun: direction towards the sun. Along the horizon lies dust in the colour `haze`."""
+    import math
+    im = Image.open(A.STORE / "skies" / f"{photo}.jpg").convert("RGB").resize((2048, 1024), Image.LANCZOS)
+    a = np.array(im).astype(float)
+    g = np.array(im.resize((256, 128), Image.BOX).convert("L"))[:62]
+    su = np.unravel_index(np.argmax(g), g.shape)[1] / 256
+    turn = su + math.atan2(sun[1], sun[0]) / math.tau                                          # the picture runs clockwise
+    folder.mkdir(parents=True, exist_ok=True)
+    k = 2
+    s, t = np.meshgrid((np.arange(size * k) + .5) / (size * k) * 2 - 1, 1 - (np.arange(size * k) + .5) / (size * k) * 2)
+    o = np.ones_like(s)
+    for suf, v in {"rt": (o, -s, t), "lf": (-o, s, t), "bk": (s, o, t), "ft": (-s, -o, t), "up": (-t, -s, o), "dn": (t, -s, -o)}.items():
+        d = np.stack(v, -1)
+        d /= np.linalg.norm(d, axis=-1, keepdims=True)
+        el = np.arcsin(d[..., 2])
+        U = ((turn - np.arctan2(d[..., 1], d[..., 0]) / math.tau) % 1) * 2048
+        V = np.clip((.5 - np.maximum(el, 0) / math.pi) * 1024, 0, 1022)
+        i, j = np.floor(U).astype(int), np.floor(V).astype(int)
+        fu, fv = (U - i)[..., None], (V - j)[..., None]
+        c = (a[j, i % 2048] * (1 - fu) + a[j, (i + 1) % 2048] * fu) * (1 - fv) + (a[j + 1, i % 2048] * (1 - fu) + a[j + 1, (i + 1) % 2048] * fu) * fv
+        q = np.clip(1 - el / .30, 0, 1)[..., None] ** 1.6 * .8
+        c = c * (1 - wash) + np.array((176, 206, 232.)) * wash                                # paler, as over a dusty town
+        c = c * light * (1 - q) + np.array(haze, float) * q
+        Image.fromarray(c.clip(0, 255).astype(np.uint8)).resize((size, size), Image.BOX).save(folder / f"{name}{suf}.tga")

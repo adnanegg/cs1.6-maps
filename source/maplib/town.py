@@ -1,0 +1,413 @@
+"""town.py: old towns with crooked streets. Everything is carved out of one solid block, but along any polygon instead of a square grid.
+
+    w = Town(name, title, briefing, middle=(2500, 2600))           # plan coordinates may start at 0; `middle` is moved to the centre of the world
+    w.place("well", [(x, y), ...], z, top, wall=, floor=)           # a square: flat, open to the sky at height `top`
+    w.lane("dyers", [(x, y, z, width), ...], top)                   # crooked street; where z changes between two points there are steps
+    w.inside("shop", [(x, y), ...], z, height, wall, floor, ceil)   # a room, a covered passage, a drain
+    w.quarter(x, y, wall)                                           # the house around this spot has this wall; the town is divided between all quarters
+
+Later places win over earlier ones where their floors overlap. What is not carved is solid up to the sky, so houses always hide what is behind them:
+that is where the frame rate comes from. Models, furniture, levels of detail and the kit are those of wild.py.
+"""
+import json
+import math
+import numpy as np
+import shapely
+from shapely.geometry import LineString, MultiPoint, Point, Polygon
+from shapely.ops import polygonize, unary_union, voronoi_diagram
+from wild import HALF, SLAB, Wild
+
+
+class Area:
+    def __init__(self, name, poly, z0, z1, wall, floor, ceil, rank, base=None):
+        self.name, self.poly, self.z0, self.z1, self.wall, self.floor, self.ceil, self.rank, self.base = name, poly, z0, z1, wall, floor, ceil, rank, base
+
+    @property
+    def open(self):
+        return self.ceil == "sky"
+
+
+def snap(p):
+    return Polygon([(round(x), round(y)) for x, y in p.exterior.coords[:-1]])
+
+
+def triangles(p):
+    """Triangles of a polygon that use exactly its corners (ear cutting), so that neighbours always fit."""
+    if p.interiors:
+        out = []
+        for t in shapely.constrained_delaunay_triangles(p).geoms:
+            out.append([tuple(map(int, c)) for c in shapely.geometry.polygon.orient(t, 1).exterior.coords[:-1]])
+        return out
+    P = [tuple(map(int, c)) for c in shapely.geometry.polygon.orient(p, 1).exterior.coords[:-1]]
+    cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])  # noqa: E731
+    out = []
+    while len(P) > 3:
+        best = None
+        for i in range(len(P)):
+            a, b, c = P[i - 1], P[i], P[(i + 1) % len(P)]
+            if cr(a, b, c) <= 0 or any(q not in (a, b, c) and cr(a, b, q) >= 0 and cr(b, c, q) >= 0 and cr(c, a, q) >= 0 for q in P):
+                continue
+            e = [math.dist(a, b), math.dist(b, c), math.dist(c, a)]
+            q = cr(a, b, c) / max(e) ** 2
+            if best is None or q > best[0]:
+                best = (q, i)
+        if best is None:
+            break
+        i = best[1]
+        out.append([P[i - 1], P[i], P[(i + 1) % len(P)]])
+        P.pop(i)
+    if len(P) == 3 and cr(*P) > 0:
+        out.append(P)
+    return out
+
+
+def merged(T):
+    """Join triangles to bigger convex pieces: fewer brushes."""
+    cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])  # noqa: E731
+    T = [list(t) for t in T]
+    again = True
+    while again:
+        again = False
+        at = {}
+        for i, t in enumerate(T):
+            for a, b in zip(t, t[1:] + t[:1]):
+                at[a, b] = i
+        for (a, b), i in at.items():
+            j = at.get((b, a))
+            if j is None or j == i:
+                continue
+            s, t = T[i], T[j]
+            k, l = s.index(b), t.index(a)
+            q = s[k:] + s[:k]                     # b ... a
+            r = t[l:] + t[:l]                     # a ... b
+            u = q + r[1:-1]
+            if len(u) == len(set(u)) and len(u) <= 8 and all(cr(u[n - 2], u[n - 1], u[n]) >= 0 for n in range(len(u))):
+                T[i] = u
+                T.pop(j)
+                again = True
+                break
+    return T
+
+
+class Town(Wild):
+    def __init__(self, name, title, briefing, middle=(0, 0), top=760, bottom=-300, wall="plaster", floor="paving", roof="roofing", **kv):
+        super().__init__(name, title, briefing, -9999, top, **kv)
+        self.middle_at, self.bottom = middle, bottom
+        self.areas2, self.quarters, self.steps_at, self.style = [], [], [], (wall, floor, roof)
+        self.cuts, self.edges = [], []
+
+    # ------------------------------------------------------------ the plan
+    def P(self, x, y):
+        return round(x - self.middle_at[0]), round(y - self.middle_at[1])
+
+    def _add(self, name, pts, z0, z1, wall, floor, ceil, rank, base=None):
+        p = Polygon([self.P(*q[:2]) for q in pts])
+        assert p.is_valid and p.area > 100, f"{name}: crossed outline"
+        a = Area(name, p, round(z0), round(z1), wall, floor, ceil, rank, base)
+        self.areas2.append(a)
+        return a
+
+    def place(self, name, pts, z, top, wall=None, floor=None, rank=2):
+        return self._add(name, pts, z, top, wall, floor or self.style[1], "sky", rank)
+
+    def roofway(self, name, pts, z, top, floor=None, wall=None):
+        """A roof that people walk on: like a place, but it never lowers a street."""
+        return self._add(name, pts, z, top, wall, floor or self.style[2], "sky", 0)
+
+    def inside(self, name, pts, z, h, wall, floor, ceil, rank=1):
+        return self._add(name, pts, z, z + h, wall, floor, ceil, rank)
+
+    def lane(self, name, pts, top, wall=None, floor=None, ceil="sky", h=None, steps=None, rank=1, rise=8):
+        """Street along (x, y, z, width). `top`: height of the sky above it, or None together with h: a covered way of that height."""
+        c = np.array([q[:2] for q in pts], float)
+        off = []
+        for i in range(len(c)):
+            d = [(c[i + 1] - c[i]) / np.linalg.norm(c[i + 1] - c[i])] if i < len(c) - 1 else []
+            e = [(c[i] - c[i - 1]) / np.linalg.norm(c[i] - c[i - 1])] if i else []
+            t = sum(d + e)
+            t = t / np.linalg.norm(t)
+            n = np.array((-t[1], t[0]))
+            k = 1 / max(.6, abs(np.dot(t, (d + e)[0])))
+            off.append(n * k * pts[i][3] / 2)
+        for i in range(len(c) - 1):
+            z0, z1 = pts[i][2], pts[i + 1][2]
+            quad = [c[i] - off[i], c[i + 1] - off[i + 1], c[i + 1] + off[i + 1], c[i] + off[i]]
+            d = (c[i + 1] - c[i]) / np.linalg.norm(c[i + 1] - c[i])
+            n = np.array((-d[1], d[0]))
+            if not Polygon(quad).is_valid or min(np.dot(quad[1] - quad[0], d), np.dot(quad[2] - quad[3], d)) < 14:      # a bend tighter than the street is wide
+                quad = [c[i] - n * pts[i][3] / 2, c[i + 1] - n * pts[i + 1][3] / 2, c[i + 1] + n * pts[i + 1][3] / 2, c[i] + n * pts[i][3] / 2]
+            lo = min(z0, z1)
+            a = self._add(f"{name}{i}", quad, lo, top if h is None else max(z0, z1) + h, wall, floor or self.style[1], ceil, rank, abs(z1 - z0))
+            if z0 != z1:
+                self.steps(quad if z1 > z0 else [quad[1], quad[0], quad[3], quad[2]], z0 if z1 > z0 else z1, max(z0, z1), steps or floor or self.style[1], rise)
+        return a
+
+    def steps(self, quad, z0, z1, tex, rise=8):
+        """Steps that fill a four-cornered area. They climb from the side quad[0]-quad[3] to the side quad[1]-quad[2]."""
+        q = [np.array(self.P(*p), float) for p in quad]
+        self.steps_at.append((Polygon([tuple(p) for p in q]).buffer(0), q, z0, z1, tex, rise))
+
+    def quarter(self, x, y, wall, **kv):
+        self.quarters.append((*self.P(x, y), wall, kv))
+
+    def cut(self, *pts):
+        """Extra line where walls and floors are divided."""
+        self.cuts.append(LineString([self.P(*p) for p in pts]))
+
+    # ------------------------------------------------------------ carving
+    def divide(self):
+        """Overlay of all outlines: self.cells = [(polygon, quarter, [air: (z0, z1, floor, ceil, wall, area)])]"""
+        rim = shapely.box(-HALF + 200, -HALF + 200, HALF - 200, HALF - 200)
+        box = unary_union([a.poly for a in self.areas2]).envelope.buffer(120, join_style=2).intersection(rim)
+        self.box = snap(box)
+        homes = [g.intersection(self.box) for g in voronoi_diagram(MultiPoint([q[:2] for q in self.quarters]), envelope=self.box).geoms] if len(self.quarters) > 1 else []
+        near = unary_union([a.poly for a in self.areas2])                      # houses are only divided where somebody sees it
+        homelines = [h.exterior.intersection(near.buffer(26, join_style=2)) for h in homes if not h.is_empty]
+        lines = [self.box.exterior, *[a.poly.exterior for a in self.areas2], *self.cuts, *[c.intersection(self.box) for c in homelines]]
+        net = shapely.set_precision(unary_union(lines), 4)                      # a grid of 4 units: no slivers, and every crossing is a corner on both sides
+        net = shapely.set_precision(unary_union(net), 4)
+        faces = [f for f in polygonize(net) if f.area > .5]
+        tree = shapely.STRtree([a.poly for a in self.areas2])
+        seeds = np.array([q[:2] for q in self.quarters], float).reshape(-1, 2)
+        self.cells = []
+        for f in faces:
+            p = f.representative_point()
+            here = [self.areas2[i] for i in tree.query(p) if self.areas2[i].poly.contains(p)]
+            home = int(np.argmin(np.hypot(*(seeds - (p.x, p.y)).T))) if len(seeds) else None
+            self.cells.append((f, home, self.stack(here)))
+
+    @staticmethod
+    def stack(here):
+        air = []
+        for a in sorted(here, key=lambda a: -a.rank):
+            hit = [r for r in air if a.z0 < r[1] and a.z1 > r[0]]
+            if not hit:
+                air.append((a.z0, a.z1, a))
+                continue
+            top = max([r[1] for r in hit] + [a.z1])                              # the winner keeps its floor, the highest sky stays
+            keep = hit[0][2]
+            cap = max([(r[1], r[2]) for r in hit] + [(a.z1, a)], key=lambda q: q[0])[1]
+            z0 = max(r[0] for r in hit) if keep.rank else min(r[0] for r in hit)
+            q = Area(keep.name, keep.poly, z0, top, keep.wall, keep.floor, cap.ceil, keep.rank, keep.base)
+            air = [r for r in air if r not in hit] + [(z0, top, q)]
+        return sorted(((z0, z1, a) for z0, z1, a in air), key=lambda r: r[0])
+
+    def carve_town(self):
+        m = self.m
+        self.divide()
+        side = {}
+        for i, (f, _, _) in enumerate(self.cells):
+            for r in (f.exterior, *f.interiors):
+                C = list(r.coords)
+                for a, b in zip(C, C[1:]):
+                    side.setdefault(frozenset(((int(a[0]), int(a[1])), (int(b[0]), int(b[1])))), []).append(i)
+        count = 0
+        for i, (f, home, air) in enumerate(self.cells):
+            runs, z, under = [], self.bottom, "NULL"
+            for z0, z1, a in air:
+                if z0 > z:
+                    runs.append((z, z0, False, a.floor, under))
+                z, under = z1, a.ceil
+            if z < self.sky_z:
+                runs.append((z, self.sky_z, under == "sky", "NULL", under))
+            pieces = merged(triangles(f))
+            for z0, z1, sky, floor, ceil in runs:
+                for P in pieces:
+                    E = list(zip(P, P[1:] + P[:1]))
+                    look, levels = {}, {z0, z1}
+                    for a, b in E:
+                        for j in side.get(frozenset((a, b)), ()):
+                            if j != i:
+                                for q0, q1, q in self.cells[j][2]:
+                                    lo, hi = max(q0, z0), min(q1, z1)
+                                    if hi > lo:
+                                        t = q.wall or (self.quarters[home][2] if home is not None else self.style[0])
+                                        t, foot, tall = t if isinstance(t, tuple) else (t, None, 0)          # (wall, foot of the wall, its height)
+                                        v = look.setdefault((a, b), [])
+                                        edge = q.z0 + (q.base or 0) + tall
+                                        if foot and lo == q.z0 and edge < hi - 8 and (q.rank or q.wall):
+                                            v += [(lo, edge, foot, q), (edge, hi, t, q)]
+                                        else:
+                                            v.append((lo, hi, t, q))
+                    if sky:
+                        self.prism(P, z0, z1, "sky", "sky", {})
+                        continue
+                    for v in look.values():                                      # a wall that belongs to a shop below and a street above is two blocks
+                        for u in v:
+                            if len({x[2] for x in v}) > 1 or len(look) > 1 and len({x[2] for w in look.values() for x in w}) > 1:
+                                levels |= {u[0], u[1]}
+                    levels = sorted(levels)
+                    for lo, hi in zip(levels, levels[1:]):
+                        tex = {}
+                        for e, v in look.items():
+                            t = [x[2] for x in v if x[0] < hi and x[1] > lo]
+                            if t:
+                                tex[e] = t[0]
+                        self.prism(P, lo, hi, floor if hi == z1 else "NULL", ceil if lo == z0 else "NULL", tex)
+                        count += 1
+                    for (a, b), v in look.items():
+                        for q in {id(x[3]): x[3] for x in v}.values():
+                            z = [x for x in v if x[3] is q]
+                            self.edges.append((a, b, min(x[0] for x in z), max(x[1] for x in z), z[-1][2], q, home))
+        rim = [int(v) for v in self.box.bounds]
+        for b in ((rim[0] - 32, rim[1] - 32, self.bottom - 32, rim[2] + 32, rim[3] + 32, self.bottom), (rim[0] - 32, rim[1] - 32, self.sky_z, rim[2] + 32, rim[3] + 32, self.sky_z + 32)):
+            m.box(*b, "NULL" if b[2] < 0 else "sky", m.world)
+        for q, c, z0, z1, tex, rise in self.steps_at:
+            n = max(1, round((z1 - z0) / rise))
+            for i in range(n):
+                t0, t1 = i / n, (i + 1) / n
+                p = [c[0] + (c[1] - c[0]) * t0, c[1], c[2], c[3] + (c[2] - c[3]) * t0]
+                a, b = round(z0 + (z1 - z0) * t0), round(z0 + (z1 - z0) * t1)
+                p2 = [c[0] + (c[1] - c[0]) * t0, c[0] + (c[1] - c[0]) * t1, c[3] + (c[2] - c[3]) * t1, c[3] + (c[2] - c[3]) * t0]
+                m.hull([(round(x), round(y), z) for x, y in p2 for z in (z0, b)], {"*": tex, "bottom": "NULL"}, m.detail)
+        print(f"town: {len(self.cells)} cells, {count} blocks, {len(self.steps_at)} flights of steps")
+
+    def prism(self, P, z0, z1, top, bottom, sides):
+        """Upright block over a convex outline (counter-clockwise, whole numbers)."""
+        m, faces, n = self.m, [], len(P)
+        k = next(i for i in range(n) if (P[(i + 1) % n][0] - P[i][0]) * (P[(i + 2) % n][1] - P[i][1]) - (P[(i + 1) % n][1] - P[i][1]) * (P[(i + 2) % n][0] - P[i][0]) != 0)
+        a, b, c = P[k], P[(k + 1) % n], P[(k + 2) % n]
+
+        def face(p, tex, s, t, off=0):
+            sc = self.scales.get(tex, 1)
+            faces.append(" ".join("( %d %d %d )" % q for q in p) + f" {tex} [ {s[0]:.6g} {s[1]:.6g} {s[2]:.6g} {off:.6g} ] [ {t[0]} {t[1]} {t[2]} 0 ] 0 {sc:g} {sc:g}")
+        face([(*c, z1), (*b, z1), (*a, z1)], top, (1, 0, 0), (0, -1, 0))
+        face([(*a, z0), (*b, z0), (*c, z0)], bottom, (1, 0, 0), (0, -1, 0))
+        done = set()
+        for i in range(n):
+            a, b = P[i], P[(i + 1) % n]
+            d = (b[0] - a[0], b[1] - a[1])
+            g = math.gcd(*d)
+            line = (d[0] // g, d[1] // g, (d[0] // g) * a[1] - (d[1] // g) * a[0])
+            if line in done:                                                     # a corner in the middle of a straight side
+                continue
+            done.add(line)
+            tex = sides.get((a, b), "NULL")
+            if tex == "NULL":
+                for j in range(1, n):
+                    u, v = P[(i + j) % n], P[(i + j + 1) % n]
+                    if d[0] * (v[1] - a[1]) - d[1] * (v[0] - a[0]) != 0 or d[0] * (u[1] - a[1]) - d[1] * (u[0] - a[0]) != 0:
+                        break
+                    tex = sides.get((u, v), tex)
+            ln = math.hypot(*d)
+            s = (d[0] / ln, d[1] / ln, 0)
+            face([(*a, z0), (*a, z1), (*b, z1)] if False else [(*b, z0), (*a, z0), (*a, z1)], "sky" if top == bottom == "sky" else tex, s, (0, 0, -1))
+        m.world.append("{\n" + "\n".join(faces) + "\n}\n")
+
+    # ------------------------------------------------------------ questions
+    def heights(self, x, y):
+        """Air above a spot of the world: [(floor, ceiling, area)]"""
+        if not hasattr(self, "_tree"):
+            self._tree = shapely.STRtree([c[0] for c in self.cells])
+        p = Point(x, y)
+        for i in self._tree.query(p):
+            if self.cells[i][0].covers(p):
+                return self.cells[i][2]
+        return []
+
+    def ground(self, x, y, near=None):
+        """Height of the floor below the sky, or of the floor next to `near`."""
+        air = self.heights(x, y)
+        if not air:
+            return 0.0, 1.0
+        z = min(air, key=lambda r: abs(r[0] - near))[0] if near is not None else ([r for r in air if r[2].open] or air)[0][0]
+        for poly, c, z0, z1, _, rise in self.steps_at:
+            if abs(z - z0) < 2 and poly.covers(Point(x, y)):
+                p = np.array((x, y), float)
+                a, b = (c[0] + c[3]) / 2, (c[1] + c[2]) / 2
+                t = float(np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1))
+                z = z0 + (z1 - z0) * t
+        return float(z), 1.0
+
+    def air(self, p):
+        return any(z0 <= p[2] <= z1 for z0, z1, _ in self.heights(p[0], p[1]))
+
+    def shadeat(self, p, sun):
+        """Sun or house shade, for the light of outdoor models."""
+        p = np.array(p, float)
+        for d in (30, 60, 100, 150, 220, 300, 400, 520):
+            q = p + sun * d
+            if q[2] > self.sky_z:
+                break
+            a = self.heights(q[0], q[1])
+            if not a:
+                return .12
+            if not any(r[0] <= q[2] <= r[1] or r[2].open and q[2] > r[1] for r in a):
+                return .12
+        return 1.0
+
+    def wall_at(self, x, y, z, deg, reach=400):
+        """The wall that somebody at a plan position sees in direction deg: (x, y, outward normal) in the world, or None."""
+        x, y = self.P(x, y)
+        d = np.array((math.cos(math.radians(deg)), math.sin(math.radians(deg))))
+        best = None
+        for a, b, lo, hi, *_ in self.edges:
+            if not lo <= z < hi:
+                continue
+            a, b = np.array(a, float), np.array(b, float)
+            e = b - a
+            k = d[0] * e[1] - d[1] * e[0]
+            if abs(k) < 1e-6:
+                continue
+            q = a - (x, y)
+            t, u = (q[0] * e[1] - q[1] * e[0]) / k, (q[0] * d[1] - q[1] * d[0]) / k
+            if 0 < t < reach and -.001 <= u <= 1.001 and (best is None or t < best[0]):
+                n = np.array((e[1], -e[0])) / np.linalg.norm(e)
+                best = (t, x + d[0] * t, y + d[1] * t, n if n @ d < 0 else -n)
+        return best and best[1:]
+
+    def fronts(self, least=60):
+        """Straight pieces of wall below the sky or a ceiling: (a, b, z0, z1, wall, area, quarter, n), seen from the street a is on the right and n points at the street."""
+        lines = {}
+        for a, b, lo, hi, t, q, home in self.edges:
+            g = math.gcd(b[0] - a[0], b[1] - a[1])
+            d = ((b[0] - a[0]) // g, (b[1] - a[1]) // g)
+            lines.setdefault((d, d[0] * a[1] - d[1] * a[0], lo, hi, t, q.z0, q.z1, q.open, home), []).append((a[0] * d[0] + a[1] * d[1], a, b, q))
+        out = []
+        for (d, _, lo, hi, t, *_, home), v in lines.items():
+            v.sort(key=lambda r: r[0])
+            run = [v[0]]
+            for x in v[1:] + [None]:
+                if x and x[1] == run[-1][2]:
+                    run.append(x)
+                    continue
+                a, b = run[0][1], run[-1][2]
+                if math.dist(a, b) >= least:
+                    n = np.array((d[1], -d[0])) / math.hypot(*d)
+                    out.append((np.array(a, float), np.array(b, float), lo, hi, t, run[0][3], home, n))
+                run = [x]
+        return out
+
+    def rungs(self, x, y, deg, z0, z1, wide=44, tex="rung"):
+        """Ladder on the wall seen from (x, y) in direction deg, whatever way the wall runs."""
+        hit = self.wall_at(x, y, z0 + 8, deg)
+        assert hit, f"no wall for the ladder at {(x, y)}"
+        px, py, n = hit
+        s = np.array((-n[1], n[0]))
+        q = lambda u, v: (px + n[0] * v + s[0] * u, py + n[1] * v + s[1] * u)  # noqa: E731
+        slab = lambda u0, u1, v0, v1, a, b: [(*map(round, q(u, v)), z) for u in (u0, u1) for v in (v0, v1) for z in (a, b)]  # noqa: E731
+        m = self.m
+        for u in (-wide / 2, wide / 2 - 4):
+            m.hull(slab(u, u + 5, 1, 6, z0, z1 + 4), {"*": tex}, m.small)
+        for z in range(int(z0) + 10, int(z1), 16):
+            m.hull(slab(-wide / 2 + 4, wide / 2 - 4, 1, 5, z, z + 4), {"*": tex}, m.small)
+        zone = []
+        m.hull(slab(-wide / 2, wide / 2, 0, 10, z0, z1 + 2), "AAATRIGGER", zone)
+        m.ent("func_ladder", zone)
+        return px, py, n
+
+    # ------------------------------------------------------------ finish
+    def lay(self):
+        pass
+
+    def finish(self):
+        self.E = np.full((self.n, self.n), -99.0)
+        self.core = np.zeros((self.n - 1, self.n - 1), bool)
+        if not hasattr(self, "cells"):
+            self.carve_town()
+        self.meta["walk"] = [[list(map(int, a.poly.bounds)), a.z0, a.z1] for a in self.areas2]
+        super().finish()
+        meta = json.loads((self.out / "meta.json").read_text())
+        meta["zones"] = [(*map(int, a.poly.bounds), a.z0, a.z1) for a in self.areas2]
+        meta["core"] = []
+        (self.out / "meta.json").write_text(json.dumps(meta, default=float))

@@ -160,7 +160,7 @@ class Checker:
                 continue
             self.need(users, f"nothing starts {mm['targetname']}")
             for e in users:
-                self.need(float(e["wait"]) >= end - 0.05, f"{mm['targetname']} can restart too early: wait {e['wait']}, needs {end:.1f}")
+                self.need((e["classname"] == "trigger_auto" or float(e["wait"]) >= end - 0.05), f"{mm['targetname']} can restart too early: wait {e.get("wait")}, needs {end:.1f}")
             print(f"  {mm['targetname']:10} {len(users)} starter(s), runs {end:4.1f} s")
 
     def places(self):

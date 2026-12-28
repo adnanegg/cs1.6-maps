@@ -93,6 +93,10 @@ def _wheel(d, c, k):
     d.ellipse((56, 40, 74, 58), fill=c, outline=k)
 
 
+def _slipper(d, c, k):
+    d.polygon([(14, 66), (24, 54), (52, 48), (84, 28), (106, 34), (112, 54), (106, 72), (60, 80), (26, 78)], fill=c, outline=k); d.ellipse((66, 34, 104, 62), fill=tuple(int(v * .45) for v in c), outline=k, width=3); d.line((26, 78, 106, 72), fill=k, width=4)
+
+
 def _icecream(d, c, k):
     d.polygon([(46, 46), (84, 46), (65, 92)], fill=(214, 160, 90), outline=k); d.ellipse((42, 14, 88, 56), fill=c, outline=k, width=3); d.ellipse((60, 6, 70, 16), fill=(200, 30, 40))
 

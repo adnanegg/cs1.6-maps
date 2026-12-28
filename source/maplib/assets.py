@@ -43,6 +43,8 @@ def photo(name):
 
 def gltf(name):
     """Path of a model in glTF form with its 1k pictures."""
+    if name.startswith("sk_"):                                               # from Sketchfab, put there by lab/sketchfab.py
+        return STORE / name / "scene.gltf"
     f = _files(name)["gltf"]["1k"]["gltf"]
     for rel, q in f["include"].items():
         if "nor_gl" not in rel and "_arm" not in rel and "_rough" not in rel and "_metal" not in rel:
@@ -73,7 +75,7 @@ def load(name):
     def picture(m):
         if m not in pics:
             q = g["materials"][m] if m is not None else {}
-            t = q.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+            t = q.get("pbrMetallicRoughness", {}).get("baseColorTexture") or q.get("extensions", {}).get("KHR_materials_pbrSpecularGlossiness", {}).get("diffuseTexture")
             if t is None:
                 im = Image.new("RGBA", (8, 8), tuple(int(255 * c) for c in q.get("pbrMetallicRoughness", {}).get("baseColorFactor", (.5, .5, .5, 1))[:3]) + (255,))
             else:

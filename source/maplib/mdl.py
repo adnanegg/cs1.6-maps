@@ -237,8 +237,9 @@ class Mesh:
 
 # ------------------------------------------------------------------ file
 def _skin(img):
-    """(indices, palette, flags) of an 8-bit skin. Alpha below one half becomes the see-through index 255."""
-    a = None
+    """(indices, palette, flags) of an 8-bit skin. Alpha below one half becomes the see-through index 255.
+    A picture with info["glow"] is added to what lies behind it: black is clear."""
+    a, glow = None, 0x20 if img.info.get("glow") else 0
     if img.mode == "RGBA":
         a = np.array(img)[..., 3] < 128
         rgb = np.array(img)[..., :3].copy()
@@ -251,8 +252,8 @@ def _skin(img):
     idx = np.array(q)
     if a is not None and a.any():
         idx[a] = 255
-        return idx.astype(np.uint8).tobytes(), bytes(pal) + bytes(int(v * .8) for v in edge), MASKED
-    return idx.astype(np.uint8).tobytes(), bytes(pal) + b"\0\0\0", 0
+        return idx.astype(np.uint8).tobytes(), bytes(pal) + bytes(int(v * .8) for v in edge), MASKED | glow
+    return idx.astype(np.uint8).tobytes(), bytes(pal) + b"\0\0\0", glow
 
 
 def _rle(vals):

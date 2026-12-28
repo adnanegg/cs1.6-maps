@@ -1,0 +1,334 @@
+"""Everything that stands, hangs and sounds in the medina. Runs inside generate.py, after the town is carved. Positions are plan positions."""
+import random
+import medina as M
+import shapes as SH
+from marks import mark
+from paint import liquid
+
+rnd = random.Random(26)
+box_ = np.array(A.shot(A.load("wooden_crate_01"), (200, 200), 90, 0, keep=False)[0].convert("RGB").crop((10, 11, 192, 197)).resize((128, 128))).astype(float)
+w.add("crate", F_.Image.fromarray((box_ * (1.45, 1.45, 1.4)).clip(0, 255).astype(np.uint8)), 1)
+taken = []                                                                                     # wall spots in use: (x, y, half width, z0, z1) in the world
+
+
+def light_version(name, mesh, n):
+    """From 480 units on, a baked version with n triangles is enough."""
+    w.middle[name] = w.simple[name] = A.low(mesh, n, "low_" + name, 64)
+
+
+for n_, f_, k_ in (("lantern", lambda: M.lantern(), 60), ("jars1", lambda: M.jars(1), 90), ("jars2", lambda: M.jars(2), 70), ("tray", M.tray, 60), ("cat", M.cat, 120), *((f"goods{i}", lambda i=i: M.goods(i, 2 if i == 4 else 3), 80) for i in (1, 2, 3, 4))):
+    light_version(n_, f_(), k_)
+
+
+def at(name, mesh, x, y, z, yaw=0, box=None, lit=None):
+    """Free-standing thing; box = half length, half depth, height of its solid shape (its middle at the origin), or six numbers."""
+    X, Y = w.P(x, y)
+    w.model(name, mesh, X, Y, z, yaw)
+    if box:
+        b = box if len(box) == 6 else (-box[0], -box[1], 0, box[0], box[1], box[2])
+        w.ghosthull([tuple(map(round, p)) for p in w.turned(X, Y, yaw, [(i, j, z + k) for i in (b[0], b[3]) for j in (b[1], b[4]) for k in (b[2], b[5])])])
+        w.footprint(name, w.turned2(X, Y, yaw, [(b[0], b[1]), (b[3], b[1]), (b[3], b[4]), (b[0], b[4])]), z, "earth")
+
+
+def wall(name, mesh, x, y, deg, z, wide=40, tall=60, box=None, off=0):
+    """Thing on the wall that you see from (x, y) in direction deg."""
+    hit = w.wall_at(x, y, z + 6, deg)
+    assert hit, f"{name}: no wall seen from {(x, y)} at {deg}"
+    X, Y, n = hit
+    taken.append((X, Y, wide / 2, z - (110 if name.startswith('carpet') else 10), z + tall))
+    yaw = math.degrees(math.atan2(n[1], n[0])) - 90
+    X, Y = X + n[0] * off, Y + n[1] * off
+    w.model(name, mesh, X, Y, z, yaw)
+    if box:
+        w.ghosthull([tuple(map(round, p)) for p in w.turned(X, Y, yaw, [(i, j, z + k) for i in (-box[0], box[0]) for j in (0, box[1]) for k in (0, box[2])])])
+    return X, Y, yaw, n
+
+
+def lamp(x, y, deg, z, v=130):
+    X, Y, _, n = wall("lantern", lambda: M.lantern(), x, y, deg, z, 30, 10)
+    w.light(round(X + n[0] * 44), round(Y + n[1] * 44), z - 30, v, (255, 196, 120))
+
+
+def bulb(x, y, z, v=150, rgb=(255, 206, 140), hang=True):
+    X, Y = w.P(x, y)
+    if hang:
+        w.model("hanglamp", lambda: M.lantern(0), X, Y, z)
+    w.light(X, Y, z - 44, v, rgb)
+
+
+# ------------------------------------------------------------ special walls first
+lamp(1200, 1090, 90, 150), lamp(1560, 1200, 180, 170), lamp(1840, 1390, 90, 180), lamp(2240, 1430, 270, 180), lamp(2780, 1440, 45, 170, 150), lamp(2830, 1800, 180, 200), lamp(2900, 2150, 180, 230), lamp(3080, 1290, 90, 150), lamp(3400, 1200, 180, 140)
+lamp(3780, 1270, 90, 140), lamp(4620, 2000, 0, 140), lamp(4390, 2360, 180, 190), lamp(4050, 2570, 90, 260), lamp(3310, 2800, 270, 270), lamp(3370, 3260, 90, 310), lamp(2890, 3470, 180, 320), lamp(2900, 3760, 135, 350), lamp(3180, 4040, 180, 390)
+lamp(4240, 4180, 180, 370), lamp(4380, 3280, 0, 300), lamp(4460, 2880, 180, 290), lamp(2320, 3580, 90, 330), lamp(1770, 3260, 180, 290), lamp(1610, 3040, 0, 260), lamp(1130, 2320, 180, 240), lamp(930, 1880, 180, 220), lamp(1080, 1480, 180, 150)
+for k, (x, y, d, z) in enumerate(((1700, 2700, 270, 262), (1960, 2750, 90, 262), (2420, 2730, 90, 262), (2200, 2050, 0, 260), (2520, 3690, 90, 330), (2700, 2560, 0, 0), (3330, 3260, 270, 310), (1790, 3300, 0, 300))):
+    if z:
+        wall(f"carpet{k % 4}", lambda k=k: M.carpet(k % 4, 104), x, y, d, z, 80, 0)
+
+# ------------------------------------------------------------ house fronts
+DOORS = (("blue", "zel_blue+turq+ochre"), ("brown", "zel_green+blue+ochre"), ("green", "zel_green+black+ochre"), ("red", "zel_red+ochre+black"))
+STYLE = {"blue": ("blue", 0), "turquoise": ("green", 0), "ochre": ("brown", 1), "rose": ("brown", 2), "chalk": ("blue", 0), "honey": ("green", 1), "sand": ("brown", 3), "brick": ("brown", 3)}
+count = [0, 0, 0]
+
+
+def trim(tex, light):
+    """Plaster a shade lighter or darker than the wall around it."""
+    im = w.tex[tex]
+    c = np.array((im[0] if isinstance(im, tuple) else im).convert("RGB")).reshape(-1, 3).mean(0) * light
+    return "trim_" + "+".join(str(min(235, int(v) // 6 * 6)) for v in c)
+
+
+for a, b, lo, hi, tex, q, home, n in sorted(w.fronts(46), key=lambda f: (f[0][0], f[0][1], f[2])):
+    if not q.open or q.z0 < -60 and q.name not in ("tannery",):
+        continue
+    L, yaw, mid = math.dist(a, b), math.degrees(math.atan2(n[1], n[0])) - 90, (a + b) / 2
+    fort = tex == "sand"
+    if hi == q.z1 and L >= 46:
+        l_ = round(L / 8) * 8
+        if fort:
+            w.model(f"crenel{l_}", lambda: M.crenel(l_), *(mid - n * 12), hi, yaw)
+        else:
+            w.model(f"eaves{l_}{tex}", lambda: M.eaves(l_, trim=trim(tex, 1.08)), *mid, hi - 1, yaw)
+            count[0] += 1
+    if lo != q.z0 or q.rank < 1 and hi - lo < 170:
+        continue
+    flat = not q.base
+    base = lo + (q.base or 0)
+    r = random.Random(int(a[0] * 7 + a[1] * 3 + lo))
+
+    def spot(t, half, z0, z1):
+        p = a + (b - a) * t
+        if any(abs(p[0] - u) + abs(p[1] - v) < half + s + 14 and z0 < t1 and z1 > t0 for u, v, s, t0, t1 in taken):
+            return None
+        return p
+    grille, k = STYLE.get(tex, ("brown", 1))
+    slots = max(1, round(L / 150))
+    door = r.randrange(slots) if flat and q.rank and L >= 104 and hi - lo >= 170 and r.random() < .72 else -1
+    for i in range(slots):
+        t = (i + .5) / slots
+        if i == door:
+            p = spot(t, 46, lo, lo + 124)
+            if p is not None:
+                c, tile = DOORS[(k + r.randrange(2)) % 4]
+                tile = tile if r.random() < .4 else trim(tex, .86) if r.random() < .6 else "wood"          # tiles are for the rich
+                edge = "wood" if tile == "wood" or tile[0] == "z" and r.random() < .4 else tex
+                w.model(f"door_{c}{tile[:5].strip(chr(95))}{edge}", lambda: M.door(c, tile=tile, trim=edge if edge == "wood" else trim(tex, 1.1)), *p, lo, yaw)
+                taken.append((*p, 46, lo, lo + 124))
+                count[1] += 1
+        for z, chance in ((base + 150, .62), (base + 262, .7)):
+            if z + 96 < hi and L / slots > 84 and r.random() < chance:
+                p = spot(t, 32, z, z + 90)
+                if p is not None:
+                    bay = r.random() < .3 and q.rank and not fort
+                    w.model(f"win_{grille}{int(bay)}", lambda: M.window(grille, 52, 64, box=18 if bay else 0, hood=True), *p, z, yaw)
+                    taken.append((*p, 32, z, z + 90))
+                    count[2] += 1
+print("house fronts: %d eaves, %d doors, %d windows" % tuple(count))
+
+
+# ------------------------------------------------------------ cloth and washing over the lanes
+def over(name, mesh, x, y, z, yaw):
+    """Tie something from wall to wall through a plan position: mesh(span)."""
+    p, q = w.wall_at(x, y, z, yaw, 260), w.wall_at(x, y, z, yaw + 180, 260)
+    if not p or not q or math.dist(p[:2], q[:2]) > 330:
+        print(f"WARNING, nothing to tie {name} to at {(x, y, z)} yaw {yaw}")
+        return
+    L = round(math.dist(p[:2], q[:2])) + 6
+    w.model(f"{name}_{L}", lambda: mesh(L), (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z, yaw)
+
+
+for x, y, z, yaw, s, c in ((1090, 1610, 250, 0, 170, "band_indigo+white"), (1175, 2350, 300, 0, 170, "band_red+sand"), (3020, 1310, 220, 70, 160, "band_saffron+white"), (4060, 2560, 330, 60, 160, "band_red+sand"), (3350, 3250, 350, 80, 160, "band_green+white"),
+                           (1700, 3150, 330, 125, 160, "band_saffron+white"), (4600, 2060, 190, 120, 170, "band_red+sand")):
+    over(f"awn_{c[5:8]}", lambda L: M.awning(L + 14, 110, c), x, y, z, yaw)
+for k, (x, y, z, yaw, s) in enumerate(((1740, 1230, 200, 80, 140), (2170, 1360, 215, 60, 150), (2330, 1420, 230, 90, 150), (2880, 2210, 290, 10, 160), (3220, 2830, 300, 80, 150), (3920, 2710, 330, 50, 160), (4470, 3000, 330, 10, 160), (2840, 3440, 360, 0, 150), (3230, 4130, 440, 0, 170), (1780, 3340, 350, 15, 160), (1010, 1780, 230, 60, 170))):
+    over(f"wash{k}", lambda L: M.washing(L, k), x, y, z, yaw)
+for k, (x, y, z, yaw, s) in enumerate(((3280, 1310, 190, 50, 150), (3380, 1200, 180, 80, 160), (3500, 1190, 190, 85, 240), (3620, 1190, 185, 95, 240), (3740, 1270, 180, 70, 150), (3870, 1180, 180, 95, 150), (3980, 1210, 185, 100, 150))):
+    over(f"wool{k}", lambda L: M.skeins(L, k), x, y, z, yaw)
+for (x0, y0), (x1, y1), wide in (((1600, 2725), (1840, 2690), 230), ((1850, 2692), (2050, 2800), 226), ((2070, 2805), (2320, 2762), 220), ((2340, 2755), (2510, 2680), 200)):     # slats over the souk
+    n = round(math.dist((x0, y0), (x1, y1)) / 44)
+    d = np.array((x1 - x0, y1 - y0)) / math.dist((x0, y0), (x1, y1))
+    s = np.array((-d[1], d[0]))
+    for i in range(n):
+        c = np.array(w.P(x0, y0)) + d * (i + .5) * math.dist((x0, y0), (x1, y1)) / n
+        m.hull([(*map(round, c + d * u + s * v * (wide / 2 + 26)), z) for u in (-9, 9) for v in (-1, 1) for z in (318, 326)], {"*": "beams"}, m.small)
+
+# ------------------------------------------------------------ taxi stand
+kit.H = lambda x, y: w.ground(x, y)[0]
+for x, y, a in ((330, 860, 65), (820, 330, 100)):
+    kit.car(*w.P(x, y), a)
+at("jars1", lambda: M.jars(1), 230, 420, 0, 20, (28, 28, 40)), at("goods3", lambda: M.goods(3, 3), 880, 560, 0, 100, (42, 16, 30))
+w.crate(*w.P(640, 830), 64, 64, 0), w.crate(*w.P(704, 846), 48, 48, 0), w.crate(*w.P(300, 330), 64, 64, 0)
+
+# ------------------------------------------------------------ cover and market goods along the lanes
+at("stall_a", lambda: M.stall(120, 54, "band_red+sand", 1), 1110, 1080, 16, 215, (-60, 0, 0, 60, 54, 42))
+at("jars2", lambda: M.jars(2), 1010, 2120, 96, 0, (26, 26, 40)), at("jars1", lambda: M.jars(1), 1040, 1660, 56, 60, (26, 26, 40)), at("jars2", lambda: M.jars(2), 930, 2040, 96, 200, (26, 26, 40))
+at("goods1", lambda: M.goods(1, 3), 1690, 1160, 32, 70, (42, 16, 30)), at("bales1", lambda: M.bales(1), 2290, 1370, 48, 0, (50, 30, 54)), at("goods2", lambda: M.goods(2, 3), 2010, 1430, 48, 200, (42, 16, 30))
+at("stall_b", lambda: M.stall(130, 54, "band_saffron+white", 2), 1690, 2600, 128, 8, (-65, 0, 0, 65, 54, 42)), at("stall_c", lambda: M.stall(120, 54, "band_green+white", 3), 2130, 2895, 128, 172, (-60, 0, 0, 60, 54, 42))
+at("stall_d", lambda: M.stall(110, 54, "band_red+sand", 4), 2400, 2635, 128, 340, (-55, 0, 0, 55, 54, 42)), at("stall_e", lambda: M.stall(120, 54, "band_indigo+white", 5), 1420, 2800, 128, 300, (-60, 0, 0, 60, 54, 42))
+for k, (x, y, a) in enumerate(((1830, 2770, 95), (1950, 2690, 30), (2260, 2690, 0), (2000, 2870, 200), (2330, 2850, 170), (1600, 2830, 45))):
+    at(f"goods{k % 4 + 1}", lambda k=k: M.goods(k % 4 + 1, 3), x, y, 128, a, (42, 16, 30))
+at("bales2", lambda: M.bales(2), 2230, 2840, 128, 350, (50, 30, 54))
+at("oven", M.oven, 2720, 1500, 32, 235, (-58, 0, 0, 58, 60, 56)), w.light(*w.P(2700, 1440), 80, 90, (255, 150, 70))
+w.model("smoke", M.smoke, *w.P(2705, 1475), 104)
+at("goods4", lambda: M.goods(4, 2), 2870, 1340, 32, 60, (28, 16, 30))
+at("bales3", lambda: M.bales(3), 3100, 1330, 16, 20, (50, 30, 54)), at("jars1", lambda: M.jars(1), 3460, 1110, 0, 0, (26, 26, 40)), at("jars2", lambda: M.jars(2), 3670, 1100, 0, 90, (26, 26, 40)), at("tubA", lambda: A.fit("wine_barrel_01", -12, 46, 46, 40, size=128, tag="washbarrel", at=(-23, -23, 0)), 3600, 1290, 0, 0, (20, 20, 40))
+at("stall_a", lambda: M.stall(120, 54, "band_red+sand", 1), 3790, 2700, 144, 60, (-60, 0, 0, 60, 54, 42)), at("goods2", lambda: M.goods(2, 3), 3450, 2960, 144, 80, (42, 16, 30)), at("jars1", lambda: M.jars(1), 3830, 2950, 144, 0, (26, 26, 40))
+at("stall_c", lambda: M.stall(120, 54, "band_green+white", 3), 2800, 3790, 224, 280, (-60, 0, 0, 60, 54, 42)), at("bales1", lambda: M.bales(1), 1850, 3500, 192, 45, (50, 30, 54)), at("loom", M.loom, 1960, 3630, 192, 180, (54, 6, 92))
+at("goods3", lambda: M.goods(3, 3), 3310, 3340, 176, 80, (42, 16, 30)), at("bales2", lambda: M.bales(2), 2840, 3310, 184, 80, (50, 30, 54)), at("jars2", lambda: M.jars(2), 4350, 3230, 160, 0, (26, 26, 40)), at("bales3", lambda: M.bales(3), 4500, 2960, 160, 80, (50, 30, 54))
+at("stall_b", lambda: M.stall(130, 54, "band_saffron+white", 2), 4520, 3500, 208, 60, (-65, 0, 0, 65, 54, 42)), at("jars1", lambda: M.jars(1), 4350, 2560, 112, 0, (26, 26, 40)), at("goods1", lambda: M.goods(1, 3), 4160, 2510, 112, 340, (42, 16, 30))
+for x, y, z, s in ((3560, 4660, 288, 64), (4090, 4640, 288, 64), (4030, 4700, 288, 48), (4290, 4020, 240, 48), (2190, 3570, 192, 48)):
+    w.crate(*w.P(x, y), s, s, z)
+
+# ------------------------------------------------------------ A: the tannery
+DYES = {"red": (128, 34, 28), "saff": (188, 124, 40), "blue": (36, 54, 104), "lime": (206, 200, 178), "brown": (92, 52, 30)}
+for n_, c_ in DYES.items():
+    w.add("!dye" + n_, liquid(c_), 1)
+add("pit", "clay_plaster", 256, .8, 1.35, (1.04, .96, .84))
+for x, y, c_ in ((4640, 1200, "red"), (4745, 1250, "saff"), (4670, 1310, "blue"), (4780, 1355, "red"), (4700, 1420, "lime"), (4805, 1465, "saff"), (4720, 1530, "brown"), (4810, 1580, "blue"), (4300, 1500, "saff"), (4390, 1570, "red"), (4300, 1610, "lime"), (4400, 1680, "brown"), (4310, 1720, "blue")):
+    w.basin(*w.P(x, y), 38, 50, -48, -16, -24, "pit", "!dye" + c_, 8, amount=225)
+at("hides1", lambda: M.hides(130, 3, 1), 4560, 1560, -48, 20, (64, 8, 78)), at("hides2", lambda: M.hides(130, 3, 2), 4330, 1270, -48, 60, (64, 8, 78)), at("hides1", lambda: M.hides(130, 3, 1), 4540, 1210, -48, 100, (64, 8, 78))
+at("bales2", lambda: M.bales(2), 4600, 1720, -48, 60, (50, 30, 54)), w.crate(*w.P(4220, 1440), 64, 64, -48), w.crate(*w.P(4610, 1420), 48, 48, -48), w.crate(*w.P(4420, 1330), 48, 48, -48)
+at("hides2", lambda: M.hides(130, 3, 2), 4240, 1860, 144, 0, (64, 8, 78))
+
+# ------------------------------------------------------------ B: the funduq
+at("bales1", lambda: M.bales(1), 2800, 2540, 128, 20, (50, 30, 54)), at("bales2", lambda: M.bales(2), 3080, 2700, 128, 100, (50, 30, 54)), at("bales3", lambda: M.bales(3), 2830, 2760, 128, 350, (50, 30, 54))
+at("goods4", lambda: M.goods(4, 2), 2720, 2470, 128, 10, (42, 16, 30)), w.crate(*w.P(3010, 2440), 64, 64, 128), w.crate(*w.P(2960, 2756), 48, 48, 128), w.crate(*w.P(2700, 2560), 64, 64, 128)
+at("cat", M.cat, 3042, 2472, 192, 200)
+at("bales3", lambda: M.bales(3), 2600, 2620, 272, 90, (50, 30, 54)), at("goods2", lambda: M.goods(2, 3), 2750, 2930, 272, 0, (42, 16, 30)), at("jars1", lambda: M.jars(1), 3040, 2930, 272, 0, (26, 26, 40))
+for (x0, y0), (x1, y1) in (((2684, 2446), (2671, 2836)), ((2676, 2842), (2958, 2883)), ((2962, 2883), (3078, 2852))):          # railing of the gallery
+    d = math.dist((x0, y0), (x1, y1))
+    n = round(d / 92)
+    for i in range(n):
+        if (i, x0) == (1, 2684):                                                               # the gap to jump through
+            continue
+        x, y = x0 + (x1 - x0) * (i + .5) / n, y0 + (y1 - y0) * (i + .5) / n
+        yaw = math.degrees(math.atan2(y1 - y0, x1 - x0))
+
+        def rail(L=d / n):
+            q = M.Mesh()
+            s = M.use(q, "wood")
+            M.bar(q, s, -L / 2, -2, 30, L / 2, 2, 34, "nstb"), M.bar(q, s, -L / 2, -2, 0, -L / 2 + 4, 2, 34, "nsew")
+            M.use(q, "grille_brown"), q.quad("grille_brown", (-L / 2, 0, 2), (L / 2, 0, 2), (L / 2, 0, 30), (-L / 2, 0, 30), (0, 0, 1, .4), both=True)
+            return q
+        at(f"rail{round(d / n)}", rail, x, y, 272, yaw, (d / n / 2, 2, 34))
+
+# ------------------------------------------------------------ the big family's house
+rug = lambda k, x, y, z, a, s=110: at(f"rug{k}{s}", lambda: M.carpet(k, s, False), x, y, z, a)  # noqa: E731
+w.indoor = True
+bulb(1955, 1530, 180), bulb(1900, 1880, 236), bulb(1890, 2130, 236), bulb(1955, 1690, 236, 90, hang=False), bulb(2170, 2300, 228, 110), bulb(2185, 2560, 246, 110), bulb(2360, 1870, 230, 90, hang=False)
+rug(0, 1950, 1525, 48, 0), rug(1, 1880, 2130, 112, 0, 150)
+wall("bank120rs", lambda: M.banquette(130, 34, "red", "saffron"), 1890, 2130, 180, 112, 130, 40, (65, 34, 20)), wall("bank110rs", lambda: M.banquette(130, 34, "red", "saffron"), 1880, 2130, 90, 112, 130, 40, (65, 34, 20)), wall("bank120rs", lambda: M.banquette(130, 34, "red", "saffron"), 1880, 2130, 270, 112, 130, 40, (65, 34, 20))
+at("tray", M.tray, 1880, 2130, 112, 0, (18, 18, 17)), wall("carpet2", lambda: M.carpet(2, 104), 1950, 2130, 180, 226, 80, 0)
+cup = lambda L=80: A.join(*[A.fit("painted_wooden_cabinet_02", 300, 40, 26, 92, size=128, at=(-L / 2 + 40 * i, 0, 0)) for i in range(L // 40)])  # noqa: E731
+low = lambda L=120: A.join(*[A.fit("painted_wooden_cabinet", 0, 60, 26, 36, size=128, at=(-L / 2 + 60 * i, 0, 0)) for i in range(L // 60)])  # noqa: E731
+wall("cup80", cup, 1880, 1880, 180, 112, 80, 92, (40, 28, 92)), wall("low120", low, 1880, 1880, 90, 112, 120, 40, (60, 28, 36)), at("jars1", lambda: M.jars(1), 1810, 1830, 112, 0, (26, 26, 40)), at("tray", M.tray, 1900, 1870, 112, 40, (18, 18, 17))
+pots = lambda: A.join(M.shifted(A.fit("brass_pot_01", 260, 15, 15, 13, size=64), -40, 6), M.shifted(A.fit("sk_tajine_b", 298, 17, 17, 15, size=64), 0, 5), M.shifted(A.fit("brass_pot_02", 220, 18, 14, 6, size=64), 30, 6))  # noqa: E731
+wall("pots", pots, 1880, 1880, 90, 148, 10, 5)
+wall("cup80", cup, 1950, 1530, 180, 48, 80, 92, (40, 28, 92)), wall("bank120rs", lambda: M.banquette(130, 34, "red", "saffron"), 1950, 1530, 0, 48, 130, 40, (65, 34, 20))
+w.indoor = False
+add("rim", "marble_tiles", 128, .8, 1.1)
+w.basin(*w.P(2200, 1960), 34, 44, 112, 134, 128, "rim", "!dyelime", 8, amount=120)                 # fountain in the patio
+at("jars2", lambda: M.jars(2), 2100, 2080, 112, 0, (26, 26, 40)), at("potA", lambda: A.fit("planter_pot_clay", 100, 30, 30, 26, at=(-15, -15, 0), size=128), 2300, 1850, 112, 0, (13, 13, 24)), at("potA", lambda: A.fit("planter_pot_clay", 100, 30, 30, 26, at=(-15, -15, 0), size=128), 2300, 2080, 112, 0, (13, 13, 24))
+
+# ------------------------------------------------------------ dyer's and tea seller's houses
+w.indoor = True
+bulb(3100, 1780, 188), bulb(3440, 1730, 188), bulb(3500, 1470, 150, 90, hang=False), bulb(3750, 3300, 300), bulb(3500, 3390, 276, 100, hang=False), bulb(2890, 1780, 164, 80, hang=False)
+wall("skein130", lambda: M.skeins(130, 3), 3100, 1780, 90, 170, 130, 5, off=14), at("bales1", lambda: M.bales(1), 3020, 1700, 64, 0, (50, 30, 54)), at("bales2", lambda: M.bales(2), 3170, 1870, 64, 5, (50, 30, 54)), at("loom", M.loom, 3110, 1880, 64, 180, (54, 6, 92)) if False else None
+rug(2, 3110, 1780, 64, 90)
+for x, y, c_ in ((3360, 1640, "red"), (3360, 1840, "blue"), (3530, 1720, "saff")):
+    w.basin(*w.P(x, y), 26, 34, 64, 98, 92, "pit", "!dye" + c_, 8, amount=225)
+at("goods1", lambda: M.goods(1, 3), 3440, 1860, 64, 180, (42, 14, 30))
+rug(3, 3750, 3290, 176, 90, 150), at("tray", M.tray, 3750, 3290, 176, 0, (18, 18, 17))
+wall("bank120rs", lambda: M.banquette(130, 34, "red", "saffron"), 3750, 3300, 270 + 40, 176, 130, 40, (65, 34, 20)), wall("cup80", cup, 3720, 3300, 90, 176, 80, 92, (40, 28, 92)), wall("carpet0", lambda: M.carpet(0, 104), 3750, 3240, 180, 290, 80, 0)
+w.indoor = False
+
+# ------------------------------------------------------------ roofs
+for k, (x, y, z, a) in enumerate(((1500, 1760, 372, 80), (1960, 1740, 390, 0), (2430, 2200, 392, 90))):
+    at(f"line{k}", lambda k=k: M.washing(170, k + 20, posts=(84, 86, 88)[k]), x, y, z, a)
+at("jars1", lambda: M.jars(1), 1350, 1680, 288, 0, (26, 26, 40)), at("bales2", lambda: M.bales(2), 1580, 1840, 288, 30, (50, 30, 54)), w.crate(*w.P(1300, 1760), 48, 48, 288), w.crate(*w.P(1810, 2160), 64, 64, 304), at("jars2", lambda: M.jars(2), 2330, 2190, 304, 0, (26, 26, 40)), at("bales3", lambda: M.bales(3), 1850, 1700, 304, 0, (50, 30, 54))
+at("bales1", lambda: M.bales(1), 2280, 3180, 368, 40, (50, 30, 54)), w.crate(*w.P(2160, 3460), 64, 64, 368), w.crate(*w.P(2420, 3330), 64, 64, 368), at("line0", lambda: M.washing(170, 20, posts=84), 2330, 3440, 450, 60), at("hides1", lambda: M.hides(130, 3, 1), 3960, 1700, 240, 90, (64, 8, 78)), w.crate(*w.P(3920, 1900), 48, 48, 240)
+w.crate(*w.P(4060, 3380), 48, 48, 352), at("jars1", lambda: M.jars(1), 4150, 3170, 352, 0, (26, 26, 40))
+
+# the pigeon loft: whoever stands up on this roof is told on, whoever crouches is not
+X, Y = w.P(2650, 2060)
+w.model("doves", lambda: M.pigeons(2, 8), X, Y, 337, 0, (0, 0, 60), targetname="doves_sit", spawnflags=1)
+w.model("doveair", lambda: M.flight(170, 7), X, Y, 420, 0, (0, 0, 60), targetname="doves_fly")
+loft = lambda: A.join(A.fit("wooden_crate_01", 0, 60, 40, 40, at=(-30, 0, 0), size=128), A.fit("wooden_crate_02", 0, 52, 36, 34, at=(-26, 2, 40), size=128))  # noqa: E731
+at("loft", loft, 2590, 1910, 336, 0, (-30, 0, 0, 30, 40, 74))
+b = []
+m.hull([(*w.P(x, y), z) for x, y in ((2550, 1900), (2730, 1880), (2770, 2100), (2780, 2240), (2550, 2260)) for z in (336 + 48, 336 + 70)], "AAATRIGGER", b)
+m.ent("trigger_multiple", b, target="doves", wait=16)
+w.plan("doves", doves_sit=[0, 14], doves_fly=[0, 14], wings=0)
+w.sound("wings", "wings", (X, Y, 420), LARGE | 32)
+
+# ------------------------------------------------------------ the awning bridge from the pigeon roof to the dyers' side
+add("awncloth", "rough_linen", 128, .8, 1.1)
+w.add("awncloth", M.pic("band_red+sand"), 1)
+b = []
+m.hull([(*w.P(x, y), z) for x, y in ((2742, 1925), (2950, 1925), (2950, 2045), (2742, 2045)) for z in (330, 334)], "awncloth", b)
+w.smash(b, "ripped", 1, 45)
+w.sound("ripped", "rip", (*w.P(2840, 1985), 330), MEDIUM | 32)
+
+# ------------------------------------------------------------ the rope: hold on and slide down to the gallery of the inn, with a squeak
+at("pulley", M.pulley, 2570, 2235, 336, 0, (6, 6, 96))
+(x0, y0), (x1, y1) = w.P(2620, 2262), w.P(2620, 2470)
+w.model("ropeline", lambda: M.line(210, 58), x0 - 50, y0 + 7, 410)
+m.zone("trigger_push", (x0 - 50, y0 + 6, 338, x0 + 60, y1 - 60, 420), angles="0 90 0", speed=240, spawnflags=0)
+m.zone("trigger_multiple", (x0 - 50, y0 + 6, 300, x0 + 60, y0 + 60, 420), target="squeal", wait=2)
+S0 = lambda n, wav, x, y, z, r: w.sound(n, wav, (*w.P(x, y), z), r | 32, 9)  # noqa: E731
+S0("squeal", "creak", 2620, 2300, 380, LARGE)
+
+# ------------------------------------------------------------ the well
+X, Y = w.P(3640, 2880)
+for i in range(8):
+    if i in (0, 7):
+        continue
+    t0, t1 = i * math.tau / 8, (i + 1) * math.tau / 8
+    m.hull([(round(X + r_ * math.cos(t)), round(Y + r_ * .72 * math.sin(t)), z) for t in (t0, t1) for r_ in (90, 104) for z in (144, 176)], "sand", m.detail)
+for x, y in ((3110, 2525), (2435, 1460)):                                                       # planks around the shafts
+    pass
+for x, y, z in ((1180, 480, -60), (1660, 860, -60), (2160, 1360, -50), (3080, 1280, -60), (3140, 1620, -60), (3600, 900, -90), (4020, 1000, -90), (1430, 640, -40), (1900, 1080, -40), (2420, 1640, -30), (2760, 1960, -40), (3060, 2300, -24), (3380, 2600, -8), (3300, 960, -64), (3900, 860, -64), (900, 390, -40)):
+    bulb(x, y, z + 30, 210, (190, 214, 170), hang=False)
+at("jars1", lambda: M.jars(1), 2330, 1720, -160, 0, (26, 26, 40)), w.crate(*w.P(2480, 1560), 48, 48, -160)
+bulb(2600, 2660, 252, 110, hang=False), bulb(2870, 2900, 252, 110, hang=False)
+
+m.hull([(*w.P(x, y), z) for x, y in ((2392, 1622), (2448, 1622), (2448, 1678), (2392, 1678)) for z in (-160, -16)], "drain", m.detail)
+# ------------------------------------------------------------ marks
+w.marks = {}
+for k, icon in (("A", mark("slipper", "LEFT SHOES ONLY", (222, 178, 50))),):
+    w.tex["site" + k] = icon
+from PIL import Image, ImageDraw  # noqa: E402
+from mapkit import text  # noqa: E402
+img = Image.new("RGB", (128, 128), (240, 234, 216))
+c_ = A.shot(A.parts(M.cat()), (118, 78), 25, 34, over=2)[0]
+img.paste(c_, (5, 14), c_)
+ImageDraw.Draw(img).rectangle((2, 2, 125, 125), outline=(40, 36, 40), width=4)
+w.tex["siteB"] = text(img, [("DO NOT WAKE", 15, 108)], (40, 36, 40))
+
+
+def plaque(k, x, y, deg, z, s=84):
+    X, Y, n = w.wall_at(x, y, z, deg)
+    q = np.array((-n[1], n[0]))
+    m.hull([(round(X + n[0] * v + q[0] * u), round(Y + n[1] * v + q[1] * u), h) for u in (-s / 2, s / 2) for v in (0, 4) for h in (z - s // 2, z + s // 2)], ("site" + k, "fit"), m.small)
+
+
+plaque("A", 4100, 1270, 270, 80), plaque("A", 4640, 1950, 180, 60), plaque("B", 2470, 2700, 90, 220), plaque("B", 2920, 2300, 0, 220), plaque("B", 3240, 2830, 90, 220)
+
+# ------------------------------------------------------------ sound: recordings (ESC-50, clips marked CC0), no tunes
+R_ = M.recorded
+w.sounds = {"birds": (M.loop(R_("4-187769-A-14")), True), "fire": (M.loop(R_("4-164661-A-12")), True), "drip": (M.loop(R_("4-212604-A-15")), True), "wind": (M.loop(R_("3-117504-B-16")), True), "flies": (M.loop(R_("5-198278-C-7")), True), "tap": (M.loop(R_("4-182839-A-17")), True),
+            "hen": (R_("4-197103-A-6"), False), "rooster": (R_("3-154957-A-1", 0, 3), False), "catty": (R_("5-169983-A-5"), False), "saw": (R_("3-208820-A-49"), False), "creak": (R_("4-107117-A-33", 0, 1.6), False), "wings": (M.flap(), False), "rip": (M.rip(), False)}
+S_ = lambda n, wav, x, y, z, reach, v=6: w.sound(n, wav, (*w.P(x, y), z), reach, v)  # noqa: E731
+for i, (wav, x, y, z, r_, v) in enumerate((("birds", 2150, 1900, 420, LARGE, 4), ("birds", 3640, 2900, 420, LARGE, 4), ("birds", 1090, 1620, 380, LARGE, 4), ("birds", 4430, 3300, 420, LARGE, 3), ("fire", 2700, 1430, 80, MEDIUM, 7), ("drip", 2340, 1600, -80, MEDIUM, 9), ("drip", 1500, 700, -90, MEDIUM, 8), ("drip", 3300, 960, -110, MEDIUM, 8), ("drip", 3300, 2590, -60, MEDIUM, 8),
+                                             ("wind", 3830, 4550, 500, LARGE, 6), ("wind", 2300, 3250, 480, MEDIUM, 6), ("flies", 4480, 1420, 20, MEDIUM, 5), ("tap", 2200, 1960, 150, MEDIUM, 6))):
+    S_(f"bed{i}", wav, x, y, z, r_, v)
+w.plan("day", **{f"call_{n}": t for n, t in (("rooster", [22, 131]), ("hen", [48, 97, 160]), ("saw", [70, 143]), ("catty", [35, 112]))})
+for n_, x, y, z, r_ in (("rooster", 1400, 1780, 340, LARGE), ("hen", 2240, 1410, 90, LARGE), ("saw", 1900, 3560, 240, LARGE), ("catty", 3040, 2480, 200, MEDIUM)):
+    S_("call_" + n_, n_, x, y, z, r_ | 32, 7)
+m.ent("trigger_auto", target="day", delay=1, spawnflags=0, triggerstate=1, origin=(0, 0, 700))
+for i, (x, y, z) in enumerate(((1955, 1670, 80), (2430, 1980, 250), (3990, 3300, 250))):                         # stairs that give you away
+    a_, b_ = w.P(x, y)
+    m.zone("trigger_multiple", (a_ - 45, b_ - 45, z - 40, a_ + 45, b_ + 45, z + 60), target=f"stair{i}", wait=4)
+    S_(f"stair{i}", "creak", x, y, z, MEDIUM | 32, 8)
+
+_p, _a = math.radians(-w.pitch), math.radians(w.angle + 180)
+F_.skybox(w.out / "gfx" / "env", w.sky, "kloofendal_48d_partly_cloudy_puresky", (math.cos(_p) * math.cos(_a), math.cos(_p) * math.sin(_a), math.sin(_p)), light=1.22, wash=.24)

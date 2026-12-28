@@ -8,7 +8,7 @@ Git ignores the heavy local folders: `assets/` (cache), `tools/` (compiler, engi
 
 ## First hour
 
-1. Install: `pip install numpy scipy pillow fast_simplification`, a C compiler, and SDHLT built so that `tools/SDHLT/tools/sdHLCSG` exists.
+1. Install: `pip install numpy scipy pillow fast_simplification shapely`, a C compiler, and SDHLT built so that `tools/SDHLT/tools/sdHLCSG` exists.
 2. `maplib/lab/setup_engine.sh` builds the test engines (10 to 15 minutes, once).
 3. `maplib/lab/draft.sh de_amazon`, then `maplib/lab/shots.sh de_amazon out.jpg "-2400 -2850 125 0 45"`, and look at the picture.
 4. Read `de_amazon/generate.py` from top to bottom next to the docstrings of `maplib/kit.py` and `maplib/wild.py`.
@@ -37,11 +37,13 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 | `mapkit.py` | brushes and WAD textures: `box`, `prism`, `hull`, `cyl`, `plank`, entities |
 | `big.py`, `flats.py`, `homes.py` | town maps from streets and hand-drawn floor plans (`w.flat`), doors, stairs, furniture, rules, spawns, sites, sounds, triggers (`w.plan`) |
 | `wild.py` | open country: ground from paths (`w.way`, `w.cave`), water, jungle (`w.grow`), models in level-of-detail sectors, scanned furniture |
+| `town.py` | crooked old towns from polygons: `place`, `lane` (steps by themselves), `inside`, `roofway`, `quarter` (who owns which wall, with a painted foot), `rungs`; `wall_at` and `fronts` give the finished walls for dressing |
+| `medina.py` | pieces of a North African town: doors, lattice windows, eaves, awnings, stalls, wool, cut tiles, smoke; `recorded` and `loop` for real sounds |
 | `kit.py` | ready pieces: `hut`, `lodge`, `walkway`, `hanging` bridge, `stone`, `deadtree`, `tent`, `canoe`, `drums`, `car`, `surface`, `thing` |
 | `cabins.py` | the timber around walls: frames, roofs, shutters, railings, near / middle / far versions |
 | `joinery.py` | insides: wall textures (`wallpaper`), real skirting, rails and studs (`trim`, used by `hut` and `lodge` by themselves), filled bookcases |
 | `assets.py` | Poly Haven download, `thing` / `fit` (scan at a triangle count), `low`, `picture` (flat far version), `join` |
-| `photo.py` | photo textures: `surface`, `blend`, `dyed`, leaves and bark. `install()` swaps the painted skins for photos |
+| `photo.py` | photo textures: `surface`, `blend`, `dyed`, `skybox` (photographed sky with the sun in the right place), leaves and bark. `install()` swaps the painted skins for photos |
 | `shapes.py`, `skins.py`, `mdl.py` | own models, painted skins, the .mdl writer |
 | `lod.py`, `see.c` | after the compile: level of detail and hiding what hills and houses cover |
 | `bigcheck.py`, `checks.py`, `bspcheck.py` | automatic checks: reachability, spawns, timing, sight lines, hostages, polygons |
@@ -61,6 +63,18 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 9. After changing shared code, generate two other maps and compare their `.map` files (ignore the wad path) with the old ones: they must not change by accident.
 
 If only models or skins changed and the `.map` is identical, keep the compile: regenerate, compare, `pack.sh`.
+
+## Colours
+
+The owner looks at colours. Judge them in engine pictures with full light (`LIGHT="-bounce 5" lab/draft.sh`), never in the texture file.
+- Frames, plinths and cornices take their tone from the wall they sit on (`trim` in `de_medina/dress.py`). No pure white next to warm plaster.
+- Cloth and spices in plant dyes, not in full red, yellow or blue. Shade must stay readable: `<map>/light.txt` holds extra options for sdHLRAD.
+
+## Where outside material may come from
+
+- Yes: Poly Haven and ambientCG (CC0); Sketchfab through its API only (`lab/sketchfab.py find | get | credits`, CC0 and CC BY, needs the network secret for api.sketchfab.com, stops after about 15 downloads in a row for some minutes); ESC-50 clips that its LICENSE marks CC0, in `assets/sound/`.
+- No: OpenGameArt, Kenney and Freesound turn automatic visitors away; the terms of ShareTextures forbid automatic downloads. Skip models that say they are AI made.
+- CC BY needs credits: `<map>/credits.txt` is packed as `maps/<map>_credits.txt`.
 
 ## Performance
 
@@ -89,8 +103,9 @@ Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` i
 
 ## Where things stand (December 2026)
 
-- 26 maps are in the repository. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
+- 27 maps are in the repository. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
 - `de_amazon`, fourth edition, **approved by the owner after playing it**: photo textures, new houses, scanned props, culling, bot navigation. Estimated 70 to 107 fps in the worst direction of each spot, before 41 to 57. **Not yet measured in the original game.**
-- Next if it is not enough: shorten the long views along the river (west ford is the heaviest) with bends and hills.
+- `de_medina`, first edition, **not yet played by the owner**: `generate.py` holds the town, `dress.py` everything in it, `PLAN.md` the idea. Estimated 102 fps or more in the worst direction of all 26 spots that were measured; not measured in the original game.
+- Next for de_amazon if it is not enough: shorten the long views along the river (west ford is the heaviest) with bends and hills.
 - Known and open: nobody has yet seen a bot lead a hostage all the way to the rescue zone; `overview.png` shows an old de_amazon; the thin white line that a tester saw at site A was never reproduced here.
 - Test guide and results: `../testing/de_amazon/`.
