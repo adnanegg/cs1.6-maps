@@ -191,9 +191,8 @@ for u, v, yaw in ((-90, -56, 0), (-66, 74, 90), (315, -16, 0)):
 HALL.put(D_, "scales", N.scales, -376, -160, 0, 200, (18, 21, 50)), HALL.put(D_, "barrel", barrel, 120, -160, 0, 20, (17, 17, 54)), HALL.put(D_, "barrel", barrel, 84, -166, 0, 70, (17, 17, 54)), HALL.put(D_, "barrel", barrel, 378, 160, 0, 40, (17, 17, 54))
 for k, (u, v, z, a) in enumerate(((-270, -60, 236, 90), (-270, 90, 236, 90), (-140, 100, 236, 90), (-140, -90, 236, 90), (-10, 60, 236, 90), (160, -60, 330, 0), (290, -60, 330, 0), (160, 40, 330, 0), (290, 40, 330, 0), (160, 0, 372, 0), (290, 0, 372, 0))):
     HALL.put(D_, f"codline{k % 2}", lambda: N.codline(124, k % 2), u, v, z, a)
-for u in (100, 225, 350):
-    for v, z in ((-60, 333), (40, 333), (0, 375)):                                                 # the poles rest on rafters
-        HALL.solid(u - 3, v - 4, z, u + 3, v + 4, z + 24 if v else z + 40, "trunk", m.detail) if False else None
+for u in (100, 225, 350):                                                                         # collar beams from slope to slope: the poles hang under them
+    HALL.beam(D_, u - 4, -125, 329, u + 4, 125, 339), HALL.beam(D_, u - 4, -85, 371, u + 4, 85, 381)
 HALL.put(D_, "hoistbeam", N.hoist, 410, 0, 268, -90)
 wall_ = lambda h, side, u, z, name, mesh: h.put(D_, name, mesh, *{"s": (u, -h.b / 2 - 1), "n": (u, h.b / 2 + 1), "w": (-h.a / 2 - 1, u), "e": (h.a / 2 + 1, u)}[side], z, {"s": 180, "n": 0, "w": 90, "e": -90}[side])  # noqa: E731
 buoys = lambda k: (lambda: N.buoys(6, k))  # noqa: E731

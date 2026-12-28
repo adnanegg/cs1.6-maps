@@ -4,20 +4,21 @@ Read this first, then [ONBOARDING.md](ONBOARDING.md) (how everything works, the 
 
 ## Restore point
 
-| Tag | What it holds |
+| Commit | What it holds |
 |---|---|
-| **`handover-2026-12-28`** | the state described here |
-| `old-maps-2026-12-28` | the last state with the 25 older maps, which the owner had removed |
-| `before-repairs-2026-12-28` | everything as it was before the repair round |
+| **`@@FINAL@@`** ("HANDOVER 2026-12-28") | the state described here: all maps repaired and tested |
+| `1a270c9` | the last state with the 25 older maps, which the owner had removed |
+| `7ebc6bd` | everything as it was before the repair round |
 
 ```
-git diff handover-2026-12-28 --stat            # what was changed since
-git checkout -b try handover-2026-12-28        # look at it, or go on from it, without touching main
-git checkout handover-2026-12-28 -- .          # put every file back as it was; then commit
-git checkout handover-2026-12-28 -- cstrike/maps/de_hanoi.bsp cstrike/models/de_hanoi source/de_hanoi     # only one map
+git diff @@FINAL@@ --stat            # what was changed since
+git checkout -b try @@FINAL@@        # look at it, or go on from it, without touching main
+git checkout @@FINAL@@ -- .          # put every file back as it was; then commit
+git checkout @@FINAL@@ -- cstrike/maps/de_hanoi.bsp cstrike/models/de_hanoi source/de_hanoi     # only one map
+git checkout 1a270c9 -- cstrike/maps/de_crossing.bsp cstrike/sound/de_crossing source/de_crossing     # an old map back
 ```
 
-Next agent: do not move or delete these tags, do not force-push `main`, and commit after every map.
+Next agent: never force-push `main` and never rewrite its history (that is what keeps these points alive); commit after every map.
 
 ## What this round was about
 
@@ -29,30 +30,44 @@ The owner played the maps and reported: things floating in the air (hammocks), a
 | Floating things | Hammocks without posts, coaches without wheels, lamps without chain, nets over water, bumper cars, tents outside the map | Fixed in the source of the maps; `lab/props.py` finds such things |
 | Things in walls or in each other | Placed by plan position without looking | About 30 crates and 20 things moved with `<map>/nudge.txt` |
 | Spices floating over the stall | The board of the stall had no back panel, the bowls stood level on a sloping board | Fixed in `medina.stall` (also used by Hanoi) |
-| Stairs, "the same thing" | **Not found.** The block stairs are solid down to the floor. Open steps with nothing below: `ships.Hull.steps` (Corsair), `lofoten.stair`. | **Open.** Ask the owner for a picture or a place |
+| Stairs, "the same thing" | The steps in the ships (Corsair) and in the fish halls (Lofoten) were loose treads between two beams: from the front and from behind they looked like boards in the air | Closed with a board at the back (`ships.Hull._steps`, `lofoten.stair`). All other stairs are solid blocks. Ask the owner whether these were the ones |
 | Too few breakable things | Only a handful per map | Newer maps: small crates (`w.loose = []`), barrels, chairs, jars, sacks (`Dress.frail`). |
-| Original ladders and boxes | See the next section | **In all maps**, but never seen in the real game |
+| Original ladders and boxes | See the next section | Ladders: Hanoi, Medina, Opal, Pripyat. Crates: every map but Lofoten. Never seen in the real game |
 
-## Original ladders and crates (in all maps, waits for the owner's look)
+## Original ladders and crates (waits for the owner's look)
 
 A map may name a texture without carrying it; the game then reads it from its own `.wad` files. Nothing of the game is copied into this repository, and it must stay so.
 
 - `maplib/pack.sh` calls `lab/classic.py`: in the **released** map our ladder becomes `{ladder2`, our crate `sandcrtsmsd` with `sandcrtsmtp` on top, crates with a 128 texture (`de_amazon`) `sandcrtlrgtp`. `build/<map>.bsp` keeps our own pictures, so all tests and pictures here work without the game.
 - The names and the list of wads were read from maps of other people that load exactly these textures from the game. **We have no copy of the game: nobody has seen the result.** Ask the owner whether the maps load and how ladder and crates look.
 - **If a map stops the game with "couldn't open ... .wad"** or shows wrong pictures: `OWN=1 maplib/pack.sh <map> <map>/build` packs it with our own pictures (seconds, no rebuild), then `lab/publish.sh`. To drop one wad from the list, change `WADS` in `classic.py` and pack again.
-- Fish boxes, cases and boxes that are part of a model stay as they are.
+- Corsair and Lofoten keep their own wooden ladders (models, for ships and piers), Lofoten has only fish boxes, Venezia and Amazon have no ladders. Fish boxes, cases and boxes that are part of a model stay as they are.
 - The test engine shows a stand-in: `PYTHONPATH=maplib python3 maplib/lab/classic.py stand tools/engine/cli/valve/cs_dust.wad`, then `BSP=release/<map>/maps/<map>.bsp maplib/lab/shots.sh ...`.
 
 ## Results of the tests
 
-(being filled in: the maps are compiling)
+"Ladders": a real player walks at them with W held and must go down. "Walks": a real player through every doorway, window, stair and way. "Slowest view": `lab/cost.py`, an estimate for the owner's laptop.
+
+| Map | Ladders | Walks that arrive | Slowest view | Things left |
+|---|---|---|---|---|
+| `de_medina` | 5 of 5 | has no walk tests | 112 fps (gallery) | |
+| `de_opal` | 9 of 9 | 30 of 30 | 146 fps | |
+| `de_hanoi` | 5 of 5 | 111 of 115, the other 4 checked by hand: two start inside a wall, one stops on the window sill of the cafe and gets in when it goes on, one brushes a corner by one unit | 97 fps (street south) | |
+| `de_pripyat` | 10 of 10 (the 11th is the climbing dome) | 160 of 164, the other 4 are a grate and a boarded door that have to be shot first | 105 fps (pool roof) | |
+| `de_corsair` | 18 of 18 (the 19th is the climb to the lookout, no floor at its top) | 142 of 142 | 91 fps (beach) | winch and boats are open from below |
+| `de_venezia` | has none | 111 of 111 | 88 fps (fondamenta glass) | winch, trestle and workbench are open from below |
+| `de_lofoten` | 7 of 7 | 125 of 127, the other 2 checked by hand: the breakwater is open but the test line runs into a fish bin, the road tunnel test stops too early | 84 fps (T start) | |
+| `de_petra` (not released) | 1 of 1 | 35 of 35 | 117 fps | see "What to do next" |
+| `de_amazon` | has none | not repeated, only its crates changed | about 70 fps | old posters on signs (a melon, "lunch floated away"): the owner does not like such posters |
+
+`props.py` lists as floating only things that hang or are fixed to a wall (lamps on cords in Lofoten, the ladder on the hull in Corsair); these were checked in pictures. Bots learned and played every map after its rebuild (110 seconds each, at 3 times speed).
 
 ## What to do next, in this order
 
-1. Ask the owner how the original ladders and crates look in the game, and where the stairs looked wrong.
-2. Finish `de_petra` (see its row above): bots, the sluice wheel, the well up and down, tents, the walks, engine pictures of every area; then README, credits, publish.
+1. Ask the owner how the original ladders and crates look in the game, and whether the stairs are right now.
+2. Finish `de_petra`: it compiles, bots play it and all walks arrive, but it is **not in `cstrike/`**. Left: turn the sluice wheel and see what it does, climb the well up and down, go into the tents, look at engine pictures of every area; then README, credits, `lab/publish.sh`.
 3. Models with sides missing (found by `lab/hollow.py`): winch, trestle and workbench of Venezia, plant of Hanoi, open pot of Medina, canteen of Pripyat, insides of boats.
-4. Speed: views under 100 fps by `lab/cost.py`: Corsair 80 to 96 (beach, west and north shelf), Venezia 88 to 97 (two fondamente, campo piccolo), Hanoi 97 (street south, south tunnel), Lofoten 85 to 95 (T, breakwater), Amazon about 70. These are estimates.
+4. Speed: views under 100 fps by `lab/cost.py`: Corsair 80 to 96 (beach, west and north shelf), Venezia 88 to 97 (two fondamente, campo piccolo), Hanoi 97 (street south, south tunnel), Lofoten 84 to 94 (T, mole), Amazon about 70. These are estimates.
 5. Nothing of this round has been played in the original game by a person.
 
 ## Tools that are new in this round

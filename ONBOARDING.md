@@ -156,7 +156,7 @@ Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` i
 ## Where things stand (December 2026)
 
 - After this list was written all maps went through a repair round; its results are in [HANDOVER.md](HANDOVER.md).
-- 8 maps are in the repository, a ninth (`de_petra`) only as source. The owner had the 25 older, boxy maps removed; do not bring that look back. Their ideas (tag `old-maps-2026-12-28`, table in its `README.md`) are free to be used again in a new map with real models.
+- 8 maps are in the repository, a ninth (`de_petra`) only as source. The owner had the 25 older, boxy maps removed; do not bring that look back. Their ideas (commit `1a270c9`, table in its `README.md`) are free to be used again in a new map with real models.
 - `de_amazon`, fourth edition, **approved by the owner after playing it**: photo textures, new houses, scanned props, culling, bot navigation. Estimated 70 to 107 fps in the worst direction of each spot, before 41 to 57. **Not yet measured in the original game.**
 - `de_medina`, second edition: rebuilt after the owner played the first one and listed what was wrong (sounds, doors, clutter, posters, oven, well, stalls, pigeons, no signs); **the second edition is not yet played**. `generate.py` holds the town, `dress.py` everything in it, `PLAN.md` the idea. Estimated 113 fps or more in the worst direction of all spots that were measured; not measured in the original game.
 - `de_pripyat`: new, plan in cells of 128 units, `Town.steps(rise=0)` makes the smooth pool floor, `Town.picture()` draws the plan. Passed walks, plates, sight lines and bot rounds; **not yet played by a person**. Estimated 110 fps or more at every measured spot.

@@ -34,7 +34,7 @@ On the bomb + hostages maps the Counter-Terrorists win when the time runs out, s
 - Bots played 13 to 15 minutes of game time on every map (the rebuilt `de_amazon`: only a few minutes) in the open source engine Xash3D FWGS with ReGameDLL_CS.
 - **`de_amazon` was rebuilt again**: new houses with panelled, furnished rooms, scanned props, and hidden terrain is no longer drawn. Estimated 70 to 107 fps in the worst direction of each spot on the test laptop (41 to 57 before). Not measured in the original game yet. See the [test guide](testing/de_amazon/PERFORMANCE.md).
 - Leading a hostage all the way to the rescue zone (`de_amazon`) is not yet confirmed.
-- 25 older maps were removed on 28 December 2026. They are in the git history: `git checkout old-maps-2026-12-28 -- cstrike/maps/<map>.bsp cstrike/sound/<map> source/<map>`.
+- 25 older maps were removed on 28 December 2026. They are in the git history: `git checkout 1a270c9 -- cstrike/maps/<map>.bsp cstrike/sound/<map> source/<map>`.
 
 ## Build from source
 
