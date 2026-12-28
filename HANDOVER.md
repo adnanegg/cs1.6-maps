@@ -6,15 +6,15 @@ Read this first, then [ONBOARDING.md](ONBOARDING.md) (how everything works, the 
 
 | Commit | What it holds |
 |---|---|
-| **`@@FINAL@@`** ("HANDOVER 2026-12-28") | the state described here: all maps repaired and tested |
+| **`f3755c3`** ("HANDOVER 2026-12-28") | the state described here: all maps repaired and tested |
 | `1a270c9` | the last state with the 25 older maps, which the owner had removed |
 | `7ebc6bd` | everything as it was before the repair round |
 
 ```
-git diff @@FINAL@@ --stat            # what was changed since
-git checkout -b try @@FINAL@@        # look at it, or go on from it, without touching main
-git checkout @@FINAL@@ -- .          # put every file back as it was; then commit
-git checkout @@FINAL@@ -- cstrike/maps/de_hanoi.bsp cstrike/models/de_hanoi source/de_hanoi     # only one map
+git diff f3755c3 --stat            # what was changed since
+git checkout -b try f3755c3        # look at it, or go on from it, without touching main
+git checkout f3755c3 -- .          # put every file back as it was; then commit
+git checkout f3755c3 -- cstrike/maps/de_hanoi.bsp cstrike/models/de_hanoi source/de_hanoi     # only one map
 git checkout 1a270c9 -- cstrike/maps/de_crossing.bsp cstrike/sound/de_crossing source/de_crossing     # an old map back
 ```
 
