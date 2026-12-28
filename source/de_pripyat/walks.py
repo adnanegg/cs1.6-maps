@@ -10,9 +10,9 @@ TESTS = [
     ("ladder shallow end", (10.35, 17.4, -56), [("climb", 180, 1.6)], (None, None, U(0))),
     ("ladder deep end north", (14.6, 18.7, -144), [("climb", 90, 2.8)], (None, None, U(0))),
     ("ladder deep end south", (14.2, 16.05, -144), [("climb", 270, 2.8)], (None, None, U(0))),
-    ("ladder diving platform", (15.7, 16.75, 0), [("climb", 90, 2.6)], (None, None, U(108))),
+    ("ladder diving platform", (15.7, 16.75, 0), [("climb", 90, 1.35)], (None, None, U(108))),
     ("climbing dome", (11, 6.1, 0), [("climb", 90, 3)], (None, None, U(108))),
-    ("ladder big wheel", (30.35, 29.6, 128), [("climb", 180, 2.1)], (None, None, U(275))),
+    ("ladder big wheel", (30.35, 29.6, 128), [("climb", 180, 1.35)], (None, None, U(275))),
     ("wall bars in the gym", (20.75, 18.5, 0), [("climb", 270, 2.8)], (None, ("<", 17.9), U(128))),
     ("pool stairs", (12.7, 13.12, 0), [("go", 0, 2.6)], (None, None, U(128))), ("pool stairs down", (15.7, 13.12, 128), [("go", 180, 2.6)], (None, None, ("<", 6))),
     ("flat stairs", (20, 6.75, 0), [("go", 0, 2.6)], (None, None, U(128))), ("house stairs", (27.5, 19.4, 0), [("go", 90, 2.4)], (None, None, U(128))), ("shop stairs", (36.25, 21.5, 0), [("go", 90, 2.6)], (None, None, U(128))),
@@ -23,5 +23,5 @@ TESTS = [
     ("roof to roof over the alley", (18.6, 17, 256), [("jump", 180, .7, .36)], (("<", 17), None, U(256))), ("roof to roof back", (16.4, 17, 256), [("jump", 0, .7, .36)], ((">", 18), None, U(256))),
     ("covered way to the school", (15.5, 14.4, 128), [("go", 0, 2.4)], ((">", 18.3), None, U(128))), ("covered way to the pool", (18.6, 14.4, 128), [("go", 180, 2.4)], (("<", 15.9), None, U(128))),
     ("archway", (12.7, 8, 0), [("go", 90, 1.9)], (None, (">", 10.8), None)), ("on to the rink", (32, 30.75, 128), [("go", 0, .5)], ((">", 32.4), None, U(136))),
-    ("drop from the balcony", (20.5, 10.6, 128), [("go", 90, .8), ("wait", .7)], (None, (">", 11), ("<", 6))), ("drop into the gym", (20.75, 17.5, 128), [("go", 90, .9), ("wait", .8)], (None, (">", 18), ("<", 6))),
+    ("drop from the balcony", (20.5, 10.6, 128), [("go", 90, .8), ("wait", .7)], (None, (">", 11), ("<", 6))), ("drop into the gym", (20.75, 17.5, 128), [("go", 90, 1.2), ("wait", .8)], (None, (">", 18), ("<", 6))),
 ]

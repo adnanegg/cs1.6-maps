@@ -1,6 +1,8 @@
 sound/de_pripyat/birds.wav
 sound/de_pripyat/drip.wav
 sound/de_pripyat/ticks.wav
+models/de_pripyat/boxes_b.mdl
+models/de_pripyat/chair_b.mdl
 models/de_pripyat/house_10_10_1.mdl
 models/de_pripyat/house_10_11_0.mdl
 models/de_pripyat/house_10_6_0.mdl
@@ -14,7 +16,6 @@ models/de_pripyat/house_11_11_0.mdl
 models/de_pripyat/house_11_11_1.mdl
 models/de_pripyat/house_11_12_-1.mdl
 models/de_pripyat/house_11_12_1.mdl
-models/de_pripyat/house_11_7_-1.mdl
 models/de_pripyat/house_11_7_0.mdl
 models/de_pripyat/house_11_7_1.mdl
 models/de_pripyat/house_11_8_-1.mdl
