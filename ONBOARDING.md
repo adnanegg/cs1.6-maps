@@ -43,6 +43,10 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 | `wild.py` | open country: ground from paths (`w.way`, `w.cave`), water, jungle (`w.grow`), models in level-of-detail sectors, scanned furniture |
 | `town.py` | crooked old towns from polygons: `place`, `lane` (steps by themselves), `inside`, `roofway`, `quarter` (who owns which wall, with a painted foot), `rungs`; `wall_at` and `fronts` give the finished walls for dressing |
 | `medina.py` | pieces of a North African town: doors, lattice windows, eaves, awnings, stalls, wool, cut tiles, smoke; `recorded` and `loop` for real sounds |
+| `soviet.py` | pieces of a Soviet town: panel walls, half-painted walls, balconies, doors, Cyrillic letters, big wheel, bumper cars, wall units, dosimeter ticks |
+| `streets.py` | class `Dress(w)`: `at`, `wall`, `clear`, `sign`, `solid`, `freeladder`. Use it to furnish any town map |
+| `lab/walks.py` | steers a real player through every doorway, window, ladder and flight of steps and lists what did not arrive; ladders and jumps go into `<map>/walks.py` |
+| `lab/arrows.py` | compares every street plate with the shortest walk; `w.meta["lead"]` in the map says where the unlettered plates lead |
 | `kit.py` | ready pieces: `hut`, `lodge`, `walkway`, `hanging` bridge, `stone`, `deadtree`, `tent`, `canoe`, `drums`, `car`, `surface`, `thing` |
 | `cabins.py` | the timber around walls: frames, roofs, shutters, railings, near / middle / far versions |
 | `joinery.py` | insides: wall textures (`wallpaper`), real skirting, rails and studs (`trim`, used by `hut` and `lodge` by themselves), filled bookcases |
@@ -107,9 +111,10 @@ Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` i
 
 ## Where things stand (December 2026)
 
-- 27 maps are in the repository. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
+- 28 maps are in the repository. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
 - `de_amazon`, fourth edition, **approved by the owner after playing it**: photo textures, new houses, scanned props, culling, bot navigation. Estimated 70 to 107 fps in the worst direction of each spot, before 41 to 57. **Not yet measured in the original game.**
 - `de_medina`, second edition: rebuilt after the owner played the first one and listed what was wrong (sounds, doors, clutter, posters, oven, well, stalls, pigeons, no signs); **the second edition is not yet played**. `generate.py` holds the town, `dress.py` everything in it, `PLAN.md` the idea. Estimated 113 fps or more in the worst direction of all spots that were measured; not measured in the original game.
+- `de_pripyat`: new, plan in cells of 128 units, `Town.steps(rise=0)` makes the smooth pool floor, `Town.picture()` draws the plan. Passed walks, plates, sight lines and bot rounds; **not yet played by a person**. Estimated 110 fps or more at every measured spot.
 - Next for de_amazon if it is not enough: shorten the long views along the river (west ford is the heaviest) with bends and hills.
 - Known and open: nobody has yet seen a bot lead a hostage all the way to the rescue zone; `overview.png` shows an old de_amazon; the thin white line that a tester saw at site A was never reproduced here.
 - Test guide and results: `../testing/de_amazon/`.

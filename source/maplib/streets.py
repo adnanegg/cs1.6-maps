@@ -1,0 +1,87 @@
+"""streets.py: dressing a carved Town: things on the floor, things on walls, street plates, windows through walls, stairs. Positions are plan positions."""
+import math
+import numpy as np
+
+
+def box(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+class Dress:
+    def __init__(self, w):
+        self.w, self.taken = w, []                          # wall spots in use: (x, y, half width, z0, z1) in the world
+
+    def at(self, name, mesh, x, y, z=None, yaw=0, box=None, more=()):
+        """Free-standing thing; box = half length, half depth, height of its solid shape (its middle at the origin), or six numbers; more: further boxes."""
+        w = self.w
+        X, Y = w.P(x, y)
+        z = w.ground(X, Y)[0] if z is None else z
+        w.model(name, mesh, X, Y, z, yaw)
+        for k, b in enumerate(([box] if box else []) + list(more)):
+            b = b if len(b) == 6 else (-b[0], -b[1], 0, b[0], b[1], b[2])
+            w.ghosthull([tuple(map(round, p)) for p in w.turned(X, Y, yaw, [(i, j, z + h) for i in (b[0], b[3]) for j in (b[1], b[4]) for h in (b[2], b[5])])])
+            if not k:
+                w.footprint(name, w.turned2(X, Y, yaw, [(b[0], b[1]), (b[3], b[1]), (b[3], b[4]), (b[0], b[4])]), z, "earth")
+        return X, Y
+
+    def wall(self, name, mesh, x, y, deg, z, wide=40, tall=60, box=None, off=0):
+        """Thing on the wall that you see from (x, y) in direction deg. Returns its place, turn and the wall's normal."""
+        w = self.w
+        hit = w.wall_at(x, y, z + 6, deg, 900)
+        assert hit, f"{name}: no wall seen from {(x, y)} at {deg}"
+        X, Y, n = hit
+        self.taken.append((X, Y, wide / 2, z - 10, z + tall))
+        yaw = math.degrees(math.atan2(n[1], n[0])) - 90
+        X, Y = X + n[0] * off, Y + n[1] * off
+        w.model(name, mesh, X, Y, z, yaw)
+        if box:
+            w.ghosthull([tuple(map(round, p)) for p in w.turned(X, Y, yaw, [(i, j, z + k) for i in (-box[0], box[0]) for j in (0, box[1]) for k in (0, box[2])])])
+        return X, Y, yaw, n
+
+    def clear(self, x, y, deg, z, half, tall, reach=900):
+        """The direction closest to deg in which a thing of this size finds a flat, free piece of wall."""
+        w = self.w
+        for d_ in sorted(range(-80, 81, 5), key=abs):
+            hit = w.wall_at(x, y, z + 6, deg + d_, reach)
+            if not hit or any(math.dist(hit[:2], t[:2]) < half + t[2] + 6 and z < t[4] and z + tall > t[3] for t in self.taken):
+                continue
+            X, Y, n = hit
+            back = math.degrees(math.atan2(-n[1], -n[0]))
+            px, py = np.array((X, Y)) + n * 24 - np.array(w.P(0, 0))
+            ok = True
+            for u in (-half, -half / 2, half / 2, half):
+                for z_ in (z + 2, z + tall - 2):
+                    q = w.wall_at(px - n[1] * u, py + n[0] * u, z_, back, 40)
+                    ok = ok and q is not None and abs(math.dist(q[:2], (X + 24 * n[0] - n[1] * u, Y + 24 * n[1] + n[0] * u)) - 24) < 1.5
+            if ok:
+                return deg + d_
+        raise SystemExit(f"no free wall for a sign at {(x, y)} towards {deg}")
+
+    def sign(self, make, x, y, deg, z, rows, half=40, tall=27, reach=900):
+        """Street plates: rows of (upper line, lower line, site letter, direction in which it lies). `make` gets rows with the arrow worked out: 2 ahead, -1 left, 1 right.
+        lab/arrows.py reads the printed lines and walks the routes."""
+        deg = self.clear(x, y, deg, z - tall * len(rows) // 2, half, tall * len(rows), reach)
+        out = []
+        for a, b, c, to in rows:
+            d = (to - deg + 180) % 360 - 180
+            out.append((a, b, c, 2 if abs(d) < 30 else -1 if d > 0 else 1))
+        self.wall("sign_" + "_".join(f"{q[1][:4].strip()}{q[3]}" for q in out), lambda: make(out), x, y, deg, z, half * 2, 40)
+        self.w.meta.setdefault("plates", []).append((out, *self.w.P(x, y), deg, z))
+        print("sign", out, "at", (x, y), "seen towards", deg)
+
+    def solid(self, x0, y0, z0, x1, y1, z1):
+        a, b = self.w.P(x0, y0), self.w.P(x1, y1)
+        self.w.ghost(*a, z0, *b, z1)
+
+    def freeladder(self, x, y, z0, z1, yaw, wide=40, tex="rung"):
+        """Ladder that hangs on something other than a wall; its face is at the plan position and looks to yaw."""
+        w = self.w
+        X, Y = w.P(x, y)
+        q = lambda x0, y0, a, x1, y1, b: [tuple(map(round, p)) for p in w.turned(X, Y, yaw - 90, [(i, j, k) for i in (x0, x1) for j in (y0, y1) for k in (a, b)])]  # noqa: E731
+        for u in (-wide / 2, wide / 2 - 4):
+            w.m.hull(q(u, 1, z0, u + 4, 5, z1), {"*": tex}, w.m.small)
+        for z in range(int(z0) + 10, int(z1), 16):
+            w.m.hull(q(-wide / 2 + 4, 1, z, wide / 2 - 4, 4, z + 3), {"*": tex}, w.m.small)
+        b = []
+        w.m.hull(q(-wide / 2, 0, z0, wide / 2, 10, z1 + 2), "AAATRIGGER", b)
+        w.m.ent("func_ladder", b)

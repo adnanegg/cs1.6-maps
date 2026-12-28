@@ -175,6 +175,14 @@ class Town(Wild):
             here = [self.areas2[i] for i in tree.query(p) if self.areas2[i].poly.contains(p)]
             home = int(np.argmin(np.hypot(*(seeds - (p.x, p.y)).T))) if len(seeds) else None
             self.cells.append((f, home, self.stack(here)))
+        grid = shapely.STRtree([c[0] for c in self.cells])
+        for i, (f, home, air) in enumerate(self.cells):                          # rounding can leave a needle of wall in the middle of a street
+            if air or not f.buffer(-3).is_empty:
+                continue
+            by = sorted(((f.exterior.intersection(self.cells[j][0].exterior).length, j) for j in grid.query(f) if j != i and self.cells[j][2]), reverse=True)
+            if sum(b[0] for b in by) > .6 * f.exterior.length:
+                self.cells[i] = (f, home, self.cells[by[0][1]][2])
+                print("town: needle removed at", [round(v) for v in f.bounds])
 
     @staticmethod
     def stack(here):
@@ -210,7 +218,7 @@ class Town(Wild):
                 z, under = z1, a.ceil
             if z < self.sky_z:
                 runs.append((z, self.sky_z, under == "sky", "NULL", under))
-            pieces = merged(triangles(f))
+            pieces = self.divided(merged(triangles(f)), i, home, side)
             for z0, z1, sky, floor, ceil in runs:
                 for P in pieces:
                     E = list(zip(P, P[1:] + P[:1]))
@@ -253,6 +261,9 @@ class Town(Wild):
         for b in ((rim[0] - 32, rim[1] - 32, self.bottom - 32, rim[2] + 32, rim[3] + 32, self.bottom), (rim[0] - 32, rim[1] - 32, self.sky_z, rim[2] + 32, rim[3] + 32, self.sky_z + 32)):
             m.box(*b, "NULL" if b[2] < 0 else "sky", m.world)
         for q, c, z0, z1, tex, rise in self.steps_at:
+            if not rise:                                                         # a smooth slope
+                m.hull([(round(x), round(y), z) for (x, y), a in zip(c, (z0, z1, z1, z0)) for z in {z0 - 8, a}], {"*": tex, "bottom": "NULL"}, m.detail)
+                continue
             n = max(1, round((z1 - z0) / rise))
             for i in range(n):
                 t0, t1 = i / n, (i + 1) / n
@@ -263,6 +274,24 @@ class Town(Wild):
                 p2 = [c[0] + (c[1] - c[0]) * t0, c[0] + (c[1] - c[0]) * t1, c[3] + (c[2] - c[3]) * t1, c[3] + (c[2] - c[3]) * t0]
                 m.hull([(round(x), round(y), z) for x, y in p2 for z in (z0, b)], {"*": tex, "bottom": "NULL"}, m.detail)
         print(f"town: {len(self.cells)} cells, {count} blocks, {len(self.steps_at)} flights of steps")
+
+    def divided(self, pieces, i, home, side):
+        """A straight side of a block has one texture. Where two rooms with different walls lie along the same side, the block is cut into triangles."""
+        out = []
+        for P in pieces:
+            lines = {}
+            for a, b in zip(P, P[1:] + P[:1]):
+                g = math.gcd(b[0] - a[0], b[1] - a[1])
+                d = ((b[0] - a[0]) // g, (b[1] - a[1]) // g)
+                for j in side.get(frozenset((a, b)), ()):
+                    if j != i:
+                        for q0, q1, q in self.cells[j][2]:
+                            lines.setdefault((d, d[0] * a[1] - d[1] * a[0]), []).append((a, q0, q1, q.wall or (self.quarters[home][2] if home is not None else self.style[0]), q.z0 + (q.base or 0)))
+            if any(u[0] != v[0] and (u[3] != v[3] or isinstance(u[3], tuple) and u[4] != v[4]) and u[1] < v[2] and v[1] < u[2] for v_ in lines.values() for u in v_ for v in v_):
+                out += triangles(Polygon(P))
+            else:
+                out.append(P)
+        return out
 
     def prism(self, P, z0, z1, top, bottom, sides):
         """Upright block over a convex outline (counter-clockwise, whole numbers)."""
@@ -398,6 +427,22 @@ class Town(Wild):
         m.ent("func_ladder", zone)
         return px, py, n
 
+    def picture(self):
+        """layout.png: the plan, higher floors lighter, covered places violet, roofs red, ducts blue."""
+        from PIL import Image, ImageDraw
+        x0, y0, x1, y1 = unary_union([a.poly for a in self.areas2]).bounds
+        k = max(x1 - x0, y1 - y0) / 1680
+        im = Image.new("RGB", (1700, 1700), (40, 36, 34))
+        d = ImageDraw.Draw(im)
+        at = lambda q: ((q[0] - x0) / k + 10, 1690 - (q[1] - y0) / k)  # noqa: E731
+        for a in sorted(self.areas2, key=lambda a: a.z0):
+            t = (a.z0 + 180) / 560
+            col = (60, 120, 170) if a.z1 < 40 and a.z0 < -20 else (150, 90, 160) if not a.open else (int(120 + 120 * t), int(100 + 60 * t), 70) if a.rank else (210, 90, 50)
+            d.polygon([at(q) for q in a.poly.exterior.coords], fill=col, outline=(20, 20, 20))
+        for n, q in self.meta["places"].items():
+            d.text(at(q), n, fill="white", anchor="mm")
+        im.save(self.out / "layout.png")
+
     # ------------------------------------------------------------ finish
     def lay(self):
         pass
@@ -412,4 +457,18 @@ class Town(Wild):
         meta = json.loads((self.out / "meta.json").read_text())
         meta["zones"] = [(*map(int, a.poly.bounds), a.z0, a.z1) for a in self.areas2]
         meta["core"] = []
+        meta["gaps"] = []                                                          # for lab/walks.py: doorways and windows with the floors on both sides
+        for a in self.areas2:
+            x0, y0, x1, y1 = a.poly.bounds
+            if a.name != "gap" and not a.name.startswith("door"):
+                continue
+            cx, cy, sides = (x0 + x1) / 2, (y0 + y1) / 2, []
+            for axis, (p, q) in enumerate((((x0 - 34, cy), (x1 + 34, cy)), ((cx, y0 - 34), (cx, y1 + 34)))):
+                f = []
+                for u in (p, q):
+                    h = [self.ground(*u, r[0])[0] for r in self.heights(*u) if r[0] <= a.z0 + 20 and r[1] >= a.z0 + 60]
+                    f.append(max(h) if h else None)
+                if None not in f:
+                    sides.append((axis, *f))
+            meta["gaps"].append((a.name, (x0, y0, a.z0, x1, y1, a.z1), sides))
         (self.out / "meta.json").write_text(json.dumps(meta, default=float))

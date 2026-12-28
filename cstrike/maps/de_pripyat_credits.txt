@@ -1,0 +1,27 @@
+de_pripyat: work by others
+
+Models, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), simplified and recoloured:
+- "Old Soviet Bus Stop" by Coozy, CC Attribution, https://sketchfab.com/3d-models/old-soviet-bus-stop-fe4d132434c24e1c8447a6d1190e8c6d (simplified)
+- "Abandoned Carousel" by sergeilihandristov, CC Attribution, https://sketchfab.com/3d-models/abandoned-carousel-f472e10e4ed54bd5a0871da3ec753fcc (simplified)
+- "Carpet carpet" by Mehdi Shahsavan, CC Attribution, https://sketchfab.com/3d-models/carpet-carpet-3ad80023560d47748c00427be2bb3008 (simplified)
+- "carpet" by Mehdi Shahsavan, CC Attribution, https://sketchfab.com/3d-models/carpet-03f98666c90949868909e4ddbc5777b7 (simplified)
+- "carpet" by Mehdi Shahsavan, CC Attribution, https://sketchfab.com/3d-models/carpet-e254987fa5d94dca849964089229a62e (simplified)
+- "Carpet" by Mehdi Shahsavan, CC Attribution, https://sketchfab.com/3d-models/carpet-ab0ffe307b514642907d545fd1da5d93 (simplified)
+- "Children's socialist climbing frame" by Sebastian.Dohnal, CC Attribution, https://sketchfab.com/3d-models/childrens-socialist-climbing-frame-b1db92908746400c8a00cf57057ebdf1 (simplified)
+- "USSR Gas mask GP5" by blenderist, CC Attribution, https://sketchfab.com/3d-models/ussr-gas-mask-gp5-0286a8e1d03446d7a5ffc1e2217ed064 (simplified)
+- "Old Piano" by Bora Özakaltun, CC Attribution, https://sketchfab.com/3d-models/old-piano-8b6b1487054a4a1b9a640387f5b819c2 (simplified)
+- "Radiator" by KurtSteiner, CC Attribution, https://sketchfab.com/3d-models/radiator-1888639ee3fb473199c081b0a00ce71f (simplified)
+- "Persian Rug" by Nicholas Record, CC Attribution, https://sketchfab.com/3d-models/persian-rug-fe13eecfc9b8405dab1fe76c5dd28a4c (simplified)
+- "Old school desk "USSR"" by Evgenii Sobolev, CC Attribution, https://sketchfab.com/3d-models/old-school-desk-ussr-ca45829b1b634ddbba186d595a1a5d2c (simplified)
+- "Soviet soda machine" by Silvestr, CC Attribution, https://sketchfab.com/3d-models/soviet-soda-machine-0625e8970f47475b9aae5ce60fd0af76 (simplified)
+- "Abandoned Playground" by sergeilihandristov, CC Attribution, https://sketchfab.com/3d-models/abandoned-playground-fee40d7bf3e24de5b694d7aa3486066a (simplified)
+- "Zhiguli Soviet Cars" by spacelynxcanfly, CC Attribution, https://sketchfab.com/3d-models/zhiguli-soviet-cars-7c3f4bee5d37401d853d2206dc7859fc (simplified)
+
+Textures, crates, furniture, trees and sky: Poly Haven (https://polyhaven.com), CC0.
+
+Sounds: clips marked CC0 in ESC-50 by K. J. Piczak (https://github.com/karolpiczak/ESC-50), made from:
+- general birdsong.wav (http://www.freesound.org/people/keweldog/sounds/223127/) by keweldog [CC0]
+- bird chirps.wav (http://www.freesound.org/people/keweldog/sounds/181132/) by keweldog [CC0]
+- bird chirps4.wav (http://www.freesound.org/people/keweldog/sounds/182795/) by keweldog [CC0]
+- binaural-birds-06-05-2013.flac (http://www.freesound.org/people/dwareing/sounds/187769/) by dwareing [CC0]
+- Water droplets (http://www.freesound.org/people/l3ardoc/sounds/212604/) by l3ardoc [CC0]

@@ -4,3 +4,7 @@ Compiler: SDHLT. Test engines: Xash3D FWGS, ReGameDLL_CS, hlsdk-portable (built 
 ## de_medina
 
 See [de_medina/credits.txt](../de_medina/credits.txt); that file is packed with the map.
+
+## de_pripyat
+
+See [de_pripyat/credits.txt](../de_pripyat/credits.txt); that file is packed with the map.
