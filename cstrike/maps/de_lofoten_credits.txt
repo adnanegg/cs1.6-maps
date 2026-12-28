@@ -1,0 +1,12 @@
+de_lofoten: work by others
+
+Models, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/) unless noted, simplified and recoloured:
+- "Fishing Boat (asset)" by Luc Smits, CC-BY-4.0, https://sketchfab.com/3d-models/fishing-boat-asset-8a22e9c369d64a329c67e9a355064b2c (simplified)
+- "Fish_Jerky" by National Heritage Administration, CC-BY-4.0, https://sketchfab.com/3d-models/fish-jerky-33e78a10778c420290fc049328bf670b (simplified)
+- "Old Wood Stove" by Yousof.94, CC-BY-4.0, https://sketchfab.com/3d-models/old-wood-stove-c715e7333f8a456ea27c67adf36b81d1 (simplified)
+
+Textures, crates, furniture and sky: Poly Haven (https://polyhaven.com), CC0.
+
+Sounds: clips marked CC0 in ESC-50 by K. J. Piczak (https://github.com/karolpiczak/ESC-50), made from:
+- Foc.WAV (http://www.freesound.org/people/Everard/sounds/17808/) by Everard [CC0]
+- Water droplets (http://www.freesound.org/people/l3ardoc/sounds/212604/) by l3ardoc [CC0]
