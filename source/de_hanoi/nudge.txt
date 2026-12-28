@@ -27,7 +27,7 @@ crate 2125 358 0 -16
 crate -1318 -915 -16 0
 crate -870 525 -32 0
 crate 1050 960 48 0
-crate 512 -320 0 -16
+crate 512 -320 gone
 crate 333 -589 0 -16
 crate -218 -269 0 -16
 crate -205 192 -16 0

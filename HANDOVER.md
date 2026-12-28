@@ -4,13 +4,17 @@ Read this first, then [ONBOARDING.md](ONBOARDING.md) (how everything works, the 
 
 ## Restore point
 
-The state described here is the git tag **`handover-2026-12-28`**. The state before the repair round is the tag `before-repairs-2026-12-28`.
+| Tag | What it holds |
+|---|---|
+| **`handover-2026-12-28`** | the state described here |
+| `old-maps-2026-12-28` | the last state with the 25 older maps, which the owner had removed |
+| `before-repairs-2026-12-28` | everything as it was before the repair round |
 
 ```
 git diff handover-2026-12-28 --stat            # what was changed since
 git checkout -b try handover-2026-12-28        # look at it, or go on from it, without touching main
 git checkout handover-2026-12-28 -- .          # put every file back as it was; then commit
-git checkout handover-2026-12-28 -- cstrike/maps/de_hanoi.bsp source/de_hanoi     # only one map
+git checkout handover-2026-12-28 -- cstrike/maps/de_hanoi.bsp cstrike/models/de_hanoi source/de_hanoi     # only one map
 ```
 
 Next agent: do not move or delete these tags, do not force-push `main`, and commit after every map.
@@ -26,17 +30,17 @@ The owner played the maps and reported: things floating in the air (hammocks), a
 | Things in walls or in each other | Placed by plan position without looking | About 30 crates and 20 things moved with `<map>/nudge.txt` |
 | Spices floating over the stall | The board of the stall had no back panel, the bowls stood level on a sloping board | Fixed in `medina.stall` (also used by Hanoi) |
 | Stairs, "the same thing" | **Not found.** The block stairs are solid down to the floor. Open steps with nothing below: `ships.Hull.steps` (Corsair), `lofoten.stair`. | **Open.** Ask the owner for a picture or a place |
-| Too few breakable things | Only a handful per map | Newer maps: small crates (`w.loose = []`), barrels, chairs, jars, sacks (`Dress.frail`). Older maps: every crate that stands alone with nothing on it (`Big.soften`, 112 in all). `de_dam`, `de_carpark`, `de_rooftops` and `de_twinships` have no such crates: **open** |
+| Too few breakable things | Only a handful per map | Newer maps: small crates (`w.loose = []`), barrels, chairs, jars, sacks (`Dress.frail`). |
 | Original ladders and boxes | See the next section | **In all maps**, but never seen in the real game |
 
 ## Original ladders and crates (in all maps, waits for the owner's look)
 
 A map may name a texture without carrying it; the game then reads it from its own `.wad` files. Nothing of the game is copied into this repository, and it must stay so.
 
-- `maplib/pack.sh` calls `lab/classic.py`: in the **released** map our ladder becomes `{ladder2`, our crate `sandcrtsmsd` with `sandcrtsmtp` on top, tall 128 crates `sandcrtlrgtp`. `build/<map>.bsp` keeps our own pictures, so all tests and pictures here work without the game.
+- `maplib/pack.sh` calls `lab/classic.py`: in the **released** map our ladder becomes `{ladder2`, our crate `sandcrtsmsd` with `sandcrtsmtp` on top, crates with a 128 texture (`de_amazon`) `sandcrtlrgtp`. `build/<map>.bsp` keeps our own pictures, so all tests and pictures here work without the game.
 - The names and the list of wads were read from maps of other people that load exactly these textures from the game. **We have no copy of the game: nobody has seen the result.** Ask the owner whether the maps load and how ladder and crates look.
 - **If a map stops the game with "couldn't open ... .wad"** or shows wrong pictures: `OWN=1 maplib/pack.sh <map> <map>/build` packs it with our own pictures (seconds, no rebuild), then `lab/publish.sh`. To drop one wad from the list, change `WADS` in `classic.py` and pack again.
-- Fish boxes, cases, green army crates and boxes that are part of a model stay as they are.
+- Fish boxes, cases and boxes that are part of a model stay as they are.
 - The test engine shows a stand-in: `PYTHONPATH=maplib python3 maplib/lab/classic.py stand tools/engine/cli/valve/cs_dust.wad`, then `BSP=release/<map>/maps/<map>.bsp maplib/lab/shots.sh ...`.
 
 ## Results of the tests
@@ -47,10 +51,9 @@ A map may name a texture without carrying it; the game then reads it from its ow
 
 1. Ask the owner how the original ladders and crates look in the game, and where the stairs looked wrong.
 2. Finish `de_petra` (see its row above): bots, the sluice wheel, the well up and down, tents, the walks, engine pictures of every area; then README, credits, publish.
-3. Older maps: walk tests like those of the newer maps (they have no `walks.py`), more breakable things than crates (barrels, furniture).
-4. Models with sides missing (found by `lab/hollow.py`): winch, trestle and workbench of Venezia, plant of Hanoi, open pot of Medina, canteen of Pripyat, insides of boats.
-5. Speed: views under 100 fps by `lab/cost.py`: Corsair 80 to 96 (beach, west and north shelf), Venezia 88 to 97 (two fondamente, campo piccolo), Hanoi 97 (street south, south tunnel), Lofoten 85 to 95 (T, breakwater), Amazon about 70. These are estimates.
-6. Nothing of this round has been played in the original game by a person.
+3. Models with sides missing (found by `lab/hollow.py`): winch, trestle and workbench of Venezia, plant of Hanoi, open pot of Medina, canteen of Pripyat, insides of boats.
+4. Speed: views under 100 fps by `lab/cost.py`: Corsair 80 to 96 (beach, west and north shelf), Venezia 88 to 97 (two fondamente, campo piccolo), Hanoi 97 (street south, south tunnel), Lofoten 85 to 95 (T, breakwater), Amazon about 70. These are estimates.
+5. Nothing of this round has been played in the original game by a person.
 
 ## Tools that are new in this round
 

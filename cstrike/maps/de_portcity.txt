@@ -1,8 +1,0 @@
-PORT CITY
-
-Terrorists: the ferry deck (A) or the fish hall (B). Four sailors are locked in the sailors' home.
-Counter-Terrorists: stop the bomb, or walk the sailors to the pier.
-Warning: if the time runs out, the bombsites are safe and the Counter-Terrorists win.
-Fell in the water? There are four ladders and a rope.
-
-3ALAMAT: THE FERRY. HONEST = A, TODAY'S CATCH: YOU = B
