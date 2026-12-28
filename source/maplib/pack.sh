@@ -10,6 +10,7 @@ mkdir -p "$OUT/maps"
 for ext in bsp res txt; do
     if [ -e "$BUILD/$MAP.$ext" ]; then cp "$BUILD/$MAP.$ext" "$OUT/maps/"; fi
 done
+if [ "$BUILD/$MAP.nav" -nt "$BUILD/$MAP.bsp" ]; then cp "$BUILD/$MAP.nav" "$OUT/maps/"; fi      # what the bots learned (lab/learn.sh); only if it belongs to this compile
 for d in sound models gfx; do if [ -d "$BUILD/$d" ]; then cp -r "$BUILD/$d" "$OUT/"; fi; done
 cd "$OUT"
 python3 -m zipfile -c "$RELEASE/$MAP.zip" *

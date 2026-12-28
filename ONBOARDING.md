@@ -1,0 +1,96 @@
+# Start here: CS 1.6 map builder
+
+Python scripts write complete Counter-Strike 1.6 maps: geometry, textures, models, sounds, bot navigation. One folder per map with a
+`generate.py`; everything reusable lives in `maplib/`. `de_amazon` is the reference: copy its methods, never its look.
+
+One folder holds everything: the repository. All paths below are relative to `source/`, so `cd source` first. Finished maps sit in `cstrike/`, ready to copy into the game.
+Git ignores the heavy local folders: `assets/` (cache), `tools/` (compiler, engines), `release/`, `old/`, every `build/`, and the first small maps.
+
+## First hour
+
+1. Install: `pip install numpy scipy pillow fast_simplification`, a C compiler, and SDHLT built so that `tools/SDHLT/tools/sdHLCSG` exists.
+2. `maplib/lab/setup_engine.sh` builds the test engines (10 to 15 minutes, once).
+3. `maplib/lab/draft.sh de_amazon`, then `maplib/lab/shots.sh de_amazon out.jpg "-2400 -2850 125 0 45"`, and look at the picture.
+4. Read `de_amazon/generate.py` from top to bottom next to the docstrings of `maplib/kit.py` and `maplib/wild.py`.
+
+The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. That folder is a cache of about 260 MB: do not commit it.
+
+## What the owner wants (standing rules)
+
+- **Quality assets or none.** No bare boxes as houses, furniture, vehicles or trees. Walls carry photo textures and real trim: posts, beams, stone base, roof overhang, shutters. If a scan or model does not hold up in a picture, leave it out.
+- **Every map is unique:** its own idea, tricks, routes, mind games, building shapes, mood. As if made by different people. Automate the repetitive work, not the design.
+- **Big, but quick to defend:** Counter-Terrorists walk from A to B well under a minute; never one straight path between the sites. Hostage and bomb maps are about twice de_dust.
+- **Bombsites are marked with funny unique pictures** (`w.marks`), not just "A" and "B".
+- **Rooms are furnished**, there are roofs, ladders, ropes, sewers, shortcuts, big shapes. No vast empty places. Fighting comes first: nothing may block fair movement or hide a player unfairly.
+- **A sense of place:** every area looks and plays differently, with height, landmarks, cover and choices on the way. No long flat corridors that players only run through.
+- **Steady FPS** on a weak laptop (Ryzen 5 PRO 2500U). New maps: 100 everywhere, also in the worst direction. Plan sight lines for it from the first sketch; see "Performance".
+- **Content:** no music or melodies, gambling, alcohol, pork, nightclubs, idols or statues, genies, sexual content; no place of worship as a bombsite. Check names of scans too.
+- **No AI-generated pictures**, no Valve files, no textures copied from other people's maps. CC0 photos and scans only.
+- The release folder must be copyable straight into `cstrike/`.
+- Push to GitHub only when the owner asks. No pull requests unless asked. Keep private information out of files and commits.
+- Talk briefly and honestly, disagree when needed, and do not sink hours into a tiny feature.
+
+## The pieces
+
+| File | Job |
+|---|---|
+| `mapkit.py` | brushes and WAD textures: `box`, `prism`, `hull`, `cyl`, `plank`, entities |
+| `big.py`, `flats.py`, `homes.py` | town maps from streets and hand-drawn floor plans (`w.flat`), doors, stairs, furniture, rules, spawns, sites, sounds, triggers (`w.plan`) |
+| `wild.py` | open country: ground from paths (`w.way`, `w.cave`), water, jungle (`w.grow`), models in level-of-detail sectors, scanned furniture |
+| `kit.py` | ready pieces: `hut`, `lodge`, `walkway`, `hanging` bridge, `stone`, `deadtree`, `tent`, `canoe`, `drums`, `car`, `surface`, `thing` |
+| `cabins.py` | the timber around walls: frames, roofs, shutters, railings, near / middle / far versions |
+| `joinery.py` | insides: wall textures (`wallpaper`), real skirting, rails and studs (`trim`, used by `hut` and `lodge` by themselves), filled bookcases |
+| `assets.py` | Poly Haven download, `thing` / `fit` (scan at a triangle count), `low`, `picture` (flat far version), `join` |
+| `photo.py` | photo textures: `surface`, `blend`, `dyed`, leaves and bark. `install()` swaps the painted skins for photos |
+| `shapes.py`, `skins.py`, `mdl.py` | own models, painted skins, the .mdl writer |
+| `lod.py`, `see.c` | after the compile: level of detail and hiding what hills and houses cover |
+| `bigcheck.py`, `checks.py`, `bspcheck.py` | automatic checks: reachability, spawns, timing, sight lines, hostages, polygons |
+| `makebig.sh`, `pack.sh`, `lab/` | build, package, measure, photograph, play |
+
+## Making or upgrading a map
+
+1. Write the idea in two sentences: what makes a round here different? Sketch the routes, sites and timings.
+2. Script: `w = Wild(...)` or `Big(...)`, `kit = Kit(w)`. Give it its **own** surfaces (`kit.surface`), wall and roof mix, plans, rocks (`Kit(w, rocks=...)`) and trees. If you need a new piece, add it to `kit.py` with parameters, not to the map script.
+3. `kit.thing` places any mesh with its own solid shape. Every new model needs three versions: near, `w.middle[name]` (from about 480 units), `w.simple[name]` (from about 1150). Things under 300 units may skip the last.
+4. Every generate run prints `WARNING, placing:` for things that stand in a hill, in the air or in each other, with level places nearby (`w.flattest`). Fix all of them. Things need a reason to be where they are: a boat at a jetty, not in a field.
+   In floor plans furniture goes on a cell next to a wall, never in front of a door (`D`); one cell away is moved to the wall.
+5. `lab/draft.sh`, `lab/shots.sh` at eye height from 6 to 10 spots, look, fix, repeat. Looking at pictures finds more than any check.
+6. `lab/cost.py`, `lab/holes.sh <map> 100`.
+7. `THREADS=4 maplib/makebig.sh <map>`: full light, all checks, package in `release/<map>/`, then copy it over `../cstrike/`. It must end with "all checks passed".
+8. `lab/learn.sh <map> 27100`, copy the .nav to `<map>/build/`, run `maplib/pack.sh <map> <map>/build`, then `lab/play.sh <map> 100 27101`.
+9. After changing shared code, generate two other maps and compare their `.map` files (ignore the wad path) with the old ones: they must not change by accident.
+
+If only models or skins changed and the `.map` is identical, keep the compile: regenerate, compare, `pack.sh`.
+
+## Performance
+
+Measured in the real game: frame ms = about 3 + 4.3 per 1,000 world polygons + 0.25 per 1,000 model triangles. The processor is the limit;
+resolution and texture size do not matter. `lab/cost.py` uses this, and it matched the real test of the old de_amazon at the spawns (45 to 51 estimated, 41 to 49 measured).
+
+How models get a level of detail: the engine has none, but it only sends models whose origin leaf is visible. Every sector's origins sit in tiny
+sky rooms under the map, one per version, and `lod.py` writes into the visibility table from where each room counts as seen.
+World culling: `lod.py` shoots rays from everywhere a player's eyes can be and drops leaves nobody can see.
+Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` in `lod.py`, texture scale (big scale = fewer splits).
+
+## Limits and traps
+
+- clipnodes 32767, visleafs 8192, 512 models (precache), skins at most 256 colours and 512 pixels. World faces split every 240 texels.
+- Every .mdl carries its own copy of its pictures: small sectors mean many copies.
+- `assets.py` warns "fell apart" when a scan loses its shape at low triangle counts: ask for more, or `pick=` one part.
+- Look at rooms from inside, standing, on every floor, and at the back of things: the owner notices bare backs, flat walls and torn scans.
+- `lab/draft.sh` must finish its last step (`lod.sh`); a compile without it shows no models.
+- There is no good scan of a safe; `$` in a plan becomes a cupboard. The radio scan falls apart.
+- Bucket, suitcase, lantern and life jacket scans never simplify well.
+- Hill cores are sky brushes: they stop our rays, but the engine still draws things behind them. Distant ridges can miss in bare views; trees hide it. Houses are listed in `w.whole` so they show completely or not at all.
+- A picture that is all green or shows holes: the camera is probably inside a rock or tree.
+- Compiler warnings about "Ambiguous leafnode content" and "bbox overlaps leaves" are known and harmless so far.
+- An old `.nav` with a new layout makes bots stupid. `pack.sh` only ships one newer than the compile.
+- `bake` results are cached in `assets/baked`; delete an entry after changing how it is made.
+
+## Where things stand (December 2026)
+
+- 26 maps are in the repository. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
+- `de_amazon`, fourth edition, **approved by the owner after playing it**: photo textures, new houses, scanned props, culling, bot navigation. Estimated 70 to 107 fps in the worst direction of each spot, before 41 to 57. **Not yet measured in the original game.**
+- Next if it is not enough: shorten the long views along the river (west ford is the heaviest) with bends and hills.
+- Known and open: nobody has yet seen a bot lead a hostage all the way to the rescue zone; `overview.png` shows an old de_amazon; the thin white line that a tester saw at site A was never reproduced here.
+- Test guide and results: `../testing/de_amazon/`.

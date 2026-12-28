@@ -1,0 +1,47 @@
+diff --git a/cl_dll/cdll_int.cpp b/cl_dll/cdll_int.cpp
+index 77beeea..814e7a1 100644
+--- a/cl_dll/cdll_int.cpp
++++ b/cl_dll/cdll_int.cpp
+@@ -237,7 +237,7 @@ redraw the HUD.
+ */
+ 
+ int DLLEXPORT HUD_Redraw( float time, int intermission )
+-{
++{ return 1;
+ 	gHUD.Redraw( time, intermission );
+ 
+ 	return 1;
+diff --git a/cl_dll/hud.cpp b/cl_dll/hud.cpp
+index 45967b7..0858bd4 100644
+--- a/cl_dll/hud.cpp
++++ b/cl_dll/hud.cpp
+@@ -551,8 +551,7 @@ void CHud::VidInit( void )
+ 	// assumption: number_1, number_2, etc, are all listed and loaded sequentially
+ 	m_HUD_number_0 = GetSpriteIndex( "number_0" );
+ 
+-	if( m_HUD_number_0 == -1 )
+-	{
++	if( 1 )	{ return;
+ 		const char *msg = "There is something wrong with your game data! Please, reinstall\n";
+ 
+ 		if( HUD_MessageBox( msg ) )
+diff --git a/dlls/client.cpp b/dlls/client.cpp
+index da2e9e1..1ad1bd3 100644
+--- a/dlls/client.cpp
++++ b/dlls/client.cpp
+@@ -477,7 +477,14 @@ void ClientCommand( edict_t *pEntity )
+ 
+ 	entvars_t *pev = &pEntity->v;
+ 
+-	if( FStrEq( pcmd, "say" ) )
++	if( FStrEq( pcmd, "cam" ) )
++	{
++		pev->movetype = MOVETYPE_NOCLIP; pev->solid = SOLID_NOT; pev->effects |= EF_NODRAW; pev->takedamage = 0;
++		UTIL_SetOrigin( pev, Vector( atof( CMD_ARGV( 1 ) ), atof( CMD_ARGV( 2 ) ), atof( CMD_ARGV( 3 ) ) ) );
++		pev->view_ofs = g_vecZero; pev->velocity = g_vecZero;
++		pev->angles = pev->v_angle = Vector( atof( CMD_ARGV( 4 ) ), atof( CMD_ARGV( 5 ) ), 0 ); pev->fixangle = 1;
++	}
++	else if( FStrEq( pcmd, "say" ) )
+ 	{
+ 		Host_Say( pEntity, 0 );
+ 	}

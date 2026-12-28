@@ -13,6 +13,8 @@ import flats
 import mdl
 import shapes as SH
 import skins as K
+import assets as A
+import joinery as J
 from big import EVERYWHERE, LARGE, MEDIUM, NB, SMALL, Big  # noqa: F401
 from carve import carve
 from mdl import Mesh, unit
@@ -22,6 +24,17 @@ STEP, HALF, SLAB, CORE = 160, 4000, -420, 125
 
 def cell_min(A):
     return np.minimum(np.minimum(A[:-1, :-1], A[1:, :-1]), np.minimum(A[1:, 1:], A[:-1, 1:]))
+
+
+def overlap(P, Q, slack=2):
+    """Do two convex outlines share ground?"""
+    for A_, B_ in ((P, Q), (Q, P)):
+        for a, b in zip(A_, np.roll(A_, -1, 0)):
+            n = np.array((b[1] - a[1], a[0] - b[0])) / max(1e-6, np.linalg.norm(b - a))
+            p, q = P @ n, Q @ n
+            if p.max() < q.min() + slack or q.max() < p.min() + slack:
+                return False
+    return True
 
 
 def _job(q):
@@ -38,7 +51,9 @@ class Wild(Big):
         self.axis = np.arange(self.n) * STEP - HALF
         self.plants = []                    # (mesh, x, y, z, yaw, scale, lit, tilt)
         self.simple = {}                    # name -> the same thing as it looks from very far away
-        self.shapes, self.moving, self.rooms, self.indoor = {}, [], [], False
+        self.whole = []                     # boxes around houses: from afar all of a house is drawn or nothing
+        self.middle = {}                    # name -> the same thing from 850 units on
+        self.shapes, self.moving, self.rooms, self.indoor, self.placed = {}, [], [], False, []
         self.meta["steep"] = True
         self.out = Path(sys.argv[0]).resolve().parent / "build"
 
@@ -257,10 +272,11 @@ class Wild(Big):
             if name not in self.shapes:
                 self.shapes[name] = mesh() if callable(mesh) else mesh
             q = self.shapes[name]
+            small = np.ptp(np.array(q.bounds()), axis=0).max() < 300          # nobody misses a canoe at 1500 units
             if q.anims:
                 self.moving.append((name, q, x, y, z, yaw, anim))
             else:
-                self.plants.append(((q, q, "in" if self.indoor else "prop", self.simple.get(name, q)), x, y, z, yaw, 1.0, 0))
+                self.plants.append(((q, self.middle.get(name, q), "in" if self.indoor else "prop", self.simple.get(name, None if small else q)), x, y, z, yaw, 1.0, 0))
             return
         if name not in self.models:
             self.models[name] = mdl.write(mesh() if callable(mesh) else mesh, self.out / "models" / self.name / f"{name}.mdl", name, [-v for v in lift])
@@ -276,12 +292,59 @@ class Wild(Big):
         """Solid, but not drawn: a model stands there."""
         self.m.box(x0, y0, z0, x1, y1, z1, "NULL", self.m.small)
 
+    def crate(self, x, y, w=64, h=64, z=0, tex=None):
+        self.footprint("crate", [(x, y), (x + w, y), (x + w, y + w), (x, y + w)], z, "ground" if z - self.ground(x, y)[0] < 40 else "stack")
+        super().crate(x, y, w, h, z, tex)
+
+    def flattest(self, x, y, long, wide, reach=400, clear=40, free=()):
+        """Places near (x, y) where something long x wide stands level, clear of everything placed so far and of the boxes in `free`: (height range, distance, x, y, yaw)."""
+        out = []
+        boxes = [np.array([(a, b), (c, b), (c, d), (a, d)], float) for a, b, c, d in free]
+        for i in range(-reach, reach + 1, 40):
+            for j in range(-reach, reach + 1, 40):
+                for yaw in range(0, 180, 15):
+                    P = lambda e: np.array(self.turned2(x + i, y + j, yaw, [(u * (long / 2 + e), v * (wide / 2 + e)) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]))  # noqa: E731
+                    big = P(clear)
+                    g = [self.ground(*(a + (b - a) * t))[0] for q in (P(8),) for a, b in zip(q, np.roll(q, -1, 0)) for t in (0, .5)]
+                    if np.ptp(g) < 10 and not any(overlap(big, q) for q in boxes) and not any(np.linalg.norm(q.mean(0) - (x + i, y + j)) < 600 and overlap(big, q) for _, q, *_ in self.placed):
+                        out.append((round(float(np.ptp(g)), 1), round(math.hypot(i, j)), x + i, y + j, yaw))
+        return sorted(out, key=lambda q: (q[1] // 80, q[0]))
+
+    def footprint(self, name, pts, base, on="ground"):
+        """Remember what stands where; settled() complains about things in a hill, in the air or in each other."""
+        self.placed.append((name, np.array(pts, float), base, on))
+
+    def settled(self, deep=16, high=10):
+        bad = []
+        for n, P, z, on in self.placed:
+            c = P.mean(0)
+            Q = [c + (p + (q - p) * t - c) * k for p, q in zip(P, np.roll(P, -1, 0)) for t in (0, .5) for k in (.9, .5)]
+            g = [self.ground(*q)[0] - z for q in Q]
+            if on == "water":
+                if max(g) > 0:
+                    bad.append(f"{n} at {c.round()}: runs aground, {max(g):.0f}")
+            elif on == "ground" and (max(g) > deep or min(g) < -high - deep):
+                e = max(zip(P, np.roll(P, -1, 0)), key=lambda q: np.linalg.norm(q[1] - q[0]))
+                d = (e[1] - e[0]) / np.linalg.norm(e[1] - e[0])
+                long, wide = np.ptp(P @ d), np.ptp(P @ (-d[1], d[0]))
+                bad.append(f"{n} at {c.round()}: ground from {min(g):.0f} to {max(g):.0f} against its foot; level places (range, distance, x, y, yaw): {self.flattest(round(c[0]), round(c[1]), long, wide, 320, 12)[:3]}")
+        for i, (n, P, z, on) in enumerate(self.placed):
+            for n2, P2, z2, on2 in self.placed[:i]:
+                if not on == on2 == "earth" and abs(z - z2) < 40 and np.linalg.norm(P.mean(0) - P2.mean(0)) < 500 and overlap(P, P2):
+                    bad.append(f"{n} at {P.mean(0).round()} stands in {n2} at {P2.mean(0).round()}")
+        for b in bad:
+            print("WARNING, placing:", b)
+        return bad
+
     def ghosthull(self, pts):
         self.m.hull(pts, "NULL", self.m.small)
 
     def turned(self, cx, cy, deg, pts):
         c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
         return [(cx + p[0] * c - p[1] * s, cy + p[0] * s + p[1] * c, p[2]) for p in pts]
+
+    def turned2(self, cx, cy, deg, pts):
+        return [q[:2] for q in self.turned(cx, cy, deg, [(*p[:2], 0) for p in pts])]
 
     def ban(self, x, y, r):
         """No wild plants here."""
@@ -353,9 +416,9 @@ class Wild(Big):
         for i, (x, y, z, nz) in enumerate(list(spots(int(66 * k), 40, 150, 430, "giant", wet=False))):
             self.giant(x, y, i, solid=False)
         for i, (x, y, z, nz) in enumerate(list(spots(int(150 * k), 70, 190, 230, "tree", wet=False))):
-            put.append((get("low", i % 4, lambda i: lowtree(i), lambda i: lowtree(i, True), last=lambda i: lowtree(i, True, 2)), x, y, z - 14, rnd.randrange(360), rnd.uniform(.8, 1.35), 0))
+            put.append((get("low", i % 4, lambda i: lowtree(i), lambda i: lowtree(i, True), last=lambda i: A.picture(lowtree(i), f"plow{i}")), x, y, z - 14, rnd.randrange(360), rnd.uniform(.8, 1.35), 0))
         for i, (x, y, z, nz) in enumerate(list(spots(int(74 * k), -40, 110, 210, "palm", .3, wet=False))):
-            put.append((get("palm", i % 3, lambda i: SH.palmtree(i + 1, 200 + 45 * i, True), lambda i: SH.palmtree(i + 1, 200 + 45 * i, True, True), last=lambda i: SH.palmtree(i + 1, 200 + 45 * i, True, True, 1)), x, y, z - 6, rnd.randrange(360), rnd.uniform(.9, 1.35), 0))
+            put.append((get("palm", i % 3, lambda i: SH.palmtree(i + 1, 200 + 45 * i, True), lambda i: SH.palmtree(i + 1, 200 + 45 * i, True, True), last=lambda i: A.picture(SH.palmtree(i + 1, 200 + 45 * i, True), f"ppalm{i}")), x, y, z - 6, rnd.randrange(360), rnd.uniform(.9, 1.35), 0))
         for i, (x, y, z, nz) in enumerate(list(spots(int(600 * k), 34, 170, 104, "wall", wet=False))):
             put.append((get("ball", i % 6, lambda i: leafball(i), lambda i: leafball(i, True), last=lambda i: leafball(i, True, 1)), x, y, z + rnd.uniform(4, 40), rnd.randrange(360), rnd.uniform(.95, 1.75), 0))
         for i, (x, y, z, nz) in enumerate(list(spots(int(90 * k), -30, 70, 150, "banana", .4, wet=False))):
@@ -382,14 +445,14 @@ class Wild(Big):
                     break
         for x, y, z, h, r, crown, sd, yaw, low in self.trees:
             q = (round(h / 60) * 60, round(r / 8) * 8, round(crown / 40) * 40)
-            t = get("giant", (sd % 5, *q), lambda i: SH.jungletree(sd % 5 + 1, q[0], q[1], q[2], 9, 2), lambda i: SH.jungletree(sd % 5 + 1, q[0], q[1], q[2], 5, 2, True), last=lambda i: SH.jungletree(sd % 5 + 1, q[0], q[1], q[2], 3, 2, True, True))
+            t = get("giant", (sd % 5, *q), lambda i: SH.jungletree(sd % 5 + 1, q[0], q[1], q[2], 9, 2), lambda i: SH.jungletree(sd % 5 + 1, q[0], q[1], q[2], 5, 2, True), last=lambda i: portrait(sd % 5, *q))
             put.append((t, x, y, low - 8, yaw, 1.0, 0))
         self.wildspots = done
         self.count_plants = {}
         for d in done:
             self.count_plants[d[6]] = self.count_plants.get(d[6], 0) + 1
 
-    def harvest(self, size=800, near=850, far=2100, cover=1300):
+    def harvest(self, size=640, near=480, far=1150, cover=760):
         """Write all plants as one model per sector, with sun and shade painted into their normals.
 
         Every file has four bodies: 0 trees seen from nearby, 1 from far away, 2 ferns and grass, which are not shown from afar, 3 trees on the horizon.
@@ -405,7 +468,7 @@ class Wild(Big):
         sectors = {}
         for q in self.plants:
             if q[0][2] == "in":
-                key = ("house", int((q[1] + HALF) // 640), int((q[2] + HALF) // 640), int(q[3] // 128))
+                key = ("house", int((q[1] + HALF) // 360), int((q[2] + HALF) // 360), int(q[3] // 128))
             else:
                 key = ("wood", int((q[1] + HALF) // size), int((q[2] + HALF) // size))
             sectors.setdefault(key, []).append(q)
@@ -429,7 +492,7 @@ class Wild(Big):
                 inside = key[0] == "house"
                 total += n
                 self.models[name], self.used[name] = n, 4
-                for body, (lo, hi) in enumerate(((0, 1000 if inside else near), (near, far), (0, cover), (far, 1e6))):
+                for body, (lo, hi) in enumerate(((0, 900 if inside else near), (near, far), (0, cover), (far, 1e6))):
                     if not n[body] or inside and body:
                         continue
                     pts = [p for q in sectors[key] if (q[0][2] == "cover") == (body == 2) or body == 1 and q[0][1] for p in points(q)]
@@ -446,6 +509,7 @@ class Wild(Big):
             self.m.ent("env_sprite", model=f"models/{self.name}/{new}.mdl", origin=at, angles=f"0 {yaw % 360:g} 0.01", framerate=anim)
             plan.append({"at": at, "pts": points(((q, None, "prop"), x, y, z, yaw, 1, 0)), "near": 0, "far": reach.get(name, 1800), "spread": 60})
         self.dig()
+        (self.out / "whole.json").write_text(json.dumps(self.whole, default=float))
         (self.out / "lod.json").write_text(json.dumps(plan, default=float))
         print(f"jungle: {len(self.plants)} plants and things in {len(sectors)} sectors, triangles near / far / cover / horizon {total}", self.count_plants, len(self.trees), "giants,", len(self.moving), "moving")
 
@@ -551,51 +615,74 @@ class Wild(Big):
             self.model(name, mesh, x, y, p.z, yaw, lift, **kv)
             if h:
                 p(0, 0, 0, L, D, h, "NULL")
+
+        def row(name, n, wide, D_, H_, solid, **kv):
+            """As many of a scan side by side as fit on the wall."""
+            k = max(1, round(L / wide))
+            show(f"{name}{L}x{D_}", lambda: A.join(*[A.fit(name, n, L / k - 1, D_, H_, at=(L / k * i, 0, 0), size=128, **kv) for i in range(k)]), 0)
+            p(0, 0, 0, L, D_, solid, "NULL")
         if c == "B":
             show(f"bed_{col}_{L}_{D}", lambda: SH.bed(L, D, col), 25)
+        elif c == "C":
+            row("painted_wooden_cabinet_02", 300, 40, 26, 92, 92)
         elif c == "S":
-            show(f"sofa_{col}_{L}_{D}", lambda: SH.sofa(L, D, col), 19)
+            show(f"sofa{L}", lambda: A.fit("Sofa_01", 800, L, min(D, 44), 46), 19)
             p(0, 0, 19, L, 9, 38, "NULL")
         elif c == "c":
-            show(f"chair_{L}_{D}", lambda: SH.chair(L, D), 0, (L / 2, D / 2, 64))
+            show(f"chair_{L}_{D}", lambda: A.fit("painted_wooden_chair_01", 260, 22, 24, 44, at=((L - 22) / 2, (D - 24) / 2, 0), size=128), 0)
             p(8, 6, 0, L - 8, D - 6, 18, "NULL")
         elif c == "t":
-            show(f"table_{L}_{D}", lambda: SH.table(L, D), 36, (L / 2, D / 2, 60))
-        elif c == "b":
-            show(f"tub_{L}_{D}", lambda: SH.tub(L, D), 24, (L / 2, D / 2, 50))
-        elif c == "o":
-            show(f"toilet_{L}", lambda: SH.toilet(L, D), 0)
-            p(L // 2 - 11, 0, 0, L // 2 + 11, min(D, 34), 19, "NULL")
-        elif c == "s":
-            show(f"basin_{L}", lambda: SH.basin(L, D), 0)
-            p(L // 2 - 13, 0, 0, L // 2 + 13, 24, 35, "NULL")
+            show(f"table_{L}_{D}", lambda: A.fit("wooden_table_02", 196, L, D, 36), 36)
         elif c == "P":
-            show(f"plant{rnd.randrange(3)}", lambda: SH.plant(rnd.randrange(9)), 0, (0, 0, 80)) if False else self.model("plant", SH.plant, (p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, p.z, rnd.randrange(360), (0, 0, 84))
-            self.ghost((p.x0 + p.x1) // 2 - 11, (p.y0 + p.y1) // 2 - 11, p.z, (p.x0 + p.x1) // 2 + 11, (p.y0 + p.y1) // 2 + 11, p.z + 18)
+            a, b = (p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2
+            self.model("plant", potted, a, b, p.z, rnd.randrange(360))
+            self.ghost(round(a) - 12, round(b) - 12, p.z, round(a) + 12, round(b) + 12, p.z + 22)
         elif c == "l":
             a, b = (p.x0 + p.x1) // 2, (p.y0 + p.y1) // 2
-            self.model("floorlamp", SH.floorlamp, a, b, p.z, 0, (0, 0, 86))
             self.light(a, b, p.z + 88, 70, (255, 214, 150))
         elif c == "G":
-            self.model("bin", SH.bin_, (p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, p.z, 0, (0, 0, 50))
-        elif c == "H":
-            show(f"hay_{L}_{D}", lambda: SH.strawbale(L, D, L > 70), 36, (L / 2, D / 2, 80))
+            self.model("drum", lambda: A.fit("barrel_03", -10, 40, 40, 60, size=128, at=(-20, -20, 0)), (p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, p.z)
+            p(0, 0, 0, L, D, 58, "NULL")
+        elif c == "H":                                                       # chests stacked like bricks
+            def pile():
+                n = max(1, round(L / 62))
+                q = [A.fit("wooden_military_crate", 0, L / n - 2, D / 2 - 2, 31, at=(L / n * i + 1, D / 2 * j + 1, 0), turn=180 * j) for i in range(n) for j in (0, 1)]
+                return A.join(*q, A.fit("wooden_crate_02", 0, 34, 62, 30, turn=0, at=(L * .2, D * .1, 31)), A.fit("wooden_crate_01", 0, 62, 32, 30, at=(L * .5, D * .5, 31)))
+            show(f"chests_{L}_{D}", pile, 31)
+            p(int(L * .2), int(D * .1), 31, int(L * .2) + 34, int(D * .1) + 62, 61, "NULL"), p(int(L * .5), int(D * .5), 31, int(L * .5) + 62, int(D * .5) + 32, 61, "NULL")
         elif c == "d":
-            show(f"desk_{L}_{D}", lambda: SH.desk(L, D), 0, (L / 2, D / 2, 62))
+            show(f"desk_{L}_{D}", lambda: A.fit("wooden_table_02", 196, L, D, 35), 0)
             p(0, 0, 31, L, D, 35, "NULL"), p(0, 2, 0, 16, D - 2, 31, "NULL")
-            self.gadget("pc", SH.monitor, x, y, yaw, p, L - 26, 5, 35, 28, 14, 24)
+            self.gadget("pc", lambda: A.fit("television_02", 600, 30, 20, 25, at=(-15, 0, 0), size=128), x, y, yaw, p, L - 26, 5, 35, 28, 14, 24)
         elif c == "T":
-            p(0, 2, 0, L, D, 22, "wood", flats.art(self, "h_door2"))
-            self.gadget("tv", SH.tv, x, y, yaw, p, L / 2, 4, 22, 46, 28, 36)
+            row("vintage_wooden_drawer_01", 0, 60, D - 4, 24, 24)
+            self.gadget("tv", lambda: A.fit("television_02", 600, 40, 26, 33, at=(-20, 0, 0)), x, y, yaw, p, L / 2, 4, 24, 40, 26, 33)
+        elif c == "R":
+            row("painted_wooden_cabinet", 0, 60, 26, 36, 36)
         elif c == "K":
-            p(0, 0, 0, L, D - 4, 34, "wood"), p(0, 0, 34, L, D, 38, "stone"), p(0, 0, 66, L, 16, 96, "wood", flats.art(self, "h_door2"))
-            self.model(f"kitchen_{L}", lambda: SH.kitchenware(L, D), x, y, p.z, yaw, (L / 2, D + 10, 56))
+            row("painted_wooden_cabinet", 0, 62, D - 4, 38, 38)
+            self.model(f"kitchen_{L}", lambda: SH.kitchenware(L, D), x, y, p.z, yaw)
+        elif c == "O":
+            row("electric_stove", 0, 40, D - 4, 38, 38)
+        elif c == "F":
+            row("painted_wooden_cabinet_02", 300, 40, 28, 92, 92)
+        elif c == "L":
+            show(f"books{L}x{D}", lambda: J.bookcase(L, min(D, 24), 96, "books", L), 0)
+            p(0, 0, 0, L, min(D, 24), 96, "NULL")
         elif c == "p":
-            for h in (2, 34, 66):
-                p(0, 0, h, L, D - 4, h + 3, "wood", thin=True)
-            for a in (0, L - 3):
-                p(a, 0, 0, a + 3, D - 4, 96, "wood", thin=True)
-            self.model(f"goods_{L}", lambda: SH.shelfgoods(L, D - 4), x, y, p.z, yaw, (L / 2, D + 12, 50))
+            show(f"goods{L}x{D}", lambda: J.bookcase(L, min(D, 26), 96, "goods", L), 0)
+            p(0, 0, 0, L, min(D, 26), 96, "NULL")
+        elif c == "k":
+            row("wooden_table_02", 196, 80, D, 36, 36)
+        elif c == "$":
+            row("painted_wooden_cabinet_02", 300, 40, 26, 92, 92)                 # there is no good scan of a safe: a cupboard instead
+        elif c in "bos":                                                     # a wash barrel instead of white china
+            show(f"wash{c}", lambda: A.fit("wine_barrel_01", -12, 40, 40, 44, size=128, tag="washbarrel"), 0)
+            p(2, 2, 0, 38, 38, 44, "NULL")
+        elif c == "X":
+            s = min(L, D, 64)
+            show(f"crate{s}", lambda: A.fit("wooden_military_crate", 0, s, s, s), 0)
+            p(0, 0, 0, s, s, s, "NULL")
         else:
             return False
         return True
@@ -617,8 +704,10 @@ class Wild(Big):
         m.nowhere = (0, 0, self.sky_z - 40)
         m.ent("light_environment", origin=m.nowhere, angles=f"0 {self.angle} 0", pitch=self.pitch, _light=self.sun, _diffuse_light=self.amb)
         if self.zones:
-            carve(m, self.zones, min(q.z0 for q in self.zones) - 40, max(q.z1 for q in self.zones) + 10, margin=0, outside="lodgewall")
+            carve(m, self.zones, min(q.z0 for q in self.zones) - 40, max(q.z1 for q in self.zones) + 10, margin=0, outside="lodgewall",
+                  storeys=sorted({q.z0 for q in self.zones if q.z1 - q.z0 == 114})[1:])
         self.lay()
+        self.settled()
         for f in self.later:
             f()
         self.crowns()
@@ -638,6 +727,30 @@ class Wild(Big):
             f.writelines(f"gfx/env/{q.name}\n" for q in sorted((self.out / "gfx" / "env").glob("*.tga")))
         size = sum(q.stat().st_size for q in (self.out / "models").rglob("*.mdl"))
         print(f"{len(self.used)} models, {sum(self.used.values())} placed, {size / 1e6:.1f} MB, {len(m.detail)} detail brushes")
+
+
+PORTRAITS = {}
+
+
+def portrait(k, h, r, crown):
+    """Far picture of a giant: five are painted, the rest are the same ones pulled to size."""
+    if k not in PORTRAITS:
+        PORTRAITS[k] = A.picture(SH.jungletree(k + 1, 540, 40, 280, 9, 2), f"pgiant{k}", (128, 256))
+    m = Mesh()
+    m.skins = PORTRAITS[k].skins
+    for n, v in PORTRAITS[k].strips.items():
+        m.strips[n] = [[((c[0][0] * crown / 280, c[0][1] * crown / 280, c[0][2] * h / 540), *c[1:]) for c in s] for s in v]
+    return m
+
+
+def potted():
+    m = A.fit("planter_pot_clay", 100, 26, 26, 22, at=(-13, -13, 0), size=128)
+    r = random.Random(3)
+    SH.use(m, "banana")
+    m.bone = 0
+    for j in range(8):
+        SH.leafcard(m, "banana", (0, 0, 18), j * SH.TAU / 8 + r.uniform(-.2, .2), r.uniform(26, 36), 15, r.uniform(34, 52), r.uniform(16, 26), 2, both=False)
+    return m
 
 
 # ------------------------------------------------------------------ light-weight plants for the masses

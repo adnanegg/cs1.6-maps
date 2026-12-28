@@ -349,6 +349,16 @@ def flat(w, x, y, floors, z=0, walls=None, radio=None, seed=1, light=150, name=N
                         near = {k: v + (.5 if (k in ("south", "north")) == long_x else 0) for k, v in near.items()}
                     if c in "B" and a - i != b - j:
                         near = {k: v + (.5 if (k in ("south", "north")) != long_x else 0) for k, v in near.items()}
+                    if hasattr(w, "props3d") and c in "LCpKOFRTASdk$" and max(near[k] - (.5 if (k in ("south", "north")) == long_x and a - i != b - j and c in "SKLTRdApkO" else 0) for k in near) < .9:
+                        # planned one cell away from a wall: turn its back to that wall, and move it there if nothing is in between
+                        ring = lambda n: {"south": [(q, j - n) for q in range(i, a + 1)], "north": [(q, b + n) for q in range(i, a + 1)], "west": [(i - n, q) for q in range(j, b + 1)], "east": [(a + n, q) for q in range(j, b + 1)]}  # noqa: E731
+                        far = [k for k in near if all(at(*q) == "." for q in ring(1)[k]) and all(at(*q) in "#W" for q in ring(2)[k])]
+                        far.sort(key=lambda k: ((k in ("south", "north")) != (long_x or a - i == b - j)))
+                        if far and (a - i == b - j or (far[0] in ("south", "north")) == long_x):
+                            near = {k: float(k == far[0]) for k in near}
+                            if c != "d":
+                                e = {"south": (0, -1), "north": (0, 1), "west": (-1, 0), "east": (1, 0)}[far[0]]
+                                r = tuple(v + e[n % 2] * U for n, v in enumerate(r))
                     side = max(near, key=near.get)
                     w.after(furniture, w, c, Piece(w, side, r, zf), rnd, radio)
                     w.solid_furniture.append((r, zf))
@@ -404,7 +414,7 @@ def outer(w, r, side, c, z, name):
     if c == "E":
         w.room(*r, "hall0", z, 104, lit=False)
         q = {"west": (x0 - .5, y0, x0, y1), "east": (x1, y0, x1 + .5, y1), "south": (x0, y0 - .5, x1, y0), "north": (x0, y1, x1, y1 + .5)}[side]
-        w.after(w.B, q[0], q[1], z + 106, q[2], q[3], z + 110, "wood", world="float")
+        w.after(w.B, q[0], q[1], z + 106, q[2], q[3], z + 110, "wood", world="float") if not hasattr(w, "railtex") else None
     elif c == "N":
         w.room(*r, "hall0", z, 104, lit=False)
         d, o = 1.1, .6
@@ -412,7 +422,7 @@ def outer(w, r, side, c, z, name):
         w.after(w.B, s[0], s[1], z - 12, s[2], s[3], z, "wood", world="float")
         t = .06
         for q in {"west": ((s[0], s[1], s[0] + t, s[3]),), "east": ((s[2] - t, s[1], s[2], s[3]),), "south": ((s[0], s[1], s[2], s[1] + t),), "north": ((s[0], s[3] - t, s[2], s[3]),)}[side]:
-            w.after(w.B, *q[:2], z, *q[2:], z + 32, "dark", world="float")
+            w.after(w.B, *q[:2], z, *q[2:], z + 32, getattr(w, "railtex", "dark"), world="float")
     else:
         w.room(*r, "hall0", z + 40, 58, lit=False)
         if c == "W":

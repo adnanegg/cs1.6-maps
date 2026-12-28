@@ -1,4 +1,22 @@
 __pycache__/
-build/
-release/
-tools/
+# heavy or rebuilt by the scripts, see ONBOARDING.md
+/source/assets/
+/source/tools/
+/source/release/
+/source/old/
+/source/*/build/
+# the first small maps, kept on disk only
+/source/aim_sandyard/
+/source/de_airport/
+/source/de_aquarium/
+/source/de_chalet/
+/source/de_chocolat/
+/source/de_cinema/
+/source/de_drydock/
+/source/de_hiddenvillage/
+/source/de_metro/
+/source/de_rats_cybercafe/
+/source/de_rats_garage/
+/source/de_rats_saturday/
+/source/de_souk/
+/source/de_vault/

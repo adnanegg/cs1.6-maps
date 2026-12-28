@@ -1,0 +1,30 @@
+diff --git a/regamedll/dlls/client.cpp b/regamedll/dlls/client.cpp
+index daee11d..75f0ec0 100644
+--- a/regamedll/dlls/client.cpp
++++ b/regamedll/dlls/client.cpp
+@@ -3926,6 +3926,25 @@ void EXT_FUNC ParmsChangeLevel()
+ 
+ void EXT_FUNC StartFrame()
+ {
++	{ // POSLOG test aid
++		static float next = 0;
++		if (gpGlobals->time < next - 5) next = 0;
++		if (gpGlobals->time >= next)
++		{
++			next = gpGlobals->time + 1.0f;
++			for (int i = 1; i <= gpGlobals->maxClients; i++)
++			{
++				CBasePlayer *p = UTIL_PlayerByIndex(i);
++				if (!p || !p->IsAlive()) continue;
++				if (!Q_strncmp(STRING(gpGlobals->mapname), "ht_", 3)) p->pev->takedamage = DAMAGE_NO;
++				SERVER_PRINT(UTIL_VarArgs("POS %d %d %d %d %d %d %d\n", (int)gpGlobals->time, i, (int)p->m_iTeam, (int)p->pev->origin.x, (int)p->pev->origin.y, (int)p->pev->origin.z, p->m_bHasC4 ? 1 : 0));
++			}
++			CBaseEntity *h = nullptr;
++			int k = 0;
++			while ((h = UTIL_FindEntityByClassname(h, "hostage_entity")))
++				SERVER_PRINT(UTIL_VarArgs("HOS %d %d %d %d %d %d\n", (int)gpGlobals->time, k++, (int)h->pev->origin.x, (int)h->pev->origin.y, (int)h->pev->origin.z, (int)h->pev->deadflag));
++		}
++	}
+ 	if (g_pGameRules)
+ 	{
+ 		g_pGameRules->Think();

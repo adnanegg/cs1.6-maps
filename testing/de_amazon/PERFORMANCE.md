@@ -1,12 +1,12 @@
 # de_amazon: performance test guide
 
-**Reported problem (first version):** FPS was unstable, mostly 20 to 60. This is the optimised version; its fps in the original game is not measured yet.
+**Reported problem (first version):** FPS was unstable, mostly 20 to 60. This is the third version. The second one was measured at 41 to 49 fps in typical heavy views (`results/RESULTS.md`); this one is not measured yet.
 **Goal of this test:** find out whether that is solved, and if not, what costs the frames, and where. Please report numbers, not only impressions.
 
 ## Setup
 
 1. Copy everything inside `cstrike/` (`maps`, `sound`, `models`, `gfx`) into the game's `cstrike` folder, overwriting old files.
-2. If bots are used, delete an older `maps/de_amazon.nav` first. It belongs to the previous layout.
+2. Delete an older `models/de_amazon` folder before copying. The matching `maps/de_amazon.nav` is included.
 3. Start a **local** game, and first test **without bots**. In the console:
 
 ```
@@ -28,21 +28,21 @@ Also write down: CPU, GPU, RAM, resolution, video mode (OpenGL / software), game
 Stand still for 10 seconds, note the lowest and the typical fps, `wpoly` and `epoly`. Then turn a full circle and note the worst direction.
 Coordinates are map units (x, y); north is +y. `plan.png` shows the layout, `screenshots.jpg` shows the places.
 
-| # | Spot | x, y | Model triangles, first version * | Model triangles now * | World polygons potentially visible * |
-|---|---|---|---|---|---|
-| 1 | CT spawn, ranger post (southwest) | -2400, -2850 | 149,522 | 37,752 | 3,225 |
-| 2 | T spawn, logging camp (northeast) | 3000, 3000 | 157,068 | 31,438 | 3,197 |
-| 3 | Site A, stilt village | -1850, 1850 | 187,780 | 52,386 | 2,154 |
-| 4 | Site B, plane wreck | 2050, -1650 | 114,698 | 56,462 | 2,638 |
-| 5 | Middle of the rope bridge | 700, 160 | 203,322 | 61,610 | 2,250 |
-| 6 | Middle of the fallen giant tree | -1500, -260 | 221,076 | 60,126 | 2,444 |
-| 7 | Inside the lodge | 480, 2400 | 125,170 | 40,530 | 2,148 |
-| 8 | Hill path | 1680, 1330 | 132,338 | 62,736 | 2,380 |
-| 9 | Crossroads in the south | -300, -1160 | 119,324 | 63,314 | 2,543 |
-| 10 | Inside the cave | -440, 3440 | 185,640 | 19,948 | 3,076 |
+| # | Spot | x, y | Worst direction (yaw) * | Model triangles there * | World polygons there * | Estimated fps * |
+|---|---|---|---|---|---|---|
+| 1 | CT spawn, ranger post (southwest) | -2400, -2850 | 100 | 19,324 | 1,338 | 79 |
+| 2 | T spawn, logging camp (northeast) | 3000, 3000 | 220 | 15,589 | 1,497 | 81 |
+| 3 | Site A, stilt village | -1850, 1850 | please find it | | |  |
+| 4 | Site B, plane wreck | 2050, -1650 | please find it | | |  |
+| 5 | Middle of the rope bridge | 700, 160 | 180 | 22,828 | 1,316 | 74 |
+| 6 | Middle of the fallen giant tree | -1500, -260 | 80 | 17,528 | 1,780 | 73 |
+| 7 | Inside the lodge | 480, 2400 | please find it | | |  |
+| 8 | Hill path | 1680, 1330 | 180 | 26,004 | 1,139 | 73 |
+| 9 | Crossroads in the south | -300, -1160 | 100 | 19,555 | 983 | 87 |
+| 10 | Inside the cave | -440, 3440 | 280 | 26,024 | 796 | 80 |
+| 11 | West ford | -2950, -330 | 0 | 22,867 | 1,545 | 70 |
 
-\* Calculated from the compiled map's visibility data, for all directions together, before the engine drops what is behind the player.
-`epoly` in the game should be lower. If it is not, that is important.
+\* Calculated from the compiled map for a 90 degree view and the cost formula from the last test (`source/maplib/lab/cost.py`). Large differences are important: please report them.
 
 ## Experiments
 
@@ -58,14 +58,11 @@ Do these at spots 1, 5 and 6, changing one thing at a time, and note fps before 
 
 ## What was changed
 
-The first version drew every plant of a large area as soon as one corner of it was in view. Now:
+- Terrain and houses hidden behind hills are no longer sent to the player.
+- Plants and props have a near version (up to about 480 units), a far version (up to about 1150) and flat pictures beyond that.
+- New houses, inside walls, furniture and props. Things no longer stand in slopes.
 
-- Plants and props are grouped in 800-unit sectors. Each sector has a near version (up to about 850 units), a far version (up to about 2100),
-  a horizon version beyond that, and ground cover that is only drawn within about 1300 units.
-- `source/maplib/lod.py` edits the visibility data of the compiled map, so each version is only sent where it is needed,
-  and most of what is hidden behind hills and houses is not sent at all.
-
-Please also look for side effects: trees that change visibly while walking, objects that are missing or doubled,
+Please also look for side effects: holes in distant hills, the thin white line seen near site A last time, trees that change visibly while walking, objects that are missing or doubled,
 or things that disappear although they should be in view. Note the position.
 
 ## Report format

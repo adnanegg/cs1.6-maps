@@ -9,7 +9,7 @@ Zone = namedtuple("Zone", "x0 y0 x1 y1 z0 z1 wall floor ceil")     # ceil "sky" 
 SIDES = {"west": (-1, 0), "east": (1, 0), "south": (0, -1), "north": (0, 1)}
 
 
-def carve(m, zones, bottom, top, margin=32, outside=None):
+def carve(m, zones, bottom, top, margin=32, outside=None, storeys=()):
     xs = sorted({v for z in zones for v in (z.x0, z.x1)})
     ys = sorted({v for z in zones for v in (z.y0, z.y1)})
     if margin:
@@ -28,6 +28,8 @@ def carve(m, zones, bottom, top, margin=32, outside=None):
                 z, under = q.z1, q.ceil
         if z < top:
             out.append((z, top, under == "sky", "NULL", under))
+        for c in storeys:                               # a wall through two floors belongs to two rooms: one block per floor, or one room gets the other's wall
+            out = [p for r in out for p in (((r[0], c, False, "NULL", r[4]), (c, *r[1:4], "NULL")) if r[0] < c < r[1] and not r[2] else (r,))]
         return out
 
     def side_texture(cell, run, side):

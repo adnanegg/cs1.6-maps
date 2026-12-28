@@ -1,4 +1,4 @@
-"""de_amazon, second edition: a river that winds through real hills, a drowned stilt village, a plane that fell out of the sky, and a jungle on top of it all."""
+"""de_amazon, third edition: a river that winds through real hills, a drowned stilt village, a plane that fell out of the sky, and a jungle on top of it all."""
 import math
 import random
 import sys
@@ -6,6 +6,13 @@ import numpy as np
 from wild import *
 from mapkit import noisy
 import wildlife as W
+import assets as A
+import cabins as T
+import photo as F_
+import joinery as J
+from kit import Kit, cube, seamless
+
+F_.install()                                                                                    # leaves, bark, boards and stones from photographs (Poly Haven, CC0)
 
 LEVEL = -96
 w = Wild("de_amazon", "The Amazon", """
@@ -14,16 +21,12 @@ Counter-Terrorists: stop the bomb, or walk the researchers back to the ranger po
 Three ways over the river: the hanging bridge, the fallen giant, and two fords. If you fall in, muddy tracks lead out of the water on both banks.
 The caimans bite: do not stand in front of one.
 Warning: if the time runs out, the bombsites are safe and the Counter-Terrorists win.
-""", LEVEL, sky="selva", sun=(255, 238, 200, 165), amb=(158, 188, 180, 120), angle=50, pitch=-52, lamp=(255, 220, 160), longest=4600, budget=4500,
+""", LEVEL, sky="selva", sun=(255, 238, 200, 165), amb=(170, 190, 182, 165), angle=50, pitch=-52, lamp=(255, 220, 160), longest=4600, budget=4500,
          pal={"leaf": (44, 104, 40), "stone": (110, 116, 96), "cloth": (190, 110, 40)})
 m = w.m
-
-
-def seamless(f):
-    """Mirror a picture so that it repeats without a seam."""
-    a = np.array(f.resize((128, 128)))
-    a = np.concatenate([a, a[:, ::-1]], 1)
-    return K.Image.fromarray(np.concatenate([a, a[::-1]], 0))
+kit = Kit(w)
+H, add = kit.H, kit.surface
+board, post, hanging, hut, walkway, thing, stone, deadtree, drums, tent, canoe, logs, car, lodge = kit.board, kit.post, kit.hanging, kit.hut, kit.walkway, kit.thing, kit.stone, kit.deadtree, kit.drums, kit.tent, kit.canoe, kit.logs, kit.car, kit.lodge
 
 
 BASE = ((92, 68, 34), (66, 56, 30), (60, 78, 32), (104, 82, 44))
@@ -38,16 +41,32 @@ def stream():
     return K.Image.fromarray(c.clip(0, 255).astype(np.uint8))
 
 
-w.add("forest", K.ground((76, 64, 40), BASE, 2600, 2, 512, 512, tufts=34), .7)
-w.add("trail", K.ground((92, 74, 48), BASE[:2] + ((112, 88, 54),), 1300, 5, 512, 512, tufts=10, stones=30), .7)
-w.add("mud", K.ground((68, 56, 38), ((84, 68, 42), (56, 48, 32)), 110, 7, tufts=0, stones=26), .7)
-w.add("cliff", K.ground((44, 48, 26), ((50, 78, 30), (40, 62, 26), (70, 96, 38), (58, 50, 30)), 900, 9, tufts=60), .8)
-w.add("cave", seamless(K.rockface(8, (92, 88, 78), .2)), 1)
-w.add("cavefloor", K.ground((70, 66, 56), ((60, 56, 48),), 40, 11, tufts=0, stones=50), 1)
-w.add("planks", K.wood((126, 98, 66), 4, 5, 128, 128), .8)
-w.add("lodgewall", K.wood((118, 78, 46), 5, 9, 128, 128, False), 1)
-w.add("thatch", K.wood((150, 124, 72), 16, 3, 128, 128, False), 1)
-w.add("trunk", K.bark(), 1)
+
+
+w.add("forest", F_.blend(F_.surface("forest_leaves_03", 512, 512, 1.15, (1, 1, .9)), F_.surface("brown_mud_leaves_01", 512, 512, .95, (.92, 1, .8), .9), 2, .55), 1.0)
+w.add("trail", F_.blend(F_.surface("forest_ground_04", 512, 512, 1.0, (1, .95, .82)), F_.surface("brown_mud_leaves_01", 512, 512, .85, (.95, 1, .85), .8), 5, .3), 1.0)
+add("mud", "brown_mud_rocks_01", 512, 1.0, .95, (1, .94, .8))
+w.add("cliff", F_.blend(F_.surface("aerial_rocks_02", 512, 512, .92, sat=.9), F_.surface("forest_leaves_03", 512, 512, .9, (.8, 1.1, .7)), 9, .35), 1.0)
+add("cave", "rock_boulder_dry", 512, .8, .72), add("cavefloor", "brown_mud_rocks_01", 256, 1, 1.0)
+add("planks", "old_planks_02", 256, .8, 1.05, (1, .98, .9)), add("thatch", "reed_roof_04", 256, 3, .8), add("eaves", "rough_wood", 256, 2, .75)
+add("lodgewall", "weathered_plank_siding", 256, .8, 1.55, (1.04, 1, .9)), add("gable", "brown_planks_03", 256, .8, 1.0, (1.05, .98, .86)), add("base", "rustic_stone_wall", 256, .7, .95)
+w.add("trunk", F_.surface("bark_brown_02", 128, 256, .95, part=(.25, 0, .75, 1)), 1)
+PAPER = {"hall0": ("bamboo_wall_02", "brown_planks_03", 1.0, (1.04, 1, .92)), "hall1": ("patterned_clay_plaster", "brown_planks_03", 1.35, (1.05, 1, .88)), "hall2": ("clay_plaster", "dark_planks", 1.75, (1.05, 1, .92)),
+         "kit": ("patterned_clay_plaster", "blue_painted_planks", 1.4, (.98, 1, .95)), "bath": ("bamboo_wall_03", "green_rough_planks", 1.0, (1, .97, .88))}
+for n, (up, lo, l_, c_) in PAPER.items():                                                        # weave or limewash above a rail, boards below it
+    w.add(n + "_w", J.wallpaper(up, lo, l_, c_, 1.05, (1.12, 1, .84) if lo == "brown_planks_03" else (1, 1, 1)), .5)
+for n in range(3):
+    add(f"hall{n}_f", ("old_planks_02", "brown_planks_03", "old_planks_02")[n], 256, .9, (1.0, .8, 1.1)[n], (1.08, .96, .8)), add(f"hall{n}_c", "raw_plank_wall", 256, 1.2, .55)
+for n in ("kit", "bath"):
+    add(n + "_f", "brown_planks_03", 256, .9, .9), add(n + "_c", "raw_plank_wall", 256, 1.2, .55)
+add("wood", "weathered_brown_planks", 128, .7, 1.05, part=(0, 0, .5, .5)), add("stone", "rustic_stone_wall", 128, .7, part=(0, 0, .5, .5)), add("metal", "worn_corrugated_iron", 128, 1, part=(0, 0, .5, .5))
+for n, c_ in dict(cloth=(150, 84, 44), white=(214, 206, 186), blue=(66, 92, 120), green=(70, 98, 60), orange=(178, 104, 48)).items():
+    w.add(n, F_.dyed("hessian_230", c_, 128, 128, part=(0, 0, .5, .5)), .5)
+box = A.shot(A.load("wooden_military_crate"), (160, 160), 90, 0, keep=False)[0].convert("RGB").crop((14, 14, 146, 146)).resize((128, 128), K.Image.LANCZOS)
+q = np.array(box).astype(float)
+q = q.mean(2, keepdims=True) * .45 + q * .55                                                    # sun-bleached
+w.add("crate", K.Image.fromarray((q * (1.12, 1.12, 1.05)).clip(0, 255).astype(np.uint8)), 1)
+w.railtex = "CLIP"
 w.add("!river", stream(), 1.5)
 
 # ------------------------------------------------------------ the land: river first, then the paths that people and tapirs made
@@ -99,39 +118,9 @@ w.sculpt()
 C = lambda v: (v + HALF) / 80  # noqa: E731
 
 
-def H(x, y):
-    return w.ground(x, y)[0]
-
-
-def board(x0, y0, z0, x1, y1, z1, tex="planks", to=None, **sides):
-    m.box(x0, y0, z0, x1, y1, z1, {"*": tex, **sides}, m.detail if to is None else to)
-
-
-def post(x, y, top, r=6, foot=None):
-    m.cyl("z", x, y, r, (H(x, y) if foot is None else foot) - 20, top, {"*": "trunk", "bottom": "NULL"}, 6, to=m.small)
-
-
 # ------------------------------------------------------------ bridges
-def hanging(x, y0, y1, z, dip=34, half=52, n=11):
-    ln, mid = y1 - y0, (y0 + y1) / 2
-    top = lambda y: z - dip * max(0, 1 - (2 * (y - mid) / ln) ** 2)  # noqa: E731
-    ys = [round(y0 + ln * i / n) for i in range(n + 1)]
-    for a, b in zip(ys, ys[1:]):
-        m.plank("x", (a, round(top(a))), (b, round(top(b))), x - half, x + half, "planks", 6, to=m.detail)
-        for s in (-1, 1):
-            m.plank("x", (a, round(top(a)) + 38), (b, round(top(b)) + 38), x + s * half - 2, x + s * half + 2, "NULL", 38, to=m.small)
-    for s in (-1, 1):
-        w.model("bridge", lambda: SH.bridgeside(ln, 40, 12, 9, dip), x + s * half, mid, z, 90, (0, 0, 150))
-    for y in (y0, y1):
-        for s in (-1, 1):
-            m.cyl("z", x + s * (half + 12), y, 11, H(x + s * 64, y) - 40, z + 92, {"*": "trunk", "bottom": "NULL"}, 7, 9, to=m.detail)
-    w.ban(x, mid, 60)
-    for y in range(int(y0) - 80, int(y1) + 81, 80):
-        w.ban(x, y, 74)
-
-
 LN = 680                                                                                       # length of the wreck
-w.simple.update(truck=SH.far_truck(), fuselage=SH.far_fuselage(LN), bridge=SH.far_bridgeside(810, 34), logpile=SH.far_logpile())
+w.simple["fuselage"] = SH.far_fuselage(LN)
 hanging(700, -250, 560, 58)
 LOG = (-1500, -900, 340, 4)                                                                   # the fallen giant
 m.cyl("y", LOG[0], LOG[3], 50, LOG[1], LOG[2], "NULL", 8, 45, to=m.small)
@@ -141,64 +130,15 @@ for y in range(-1000, 460, 80):
 
 
 # ------------------------------------------------------------ A: the drowned village
-def hut(x, y, z, a, b, doors, h=132, name=None):
-    """Hut on stilts, open to walk in: a x b, floor at z."""
-    x0, y0, x1, y1 = x - a // 2, y - b // 2, x + a // 2, y + b // 2
-    board(x0 - 34, y0 - 34, z - 8, x1 + 34, y1 + 34, z)
-    for u in (x0 - 24, x1 + 24):
-        for v in (y0 - 24, y1 + 24):
-            post(u, v, z - 8)
-    for s, p, q in (("south", x0, x1), ("north", x0, x1), ("west", y0, y1), ("east", y0, y1)):
-        at = {"south": y0, "north": y1 - 6, "west": x0, "east": x1 - 6}[s]
-
-        def part(lo, hi, z0, z1):
-            if s in ("south", "north"):
-                board(lo, at, z0, hi, at + 6, z1, "lodgewall")
-            else:
-                board(at, lo, z0, at + 6, hi, z1, "lodgewall")
-        if s in "west east":
-            p, q = p + 6, q - 6
-        mid, kind = (p + q) // 2, doors.get(s)
-        if kind == "door":
-            part(p, mid - 28, z, z + h), part(mid + 28, q, z, z + h), part(mid - 28, mid + 28, z + 96, z + h)
-        elif kind == "window":
-            part(p, mid - 24, z, z + h), part(mid + 24, q, z, z + h), part(mid - 24, mid + 24, z, z + 42), part(mid - 24, mid + 24, z + 88, z + h)
-        else:
-            part(p, q, z, z + h)
-    long_x = a >= b
-    A, B = (a, b) if long_x else (b, a)
-    w.model(f"hut{A}x{B}", lambda: SH.lodgehut(A, B, h, 64, False), x, y, z, 0 if long_x else 90, (0, 0, h + 110))
-    r = [(x0 - 22, y0 - 22), (x1 + 22, y0 - 22), (x0 - 22, y1 + 22), (x1 + 22, y1 + 22)]
-    ridge = [(x0 - 22, y), (x1 + 22, y)] if long_x else [(x, y0 - 22), (x, y1 + 22)]
-    m.hull([(*p, z + h - 6) for p in r] + [(*p, z + h + 62) for p in ridge], {"bottom": "thatch", "*": "NULL"}, m.detail)
-    m.box(x0 - 22, y0 - 22, z + h + 24, x1 + 22, y1 + 22, 420, "CLIP", m.world)                      # thatch carries nobody
-    w.ban(x, y, max(a, b) / 2 + 70)
-
-
-def walkway(*pts, wide=36, thick=7):
-    """Boards on stilts from point to point, along x or y."""
-    for (x0, y0, z0), (x1, y1, z1) in zip(pts, pts[1:]):
-        if abs(x1 - x0) > abs(y1 - y0):
-            a, b = sorted(((x0, z0), (x1, z1)))
-            m.plank("y", a, b, y0 - wide, y0 + wide, {"*": "planks"}, thick, to=m.detail)
-        else:
-            a, b = sorted(((y0, z0), (y1, z1)))
-            m.plank("x", a, b, x0 - wide, x0 + wide, {"*": "planks"}, thick, to=m.detail)
-        n = max(1, int(math.dist((x0, y0), (x1, y1)) // 150))
-        for i in range(n + 1):
-            t = i / n
-            x, y, z = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t
-            w.ban(x, y, wide + 24)
-            if H(x, y) < z - 20:
-                for s in (-1, 1):
-                    post(x + s * wide * .8 * (abs(y1 - y0) >= abs(x1 - x0)), y + s * wide * .8 * (abs(x1 - x0) > abs(y1 - y0)), z - thick, 5)
+for n, (p_, l_, c_) in dict(hutblue=("blue_painted_planks", 1.0, (1, 1, 1)), hutbamboo=("bamboo_wall_03", .92, (1, .97, .85)), hutlog=("weathered_plank_siding", 1.6, (1.02, 1, .9)), hutgreen=("green_rough_planks", 1.0, (1, 1, 1)), hutdark=("dark_planks", 1.05, (1.08, 1, .88)), hutin=("bamboo_wall", 1.15, (1, .96, .84))).items():
+    add(n, p_, 256, .8, l_, c_)
 
 
 F = -44                                                                                        # floor of the village
-hut(-2240, 2040, F, 230, 180, {"east": "door", "south": "window", "west": "window"})
-hut(-1560, 2120, F, 200, 170, {"west": "door", "south": "door", "east": "window"})
-hut(-2180, 1480, F, 180, 220, {"north": "door", "east": "window", "south": "door"})
-hut(-1420, 1650, F, 200, 160, {"west": "door", "north": "window", "south": "window"})
+hut(-2240, 2040, F, 230, 180, {"east": "door", "south": "window", "west": "window"}, "hutblue", "reed", "shuttern", ("north", "west"))
+hut(-1560, 2120, F, 200, 170, {"west": "door", "south": "door", "east": "window"}, "hutbamboo", "rust", "shutterb", ("north", "east"))
+hut(-2180, 1480, F, 180, 220, {"north": "door", "east": "window", "south": "door"}, "hutlog", "reed", "shutter", ("west", "east"), rise=84)
+hut(-1420, 1650, F, 200, 160, {"west": "door", "north": "window", "south": "window"}, "hutgreen", "tin", "shuttern", ("east", "south"), rise=58)
 walkway((-2091, 2040, F), (-1990, 2040, F), (-1910, 2040, -66))
 walkway((-1694, 2120, F), (-1800, 2120, F), (-1800, 1980, -66))
 walkway((-2180, 1624, F), (-2180, 1790, F))
@@ -207,8 +147,8 @@ walkway((-1554, 1650, F), (-1760, 1650, F))
 walkway((-1796, 1614, F), (-1796, 1700, F), (-1796, 1760, -66))
 walkway((-2180, 1336, F), (-2180, 1240, -118))
 walkway((-1560, 2001, F), (-1560, 1900, -118))
-m.box(-1722, 1900, -80, -1676, 1946, -20, {"*": "crate", "bottom": "NULL"})
-w.crate(-1980, 1900, 64, 64, -66), w.crate(-1790, 1880, 48, 48, -66), w.crate(-1916, 1720, 56, 56, -66)
+w.crate(-1722, 1900, 46, 60, -80)
+w.crate(-1962, 1868, 64, 64, -66), w.crate(-1790, 1880, 48, 48, -66), w.crate(-1916, 1720, 56, 56, -66)
 
 # ------------------------------------------------------------ B: the wreck
 PZ, PA, PX, PY = 10, 14, 2050, -1700
@@ -250,84 +190,42 @@ w.ban(*local(-150, 260), 150), w.ban(*local(60, -330), 150), w.ban(*local(130, -
 
 
 # ------------------------------------------------------------ things that stand around
-def thing(name, mesh, x, y, yaw, boxes, lift=(0, 0, 150), r=90, dz=0, sink=0):
-    z = round(min(H(x + sink * a, y + sink * b) for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)))) + dz
-    w.model(name, mesh, x, y, z, yaw, lift)
-    for b in boxes:
-        w.ghosthull(w.turned(x, y, yaw, [(p[0], p[1], z + p[2]) for p in b]))
-    w.ban(x, y, r)
-
-
-def cube(x0, y0, z0, x1, y1, z1):
-    return [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
-
-
-TRUCK = (cube(-150, -56, 0, 46, 56, 100), cube(-150, -46, 100, 46, 46, 138), cube(46, -52, 0, 130, 52, 92), cube(130, -46, 0, 190, 46, 62))
-LOGS = ([(x, y, z) for x in (-80, 80) for y, z in ((-70, 0), (70, 0), (-70, 40), (70, 40), (-24, 122), (24, 122))],)
-TENT = ([(x, y, z) for x in (-80, 80) for y, z in ((-70, 0), (70, 0), (0, 108))],)
-CANOE = (cube(-90, -34, -4, 90, 34, 30),)
-SILO = ([(62 * math.cos(a * .785), 62 * math.sin(a * .785), z) for a in range(8) for z in (0, 176)],)
-
-
-def drums(x, y, k=0):
-    spots = (((0, 0, 0), (52, 8, 0), (22, 50, 0)), ((0, 0, 0), (0, 56, 1)), ((0, 0, 0), (50, -6, 0)))[k]
-    thing(f"drums{k}", lambda: SH.drumset(spots, k), x, y, k * 40, [cube(a - 21, b - 21, 0, a + 21, b + 21, 48 if l else 66) for a, b, l in spots], (20, 20, 130), 80)
-
-
-def tent(x, y, yaw, k=0):
-    thing(f"tent{k}", lambda: SH.tent(("canvas", "canvas2")[k]), x, y, yaw, TENT, (0, 0, 170), 110)
-
-
-def canoe(x, y, yaw, k=0, z=None):
-    d = 0 if z is None else z - round(H(x, y))
-    thing(f"canoe{k}", lambda: SH.canoe(((70, 110, 150), (168, 70, 48), (190, 150, 70))[k]), x, y, yaw, CANOE, (0, 0, 120), 90, d)
-
-
-def logs(x, y, yaw):
-    thing("logpile", SH.logpile, x, y, yaw, LOGS, (0, 0, 180), 110)
-
-
-def stone(x, y, s, seed, yaw=0):
-    """Weathered boulder to hide behind."""
-    r = random.Random(seed)
-    pts = [(math.cos(a) * s * r.uniform(.8, 1.15), math.sin(a) * s * r.uniform(.8, 1.15), z) for z in (-30, s * .55) for a in np.arange(7) * math.tau / 7] + [(r.uniform(-.4, .4) * s, r.uniform(-.4, .4) * s, s * r.uniform(1.05, 1.25)) for _ in range(3)]
-    pts = [tuple(round(v) for v in p) for p in pts]
-    thing(f"stone{seed}", lambda: SH.softhull(pts, (0, 0, s * .35), seed, "mossy", 10, 5, bottom=-26), x, y, yaw, [pts], (0, 0, s * 1.3 + 70), s + 20, -4, s * .55)
+w.middle["fuselage"] = A.low(SH.fuselage(LN, gaps=GAPS), 500, "hullfar", 256)
 
 
 # T: illegal logging camp
-thing("truck", SH.truck, 2560, 3060, -24, TRUCK, (0, 0, 220), 190)
-logs(3230, 2580, 30), logs(2520, 2640, -20), logs(2260, 2820, 80)
-tent(3390, 2800, 100), tent(2630, 2800, 30, 1), drums(2770, 2570, 0), drums(3080, 2600, 2)
-thing("silo", SH.silo, 2660, 3270, 200, SILO, (0, 0, 260), 90)
+car(2480, 2960, 120)
+w.crate(2690, 3010, 64, 64, 88), w.crate(2690, 3074, 64, 64, 88), w.crate(2700, 3030, 60, 60, 152)
+logs(2950, 2700, 0), stone(2520, 2640, 62, 0, 40), stone(2260, 2820, 58, 6, 100)
+tent(2630, 2800, 30, 1), drums(2770, 2570, 0), drums(3080, 2600, 2)
 # CT: ranger post
-hut(-2830, -3000, 74, 220, 170, {"east": "door", "north": "window", "south": "window"})
+hut(-2830, -3000, 74, 220, 170, {"east": "door", "north": "window", "south": "window"}, "hutdark", "tin", "shutter", ("south",), rise=62)
 walkway((-2686, -3000, 74), (-2650, -3000, 60))
-tent(-2820, -2660, 20, 1), canoe(-2160, -3080, 60, 0), canoe(-2100, -3020, 48, 1), drums(-2560, -3130, 0)
+tent(-2820, -2660, 20, 1), drums(-2560, -3130, 0)
 logs(-2130, -2590, 30)
 # wreck and village
-drums(1760, -1440, 2), w.crate(2300, -1500, 64, 64, 10), w.crate(2300, -1436, 64, 64, 10), w.crate(2300, -1500, 64, 64, 74), w.crate(1660, -1860, 64, 64, 10), w.crate(1730, -1850, 48, 48, 10), w.crate(2430, -1760, 64, 72, 10)
+drums(1716, -1490, 2), w.crate(2300, -1500, 64, 64, 10), w.crate(2300, -1436, 64, 64, 10), w.crate(2300, -1500, 64, 64, 74), w.crate(1660, -1860, 64, 64, 10), w.crate(1730, -1850, 48, 48, 10), w.crate(2430, -1760, 64, 72, 10)
 for x, y in ((2330, -1450), (1700, -1830), (2460, -1730)):
     w.ban(x, y, 90)
-canoe(-1900, 1430, 25, 0, LEVEL - 8), canoe(-2420, 1760, 80, 2, LEVEL - 8), canoe(-2930, -520, 160, 1, None), canoe(2620, 330, 40, 2, None), canoe(-1240, 1960, 110, 1, LEVEL - 8)
+canoe(-1900, 1430, 25, 0, LEVEL - 8)
 # cover on the way
 for i, (x, y, s) in enumerate(((-3000, -1500, 62), (-2540, -1700, 54), (-1950, -1980, 58), (-1050, -1420, 60), (-260, -1080, 66), (380, -1290, 54), (900, -1600, 60), (1450, -1300, 58), (3010, -1180, 62), (3120, -820, 56), (-1000, -2620, 60), (-330, -2880, 62), (360, -2600, 56), (880, -2780, 60), (1380, -2440, 54),
                                (3250, 2130, 60), (2850, 1500, 62), (3080, 940, 56), (2160, 1660, 58), (1640, 1390, 56), (1060, 1080, 60), (300, 1310, 62), (-380, 1230, 58), (-840, 1370, 60), (-1200, 940, 54), (-820, 780, 52), (-3150, 1130, 62), (-3010, 460, 56), (-960, 2840, 58), (-1330, 2500, 60), (2240, 2700, 54), (-2700, 60, 58), (2500, 0, 60), (-3180, -250, 64), (3080, 240, 58), (620, -700, 52), (760, 900, 54))):
     stone(x, y, (56, 62, 58, 54, 60, 57, 64, 59)[i % 8], i % 8, i * 47 % 360)                  # eight shapes, turned
-logs(-1120, -2790, 100), logs(-620, 2480, 70), logs(1640, 2720, 10)
+deadtree(-1120, -2790, 100), deadtree(-620, 2470, 60), deadtree(1640, 2720, 10), deadtree(2330, 1740, 70)
 
 # ------------------------------------------------------------ the river lodge, furnished on both floors
 LX, LY, LZ = C(-160), C(1920), 48
 w.paper = "wood"
-w.flat(LX, LY, """
+PLANS = ("""
 ########EE##############EE######
 #..............................#
 #.kkkk......XX.....SSS.........#
 #...........XX.................#
 #.......................l......#
 ####DD#####..........#####DD####
-#.........#..........#.........#
-W.pppp....#..........#.KKKO.F..W
+#ppp......#..........#.........#
+W.........#..........#.OKK..F..W
 #.........D..........D.........#
 #.........D...tt.tt..D...tt....#
 #.pppp....#...tt.tt..#...tt....#
@@ -340,19 +238,19 @@ E....>>>>>>>...................E
 #..............................#
 ####DD####............####DD####
 #........#............#........#
-#.b...o..#............#.LLL.dd.#
+#.b...o..#............#.....dd.#
 W.b......D............D.....c..W
 #.....s..D....HHH.....D........#
-#........#....HHH.....#..$.....#
+#........#....HHH.....#........#
 #........#............#........#
 #........#............#........#
-#........#............#........#
+#........#............#.LLL..$.#
 #############EEEEEE#############
 """, """
 ################################
+#BB.CC.#BB.CC.#..#BB.CC.#BB.CC.#
 #BB....#BB....#..#BB....#BB....#
-#BB....#BB....#..#BB....#BB....#
-W...CC.#...CC.#..#...CC.#...CC.W
+W......#......#..#......#......W
 #......#......#..#......#......#
 ####DD###DD####..####DD###DD####
 #..............................#
@@ -360,8 +258,8 @@ W...CC.#...CC.#..#...CC.#...CC.W
 #..............................#
 #...P.....................P....#
 ####DD####............####DD####
-#........#............#........#
-#.SSS....D............D..kkkk..#
+#SSS.....#............#kkk.....#
+#........D............D........#
 W..rrr...D............D........W
 #..rrr...#............#........#
 #..TT....#..:::::::...#..pppp..#
@@ -370,25 +268,18 @@ W..rrr...D............D........W
 #..............................#
 ####DD####............####DD####
 #........#............#........#
-#.dd.dd..D............D.BB..BB.#
-#.c..c...D............D.BB..BB.#
+#.dd..dd.D............D.BB..BB.#
+#.c...c..D............D.BB..BB.#
 #........#............#........#
-W.LLLL.R.#............#..CC.CC.W
+W........#............#........W
 #........#............#........#
-#........#............#........#
+#LLL...R.#............#CC....CC#
 ####WW#######NNNNNN#######WW####
-""", z=LZ, radio="Jungle weather: wet. Then wetter. Then frogs.", light=200)
-X0, Y0, X1, Y1 = -160, 1920, 1120, 3040
-EV = LZ + 128 + 114 + 10
-for y0, y1, up in ((Y0 - 70, (Y0 + Y1) // 2, 1), ((Y0 + Y1) // 2, Y1 + 70, -1)):              # two thatched slopes over the whole house
-    lo, hi = (EV - 10, EV + 210) if up > 0 else (EV + 210, EV - 10)
-    m.prism("x", [(y0, lo), (y1, hi), (y1, hi + 14), (y0, lo + 14)], X0 - 60, X1 + 60, {"*": "thatch"}, m.detail)
-for x in (X0, X1 - 8):
-    m.prism("x", [(Y0, EV), (Y1, EV), ((Y0 + Y1) // 2, EV + 206)], x, x + 8, {"*": "lodgewall", "bottom": "NULL"}, m.detail)
-for x in range(X0 - 40, X1 + 60, 170):
-    for y in (Y0 - 54, Y1 + 54):
-        m.cyl("z", x, y, 9, 20, EV - 2, {"*": "trunk", "bottom": "NULL"}, 6, to=m.detail)
-for i, (x, y) in enumerate(((2.4, 11.5), (5.3, 10.5), (10.9, 11.5), (13.5, 10.7))):
+""")
+PORCH = ((-1, (-680, -510, -340, -170, 170, 340, 510, 680), (-200, 200)), (1, (-680, -510, -400, -160, 0, 160, 260, 470, 680), (-700, 700)))
+w.flat(LX, LY, *PLANS, z=LZ, radio="Jungle weather: wet. Then wetter. Then frogs.", light=250)
+X0, Y0, X1, Y1 = lodge(LX, LY, PLANS, LZ, PORCH, chimney=(380, 150))
+for x, y in ((2.4, 11.5), (5.3, 10.5), (10.9, 11.5), (13.5, 10.7)):
     w.hostage(LX + x, LY + y, LZ + 128, 270)
 for x in np.arange(X0 - 40, X1 + 80, 110):
     for y in np.arange(Y0 - 40, Y1 + 80, 110):
@@ -407,8 +298,8 @@ w.ban(-1850, 1850, 200), w.ban(2050, -1650, 190)
 w.meta.update(rotate=34, contact=5, allowed=6000, near=False, water=LEVEL)
 for n, (x, y) in {"bridge": (700, 160), "fallen giant": (-1500, -260), "west ford": (-2950, -330), "east ford": (2750, 60), "hill path": (1680, 1330), "cave": (-440, 3440), "waterfall": (-3250, 2700), "south path": (-400, -2950), "crossroads": (-300, -1160), "lodge yard": (560, 1760)}.items():
     w.place(n, C(x), C(y), {"bridge": 24, "fallen giant": 52, "cave": 10}.get(n, round(H(x, y))))
-w.sign("south", C(480), C(Y0), 190, ["RIVER LODGE", "MOSQUITOES INCLUDED"], bg=(120, 88, 56), fg=(250, 244, 210), w=192, h=96)
-for side, x, y, z in (("east", -2240 + 115, 1990, 50), ("north", -1420, 1730, 40)):
+w.sign("south", C(480), C(Y0 - 93), 196, ["RIVER LODGE", "MOSQUITOES INCLUDED"], bg=(120, 88, 56), fg=(250, 244, 210), w=176, h=64)
+for side, x, y, z in (("east", -2240 + 121, 1987, 44), ("north", -1420, 1736, 40)):
     w.board("A", side, C(x), C(y), z, 80)
 
 # ------------------------------------------------------------ waterfall at the end of the west valley
@@ -421,7 +312,7 @@ for (x0, z0), (x1, z1) in zip(line, line[1:]):
     m.plank("y", (x1, round(z1)), (x0, round(z0)), 2740 - 78, 2740 + 78, {"*": "scrollfall", "bottom": "NULL", "south": "NULL", "north": "NULL", "west": "NULL"}, 10, to=b)
 m.ent("func_conveyor", b, speed=170, spawnflags=2, rendermode=2, renderamt=215, zhlt_lightflags=0)
 for i, (x, y, s_) in enumerate(((-3350, 2620, 78), (-3350, 2866, 84), (-3440, 2606, 96), (-3440, 2880, 100), (-3262, 2872, 50), (-3290, 2610, 44))):
-    stone(x, y, s_, 60 + i)
+    stone(x, y, s_, i)
 w.hum("falls", C(-3260), C(2740), LEVEL + 80, LARGE, 7), w.hum("falls", C(-3260), C(2700), LEVEL + 80, SMALL, 6)
 
 # ------------------------------------------------------------ big trees where they matter, then everything else grows by itself
@@ -461,8 +352,6 @@ for x, y, z in ((700, 200, 430), (-1850, 1800, 460), (2100, -1500, 520), (-2900,
     w.model("flock", lambda: SH.flock(260, 6), x, y, z)
 for x, y, z in ((420, 1080, 300), (-1330, 900, 270), (-1560, -1000, 290), (1520, -1420, 300), (-2480, -1680, 300), (2960, 1420, 290), (-340, -1240, 320)):
     w.model("monkey", SH.monkey, x, y, z, (x * 7) % 360)
-for x, y in ((-300, 1150), (700, -600), (-1500, 500), (2400, -1480), (1700, 1380), (-2100, -1750), (250, -2600), (-2800, 1300), (500, 1720), (2900, 1500)):
-    w.model("butterfly", SH.butterflies, x, y, H(x, y) + 58, 0, (0, 0, 40))
 w.trip("wake1", C(-760), C(1300), C(-560), C(1480), 0, "macaws", wait=25), w.trip("wake2", C(900), C(-1640), C(1080), C(-1420), 40, "macaws", wait=25)
 w.trip("wake3", C(2020), C(1620), C(2300), C(1800), 30, "monkeys", wait=25), w.trip("wake4", C(-2700), C(-1720), C(-2440), C(-1500), 10, "monkeys", wait=25)
 w.trip("croc1", C(-3100), C(-450), C(-2800), C(-220), -140, "splash", wait=18), w.trip("croc2", C(2620), C(-60), C(2880), C(180), -140, "splash", wait=18)

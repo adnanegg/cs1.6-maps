@@ -12,6 +12,7 @@ import os
 import struct
 import subprocess
 import sys
+import time
 from pathlib import Path
 import numpy as np
 from bspcheck import Bsp
@@ -61,6 +62,96 @@ def pack(rows):
     return bytes(out), at
 
 
+def eyes(b, p):
+    """Which points can be the eyes of a player: there his body, standing or crouched, is not inside anything."""
+    nodes, planes = np.array(b.clips, np.int64), np.array([q[:4] for q in b.planes])
+    ok = np.zeros(len(p), bool)
+    for hull, dz in ((1, 17), (3, 12)):
+        node, live = np.full(len(p), b.models[0][9 + hull]), np.arange(len(p))
+        q = p - (0, 0, dz)
+        while len(live):
+            pl = planes[nodes[node[live], 0]]
+            node[live] = nodes[node[live], 1 + ((q[live] * pl[:, :3]).sum(1) < pl[:, 3]).astype(int)]
+            live = live[node[live] >= 0]
+        ok |= node != -2
+    return ok
+
+
+def cull(b, see, L, want, lib, whole=(), rays=int(os.environ.get('GAZE', 90000)), again=int(os.environ.get('AGAIN', 40)), npt=48):
+    """The compiler only knows which rooms are connected; in open country it lets nearly everything be drawn, also what lies behind a hill.
+    Here every pair of leaves is asked with lines of sight between random points. Pairs next to a visible one are asked again with many more lines,
+    and what still touches a visible pair on several sides stays visible, so that nothing vanishes at the edges."""
+    from scipy.sparse import csr_matrix
+    n = len(L) - 1
+    P_ = lambda a: a.ctypes.data_as(ctypes.c_void_p)  # noqa: E731
+    planes = np.array([b.planes[q[0]][:4] for q in b.nodes], np.float32)
+    kids = np.array([q[1:3] for q in b.nodes], np.int32)
+    full = np.array([l[0] in (-2, -6) for l in b.leaves], np.uint8)
+    box = np.ascontiguousarray(L, np.float32)
+    pts, cnt = np.zeros((n + 1, npt, 3), np.float32), np.zeros(n + 1, np.int32)
+    reach = np.zeros(n + 1, bool)                                        # leaves that can hold somebody's eyes: only they need a short list
+    many = np.zeros((n + 1, 256, 3), np.float32)
+    lib.fill(P_(planes), P_(kids), P_(box), P_(want.astype(np.uint8)), P_(many), P_(cnt), 256, n + 1, 6000)
+    who, k = np.nonzero(np.arange(256)[None] < cnt[:, None])
+    p = many[who, k]
+    ok = eyes(b, p)
+    order = np.flatnonzero(ok)
+    first_, start, num = np.unique(who[order], return_index=True, return_counts=True)
+    lib.fill(P_(planes), P_(kids), P_(box), P_(want.astype(np.uint8)), P_(pts), P_(cnt), npt, n + 1, 4000)
+    pts[:], cnt = many[:, :npt], np.minimum(cnt, npt).astype(np.int32)
+    for l, a, m in zip(first_, start, num):
+        reach[l] = True
+        cnt[l] = min(m, npt)
+        pts[l, :cnt[l]] = p[order[a:a + cnt[l]]]
+    air = (want & ~reach).astype(np.uint8)                                # up there nobody stands: only what bounds these leaves can be seen
+    pts = np.ascontiguousarray(pts)
+    many_n = np.zeros(n + 1, np.int32)
+    lib.fill(P_(planes), P_(kids), P_(box), P_(air), P_(many), P_(many_n), 256, n + 1, 6000)
+    lib.skin(P_(planes), P_(kids), P_(full), P_(many), P_(many_n), 256, P_(air), P_(pts), P_(cnt), npt, n + 1, 4000)
+    ask = (see | see.T) & want[:, None] & want[None] & (reach[:, None] | reach[None])
+    np.fill_diagonal(ask, False)
+    t = time.time()
+    out = np.zeros((n + 1, n + 1), np.uint8)
+    who = reach.astype(np.uint8)
+    lib.gaze(P_(planes), P_(kids), P_(full), P_(pts), P_(cnt), npt, P_(out), P_(who), P_(air), n + 1, rays, 4)
+    out = ((out | out.T) & ask).astype(np.uint8)
+    first = int(out.sum())
+    print(f"  looked around: {time.time() - t:.0f} s", flush=True)
+    lo, hi = L[:, :3], L[:, 3:]                                          # leaves that touch
+    i, j = [], []
+    for k in np.flatnonzero(want):
+        t = np.flatnonzero(want & (lo <= hi[k] + 1).all(1) & (hi >= lo[k] - 1).all(1))
+        i.append(np.full(len(t), k)), j.append(t)
+    i, j = np.concatenate(i), np.concatenate(j)
+    N = csr_matrix((np.ones(len(i), np.float32), (i, j)), (n + 1, n + 1))
+    deg = np.maximum(np.asarray(N.sum(1)).ravel(), 1)
+    fresh = out
+    for turn in range(2):                                                # follow the edge of what is visible outwards
+        by = N @ fresh.astype(np.float32)
+        more = ask & (out == 0) & ((by > 0) | (by.T > 0))
+        got = more.astype(np.uint8)
+        t = time.time()
+        lib.pairs(P_(planes), P_(kids), P_(full), P_(pts), P_(cnt), npt, P_(got), P_(more.astype(np.uint8)), n + 1, again, 4)
+        print(f"  again: {int(more.sum())} pairs, {int(got.sum())} seen, {time.time() - t:.0f} s", flush=True)
+        out |= got
+        fresh = got
+    sure = out.astype(bool)
+    share = (N @ out.astype(np.float32)) / deg[:, None]
+    out = out.astype(bool) | ask & ((share > .34) | (share.T > .34))
+    out |= ask & (N.toarray() > 0)                                       # neighbours always see each other
+    for q in whole:                                                      # a house far away is drawn whole or not at all
+        q = np.array(q, float)
+        part = want & (lo <= q[3:]).all(1) & (hi >= q[:3]).all(1) & ((hi - lo).max(1) < 2500)
+        if part.any():
+            some = sure[:, part].any(1)
+            out[np.ix_(some, part)] |= ask[np.ix_(some, part)]
+    print(f"cull: {reach.sum()} of {want.sum()} leaves can hold eyes, {int(ask.sum())} pairs of leaves, {first} seen at once, {int(out.sum())} kept, {int((want & (cnt == 0)).sum())} leaves without points")
+    keep = ~(reach[:, None] & want[None])
+    res = np.where(keep, see, out)
+    np.fill_diagonal(res, True)
+    return res, reach
+
+
 def main(bsp, plan):
     b, plan = Bsp(bsp), json.loads(plan.read_text())
     n = b.models[0][13]
@@ -82,8 +173,12 @@ def main(bsp, plan):
     hidden = np.zeros(n + 1, bool)
     hidden[list(rooms)] = True
     lib = bsp.parent / "see.so"
-    subprocess.run(["cc", "-O2", "-shared", "-fPIC", "-o", lib, Path(__file__).with_name("see.c"), "-lpthread"], check=True)
-    see_c = ctypes.CDLL(str(lib.resolve())).look
+    subprocess.run(["cc", "-O3", "-march=native", "-shared", "-fPIC", "-o", lib, Path(__file__).with_name("see.c"), "-lpthread", "-lm"], check=True)
+    so = ctypes.CDLL(str(lib.resolve()))
+    see_c = so.look
+    reach = open_
+    if not os.environ.get("NOCULL"):
+        see, reach = cull(b, see, L, open_ & ~hidden & (np.arange(n + 1) > 0), so, json.loads((bsp.parent / "whole.json").read_text()) if (bsp.parent / "whole.json").exists() else ())
     planes = np.array([b.planes[q[0]][:4] for q in b.nodes], np.float32)
     kids = np.array([q[1:3] for q in b.nodes], np.int32)
     full = np.array([l[0] in (-2, -6) for l in b.leaves], np.uint8)
@@ -104,9 +199,9 @@ def main(bsp, plan):
         d = least[gid]
         may = see[:, sorted(near)].any(1) & open_ & ~hidden & (d < q["limit"])
         may[0] = False
-        T, out = np.ascontiguousarray(rng.permutation(around).astype(np.float32)), may.astype(np.uint8)
+        T, out = np.ascontiguousarray(rng.permutation(around).astype(np.float32)), (may & reach).astype(np.uint8)
         see_c(P_(planes), P_(kids), P_(full), P_(box), P_(T), len(T), P_(out), n + 1, int(os.environ.get("RAYS", 480)), 4)
-        got = out.astype(bool)
+        got = out.astype(bool) | may & ~reach
         all_ = got.copy()                                                # a corner that the test missed: ask the neighbours
         for i in np.flatnonzero(may & ~got):
             by = open_ & ~hidden & (box[:, :3] <= box[i, 3:] + 1).all(1) & (box[:, 3:] >= box[i, :3] - 1).all(1)
