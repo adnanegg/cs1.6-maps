@@ -16,3 +16,7 @@ See [de_corsair/credits.txt](../de_corsair/credits.txt); that file is packed wit
 ## de_venezia
 
 See [de_venezia/credits.txt](../de_venezia/credits.txt); that file is packed with the map.
+
+## de_hanoi
+
+See [de_hanoi/credits.txt](../de_hanoi/credits.txt); that file is packed with the map.

@@ -1,0 +1,6 @@
+HANOI
+
+Terrorists: blow up the railway workshop (A) or the market hall (B).
+Counter-Terrorists: you start on the upper road in the north, above the tunnel.
+The tracks lie between the two sites. When the lamps on the poles turn red a train comes, and it does not stop for anybody.
+While it passes, only the footbridge and the drain under the rails lead across.

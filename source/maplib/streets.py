@@ -8,14 +8,24 @@ def box(x0, y0, x1, y1):
 
 
 class Dress:
-    def __init__(self, w):
-        self.w, self.taken = w, []                          # wall spots in use: (x, y, half width, z0, z1) in the world
+    def __init__(self, w, lighter=()):
+        """lighter: {name: triangles} of heavy solid things (no leaves) that get a simpler copy from 850 units on, made here. lab/weigh.py tells which are worth it."""
+        self.w, self.taken, self.lighter = w, [], dict(lighter)                          # wall spots in use: (x, y, half width, z0, z1) in the world
+
+    def simpler(self, name, mesh):
+        if name in self.lighter and name not in self.w.middle:
+            import assets as A
+            q = self.w.shapes.setdefault(name, mesh() if callable(mesh) else mesh)
+            low = A.low(q, self.lighter[name], name + "_low", 64)
+            print(f"simpler {name}: {q.count()} -> {low.count()}")
+            self.w.middle[name] = self.w.simple[name] = low
 
     def at(self, name, mesh, x, y, z=None, yaw=0, box=None, more=()):
         """Free-standing thing; box = half length, half depth, height of its solid shape (its middle at the origin), or six numbers; more: further boxes."""
         w = self.w
         X, Y = w.P(x, y)
         z = w.ground(X, Y)[0] if z is None else z
+        self.simpler(name, mesh)
         w.model(name, mesh, X, Y, z, yaw)
         for k, b in enumerate(([box] if box else []) + list(more)):
             b = b if len(b) == 6 else (-b[0], -b[1], 0, b[0], b[1], b[2])
@@ -33,6 +43,7 @@ class Dress:
         self.taken.append((X, Y, wide / 2, z - 10, z + tall))
         yaw = math.degrees(math.atan2(n[1], n[0])) - 90
         X, Y = X + n[0] * off, Y + n[1] * off
+        self.simpler(name, mesh)
         w.model(name, mesh, X, Y, z, yaw)
         if box:
             w.ghosthull([tuple(map(round, p)) for p in w.turned(X, Y, yaw, [(i, j, z + k) for i in (-box[0], box[0]) for j in (0, box[1]) for k in (0, box[2])])])

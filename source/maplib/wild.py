@@ -53,6 +53,7 @@ class Wild(Big):
         self.plants = []                    # (mesh, x, y, z, yaw, scale, lit, tilt)
         self.simple = {}                    # name -> the same thing as it looks from very far away
         self.whole = []                     # boxes around houses: from afar all of a house is drawn or nothing
+        self.stands = []                    # (name, x, y) of all pieces, for lab/weigh.py
         self.middle = {}                    # name -> the same thing from 850 units on
         self.shapes, self.moving, self.rooms, self.indoor, self.placed = {}, [], [], False, []
         self.meta["steep"] = True
@@ -277,6 +278,7 @@ class Wild(Big):
             if q.anims:
                 self.moving.append((name, q, x, y, z, yaw, anim))
             else:
+                self.stands.append((name, float(x), float(y)))
                 self.plants.append(((q, self.middle.get(name, q), "in" if self.indoor else "prop", self.simple.get(name, None if small else q)), x, y, z, yaw, 1.0, 0))
             return
         if name not in self.models:
@@ -728,6 +730,8 @@ class Wild(Big):
         used = {e["message"].split("/")[-1][:-4] for e, _ in m.ents if e["classname"] == "ambient_generic"}
         assert used <= set(self.sounds), used - set(self.sounds)
         (self.out / "meta.json").write_text(json.dumps(self.meta, default=float))
+        n = lambda q: q.count() if q is not None else 0  # noqa: E731
+        (self.out / "weights.json").write_text(json.dumps([{k: (n(q), n(self.middle.get(k, q)), n(self.simple.get(k, q))) for k, q in self.shapes.items()}, self.stands]))
         text = "".join(b for b in m.world + m.detail + m.small + [c for _, bs in m.ents for c in bs])
         keep = {k: v for k, v in self.tex.items() if f" {k} " in text}
         marks = "\n3ALAMAT: " + ", ".join(f"{i[1]} = {a}" for a, i in sorted(self.marks.items())) + "\n" if self.marks else ""

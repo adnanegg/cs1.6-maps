@@ -109,6 +109,7 @@ class Big(Gear, Props):
 
     def add(self, name, img, scale=1):
         assert len(name) <= 15, name
+        assert not name.lower().startswith(("sky", "null", "clip", "origin", "hint", "skip", "bevel", "solidhint", "aaatrigger")), f"{name}: the compiler gives this name a meaning of its own"
         self.tex[name] = img
         self.m.sizes[name] = img.size
         self.scales[name] = scale

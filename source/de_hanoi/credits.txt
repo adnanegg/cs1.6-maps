@@ -1,0 +1,20 @@
+de_hanoi: work by others
+
+Models, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/) unless noted, simplified and recoloured:
+- "CHME3" by mrkuza, CC-BY-4.0, https://sketchfab.com/3d-models/chme3-ad0ad94608ad4b21a3e69be5fb9756fe (simplified)
+- "Train Passenger Car CUT" by stefanorivera, CC-BY-4.0, https://sketchfab.com/3d-models/train-passenger-car-cut-0c71207358574f669b2cc7abbf7a6d07 (simplified)
+- "Vietnamese Red Plastic Stool — Game-ready PBR" by Saigon Sidewalk Assets, CC-BY-4.0, https://sketchfab.com/3d-models/vietnamese-red-plastic-stool-game-ready-pbr-f07bfecbffa648c3b61227760901942b (simplified)
+- "Old Scooter" by Nadia Ribitis, CC-BY-4.0, https://sketchfab.com/3d-models/old-scooter-5e9b5072b2224ba982366490ad5f31d9 (simplified)
+- "BanhMi Cart" by Khoa Nguyen, CC-BY-4.0, https://sketchfab.com/3d-models/banhmi-cart-f45b8dfd3a874779ac18323399a10258 (simplified)
+- "Cage" by Tiago Lopes, CC-BY-4.0, https://sketchfab.com/3d-models/cage-d5330c4de06641f0b2ed50f25a805af6 (simplified)
+- "Low-Poly Fruit Box Assets" by Bowen154, CC-BY-4.0, https://sketchfab.com/3d-models/low-poly-fruit-box-assets-9c66e47273b14057a1c6a646336cffda (simplified)
+- "Persian Rug" by Nicholas Record, CC-BY-4.0, https://sketchfab.com/3d-models/persian-rug-fe13eecfc9b8405dab1fe76c5dd28a4c (simplified)
+- "Lowpoly moroccan lantern" by n-malmberg, CC-BY-4.0, https://sketchfab.com/3d-models/lowpoly-moroccan-lantern-e9f56aaea13546ad8b889d5ccc47edd8 (simplified)
+
+Textures, crates, furniture and sky: Poly Haven (https://polyhaven.com), CC0.
+
+Sounds: clips marked CC0 in ESC-50 by K. J. Piczak (https://github.com/karolpiczak/ESC-50), made from:
+- binaural-birds-06-05-2013.flac (http://www.freesound.org/people/dwareing/sounds/187769/) by dwareing [CC0]
+- general birdsong.wav (http://www.freesound.org/people/keweldog/sounds/223127/) by keweldog [CC0]
+- bird chirps.wav (http://www.freesound.org/people/keweldog/sounds/181132/) by keweldog [CC0]
+- Train passing by in the desert. Close recording. (California, USA) (http://www.freesound.org/people/felix.blume/sounds/136451/) by felix.blume [CC0]

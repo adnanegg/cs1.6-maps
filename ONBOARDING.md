@@ -116,16 +116,21 @@ Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` i
 - `m.ghostly` holds brushes without collision (planks of a hull); put coarse CLIP brushes next to them. This keeps leaves and clipnodes low.
 - `w.dive = z` turns the extra culling off for eyes below that height (divers under a ship saw walls vanish); lay `HINT` brushes at the surface so that leaves end there. `meta["water"]` gives divers their own polygon limit.
 - Use `GAZE=90000` (the default) for a release; fewer rays are only for drafts.
+- Never name a surface like a compiler word (`sky...`, `clip`, `null`, `hint`, `origin`): a blue wash called "sky" turned five houses into sky, and all map checks still passed. `Big.add` now refuses such names. Only `lab/holes.sh` and pictures with models showed it: run both for every release.
+- `lab/weigh.py <map> [x y radius]` lists which pieces make a map (or a spot) heavy; `Dress(w, {piece: triangles})` gives heavy solid pieces a lighter copy from 850 units.
+- Heaps and leaning rocks: `ships.lump`, not `m.hull`; it moves the points until no two faces are nearly in one plane, which the compiler refuses.
+- A brush entity with rendermode 2 is drawn at full brightness: good for lamps that are switched on and off (`de_hanoi`).
 - `lab/publish.sh <map> <pictures.jpg>` copies a tested map to `../cstrike` and makes the zip.
 
 ## Where things stand (December 2026)
 
-- 30 maps are in the repository. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
+- 31 maps are in the repository. 25 of them still have the old boxy look: flat paths, little atmosphere. Their ideas are worth more than their geometry.
 - `de_amazon`, fourth edition, **approved by the owner after playing it**: photo textures, new houses, scanned props, culling, bot navigation. Estimated 70 to 107 fps in the worst direction of each spot, before 41 to 57. **Not yet measured in the original game.**
 - `de_medina`, second edition: rebuilt after the owner played the first one and listed what was wrong (sounds, doors, clutter, posters, oven, well, stalls, pigeons, no signs); **the second edition is not yet played**. `generate.py` holds the town, `dress.py` everything in it, `PLAN.md` the idea. Estimated 113 fps or more in the worst direction of all spots that were measured; not measured in the original game.
 - `de_pripyat`: new, plan in cells of 128 units, `Town.steps(rise=0)` makes the smooth pool floor, `Town.picture()` draws the plan. Passed walks, plates, sight lines and bot rounds; **not yet played by a person**. Estimated 110 fps or more at every measured spot.
 - `de_corsair`: new, ships with rooms (`ships.py`: `Hull`, `ladder`, `pier`; `pirate.py`: sails, nets, cannon, signs). Passed the map checks, 141 walks, signs and bot rounds; **not yet played by a person**. Estimated 86 to 185 fps in the worst direction of each spot.
 - `de_venezia`: new, canals and stone bridges (`venice.py`: windows, bridges, gondolas, furnace, `flat_view` = a flat picture of a wall piece for the distance). Passed the map checks, 111 walks, 21 street plates, the barge and bot rounds; **not yet played by a person**. Estimated 90 to 179 fps in the worst direction of each spot.
+- `de_hanoi`: new, a street with a running train (`hanoi.py`: lanterns, stalls, scooter, signal lamps; the train is a `func_train` with a clock in `generate.py`/`dress.py`). Passed the map checks, the walks, signs, the train (rails kill, the roof carries) and bot rounds; **not yet played by a person**. Estimated 93 fps or more in the worst direction of each spot.
 - Next for de_amazon if it is not enough: shorten the long views along the river (west ford is the heaviest) with bends and hills.
 - Known and open: nobody has yet seen a bot lead a hostage all the way to the rescue zone; `overview.png` shows an old de_amazon; the thin white line that a tester saw at site A was never reproduced here.
 - Test guide and results: `../testing/de_amazon/`.

@@ -27,7 +27,7 @@ def model(p):
 lib, E = {}, []
 for e in b.ents:
     f = B / e.get("model", "")
-    if e.get("model", "").endswith(".mdl") and f.exists():
+    if e.get("model", "").endswith(".mdl") and "origin" in e and f.exists():
         if f not in lib:
             lib[f] = model(f)
         t, box = lib[f]
