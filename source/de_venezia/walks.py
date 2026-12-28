@@ -27,6 +27,6 @@ TESTS = [
     ("coal steps", (41.8, 3.4, 0), [("go", 180, 2.4)], (None, None, U(UP))),
     # rooms above the streets
     ("house over the calle", (17.6, 21.95, UP), [("go", 180, 1.6)], (("<", 15.6), None, U(UP))), ("house over the canal", (19, 31, UP), [("go", 0, 2.2)], ((">", 21.8), None, U(UP))), ("over the arch", (15, 13, UP), [("go", 0, 1.8)], ((">", 17.1), None, U(UP))),
-    ("loft window", (3.4, 28.7, UP), [("jump", 0, .8), W], ((">", 4.2), None, ("<", 40))), ("loft way out", (6, 31.5, UP), [("go", 0, .8), W], ((">", 6.6), None, ("<", 6))), ("gallery drop", (38.6, 4.3, UP), [("go", 180, 1.0), W], (("<", 37), None, ("<", 6))),
+    ("loft window", (3.4, 28.7, UP), [("jump", 0, 1.1), W], ((">", 4.2), None, ("<", 40))), ("loft way out", (6, 31.5, UP), [("go", 0, .8), W], ((">", 6.6), None, ("<", 6))), ("gallery drop", (38.6, 4.3, UP), [("go", 180, 1.0), W], (("<", 37), None, ("<", 6))),
     ("flat to the quay", (23.5, 21.8, UP), [("go", 0, .8), W], ((">", 24), None, ("<", 6))),
 ]

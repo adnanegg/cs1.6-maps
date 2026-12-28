@@ -15,7 +15,7 @@ models/de_corsair/house_7_10_1.mdl
 models/de_corsair/house_8_7_0.mdl
 models/de_corsair/house_9_7_0.mdl
 models/de_corsair/house_9_8_0.mdl
-models/de_corsair/house_9_9_0.mdl
+models/de_corsair/keg_b.mdl
 models/de_corsair/palm00.mdl
 models/de_corsair/palm03.mdl
 models/de_corsair/palm06.mdl
@@ -27,6 +27,7 @@ models/de_corsair/palm17.mdl
 models/de_corsair/palm22.mdl
 models/de_corsair/palm25.mdl
 models/de_corsair/palm28.mdl
+models/de_corsair/stool_b.mdl
 models/de_corsair/wood_10_4.mdl
 models/de_corsair/wood_3_6.mdl
 models/de_corsair/wood_3_7.mdl
@@ -51,16 +52,15 @@ models/de_corsair/wood_7_6.mdl
 models/de_corsair/wood_7_7.mdl
 models/de_corsair/wood_7_8.mdl
 models/de_corsair/wood_7_9.mdl
-models/de_corsair/wood_8_2.mdl
 models/de_corsair/wood_8_3.mdl
 models/de_corsair/wood_8_4.mdl
 models/de_corsair/wood_8_5.mdl
 models/de_corsair/wood_8_6.mdl
+models/de_corsair/wood_8_8.mdl
 models/de_corsair/wood_8_9.mdl
 models/de_corsair/wood_9_4.mdl
 models/de_corsair/wood_9_5.mdl
 models/de_corsair/wood_9_6.mdl
-models/de_corsair/wood_9_8.mdl
 gfx/env/corsairbk.tga
 gfx/env/corsairdn.tga
 gfx/env/corsairft.tga

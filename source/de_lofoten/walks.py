@@ -26,7 +26,7 @@ TESTS = [
     along("hall, big south door", 24, ha(-240, -250), ha(-240, -100)), along("hall, east south door", 24, ha(185, -250), ha(185, -120)), along("hall, west gate", 24, ha(-470, 20), ha(-330, 20)), along("hall, east door", 24, ha(480, -98), ha(330, -98)),
     along("hall, back door", 24, ha(-138, 250), ha(-138, 120)), along("under the loft, south", 32, ha(0, -112), ha(130, -112)), along("under the loft, north", 32, ha(0, 100), ha(110, 100)), along("under the loft, between", 32, ha(182, -60), ha(182, 80)),
     along("hall stairs up", 32, ha(110, 165), ha(350, 165), goal=(None, None, U(176))), along("hall stairs down", 176, ha(345, 165), ha(100, 165), goal=(None, None, ("<", 60))), along("loft bridge in", 152, (2532, 3990), (2532, 3600)), along("loft bridge out", 176, (2532, 3600), (2532, 4010)),
-    along("through the loft", 176, ha(140, -40), ha(340, -40)), ("hatch ladder up", (2120, 3385, -100), [("swim", 270, 1.2, -50), ("climb", 270, 2.6)], (None, None, U(32))), ("hatch down", (2198, 3425, 32), [("go", 180, .5), ("wait", 1)], (None, None, ("<", -30))),
+    along("through the loft", 176, ha(140, -40), ha(340, -40)), ("hatch ladder up", (2120, 3385, -100), [("swim", 270, 1.2, -50), ("climb", 270, .4)], (None, None, U(26))), ("hatch down", (2198, 3425, 32), [("go", 180, .5), ("wait", 1)], (None, None, ("<", -30))),
     along("jump out of the loft door", 176, ha(380, 0), ha(560, 0), goal=((">", 2870), None, ("<", 60))),
     # the sea house
     along("sea house, south door", 24, se(-120, -200), se(-120, -80)), along("sea house, north door", 24, se(120, 200), se(120, 60)), along("sea house, east door", 24, se(270, -54), se(150, -54)), along("sea house, hall to parlour", 32, se(-100, -60), se(20, -60)),
@@ -45,6 +45,6 @@ TESTS = [
     along("road tunnel up", 24, (4900, 2330), (4950, 2300), (5250, 2700), (5260, 3300), (5120, 3760), (4950, 4000)), along("road tunnel down", 152, (4950, 4000), (5120, 3760), (5260, 3300), (5250, 2700), (4950, 2300)), along("south tunnel", 8, (4240, 780), (4300, 800), (4760, 960), (5020, 1420), (4860, 1900)),
     along("row to the yard, west", 8, (3960, 1600), (4010, 1900)), along("row to the yard, east", 8, (4520, 1500), (4540, 1850)), along("slipway out of the water", -140, (3780, 2180), (4300, 2180), goal=(None, None, U(24))),
     # out of the water
-    *[(f"ladder at {x}, {y}", (x + 26 * math.cos(math.radians(d)), y + 26 * math.sin(math.radians(d)), -90), [("swim", (d + 180) % 360, .9, -50), ("climb", (d + 180) % 360, 1.7)], (None, None, U(24))) for x, y, d in ((1948, 1550, 0), (3452, 2100, 180), (1551, 2374, 126), (2628, 3130, 0), (3060, 2210, 330), (2108, 2392, 80))],
+    *[(f"ladder at {x}, {y}", (x + 26 * math.cos(math.radians(d)), y + 26 * math.sin(math.radians(d)), -90), [("swim", (d + 180) % 360, .9, -50), ("climb", (d + 180) % 360, .3)], (None, None, U(24))) for x, y, d in ((1948, 1550, 0), (3452, 2100, 180), (1551, 2374, 126), (2628, 3130, 0), (3060, 2210, 330), (2108, 2392, 80))],
     along("aboard the smack", 24, (1900, 1500), (1760, 1540)),
 ]

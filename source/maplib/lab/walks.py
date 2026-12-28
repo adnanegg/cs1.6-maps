@@ -98,7 +98,7 @@ def main():
     for x, y, z0, z1, yaw in meta.get("ladders", ()):            # from its foot, or swimming when that is under water, to the top
         a = math.radians(yaw)
         z = max(z0, min(z1 - 110, meta.get("water", -9999) - 50)) if z0 < meta.get("water", -9999) - 60 else z0
-        tests.append((f"ladder at {round(x)} {round(y)} up to {z1}", (x + 34 * math.cos(a), y + 34 * math.sin(a), z), [("climb", (yaw + 180) % 360, .6 + (z1 - z) / 130)], (None, None, (">", z1 - 8))))
+        tests.append((f"ladder at {round(x)} {round(y)} up to {z1}", (x + 34 * math.cos(a), y + 34 * math.sin(a), z), [("climb", (yaw + 180) % 360, .5 + (z1 - z) / 250)], (None, None, (">", z1 - 8))))
     for n, (a, b) in enumerate(meta.get("boards", ())):          # boardwalks, leg by leg and a step beyond their ends
         for a, b in ((a, b), (b, a)):
             L, yaw = math.dist(a[:2], b[:2]), math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 360

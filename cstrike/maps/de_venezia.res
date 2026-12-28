@@ -1,5 +1,8 @@
 sound/de_venezia/birds.wav
 sound/de_venezia/drip.wav
+models/de_venezia/boxes_b.mdl
+models/de_venezia/chair_b.mdl
+models/de_venezia/fruit_b.mdl
 models/de_venezia/house_10_11_-1.mdl
 models/de_venezia/house_10_11_0.mdl
 models/de_venezia/house_10_11_1.mdl
@@ -31,12 +34,10 @@ models/de_venezia/house_17_7_0.mdl
 models/de_venezia/house_18_6_0.mdl
 models/de_venezia/house_3_12_0.mdl
 models/de_venezia/house_3_15_1.mdl
-models/de_venezia/house_4_13_0.mdl
 models/de_venezia/house_5_13_0.mdl
 models/de_venezia/house_5_14_0.mdl
 models/de_venezia/house_6_14_0.mdl
 models/de_venezia/house_8_11_1.mdl
-models/de_venezia/house_8_15_0.mdl
 models/de_venezia/house_8_16_1.mdl
 models/de_venezia/house_8_7_0.mdl
 models/de_venezia/house_8_8_0.mdl
@@ -50,6 +51,7 @@ models/de_venezia/house_9_15_1.mdl
 models/de_venezia/house_9_16_0.mdl
 models/de_venezia/house_9_16_1.mdl
 models/de_venezia/house_9_7_1.mdl
+models/de_venezia/sacks_b.mdl
 models/de_venezia/wood_10_2.mdl
 models/de_venezia/wood_10_3.mdl
 models/de_venezia/wood_10_4.mdl
