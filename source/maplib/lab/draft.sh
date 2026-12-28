@@ -9,4 +9,4 @@ for t in "sdHLCSG -nowadtextures" "sdHLBSP $H" "sdHLVIS -full" "sdHLRAD ${LIGHT:
     "$T/$1" -threads "${THREADS:-4}" "${@:2}" "$M" > "$1.log" 2>&1 || { echo "$1 failed"; tail -5 "$1.log"; exit 1; }; done
 grep -hiE 'warning|error|leak|exceed|clipnodes' sdHL*.log | sort | uniq -c | cut -c1-150 | head -12
 [ -e "$M.lin" ] && { echo "LEAK, see build/$M.lin"; exit 1; }
-cp "$M.bsp" raw.keep; [ -e lod.json ] && bash "$LAB/lod.sh" "$M"
+cp "$M.bsp" raw.keep; [ -z "${NOLOD:-}" ] && [ -e lod.json ] && bash "$LAB/lod.sh" "$M"; true

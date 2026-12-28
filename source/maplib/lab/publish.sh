@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# publish.sh <map> <pictures.jpg>: copies a packed and tested map into ../cstrike and makes release/out/<map>.zip. Changes no text files and pushes nothing.
+set -euo pipefail; . "$(dirname "$0")/env.sh"; M=$1; cd "$ROOT"
+for d in maps models sound gfx; do [ -d "release/$M/$d" ] && cp -r "release/$M/$d" ../cstrike/; done
+mkdir -p release/out; cp "$2" "release/out/${M}_pictures.jpg"
+python3 -c "import shutil, sys; shutil.make_archive('release/out/' + sys.argv[1], 'zip', 'release/' + sys.argv[1])" "$M"
+ls -la release/out/"$M"*

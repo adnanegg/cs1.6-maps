@@ -1,0 +1,9 @@
+de_corsair: work by others
+
+Textures, barrels, treasure chest and sky: Poly Haven (https://polyhaven.com), CC0.
+Sounds, all CC0, from the ESC-50 collection (https://github.com/karolpiczak/ESC-50):
+- general birdsong.wav (http://www.freesound.org/people/keweldog/sounds/223127/) by keweldog [CC0]
+- binaural-birds-06-05-2013.flac (http://www.freesound.org/people/dwareing/sounds/187769/) by dwareing [CC0]
+- Water droplets (http://www.freesound.org/people/l3ardoc/sounds/212604/) by l3ardoc [CC0]
+
+The ships, cannons, sails, nets, hammocks, boardwalks and houses are this project's own work.

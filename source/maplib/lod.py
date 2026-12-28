@@ -147,6 +147,9 @@ def cull(b, see, L, want, lib, whole=(), rays=int(os.environ.get('GAZE', 90000))
             out[np.ix_(some, part)] |= ask[np.ix_(some, part)]
     print(f"cull: {reach.sum()} of {want.sum()} leaves can hold eyes, {int(ask.sum())} pairs of leaves, {first} seen at once, {int(out.sum())} kept, {int((want & (cnt == 0)).sum())} leaves without points")
     keep = ~(reach[:, None] & want[None])
+    if Path("dive.json").exists():             # eyes below this height see everything VIS allows: under a hull the gaps are too narrow for our rays
+        gap = np.maximum(0, np.maximum(lo[:, None] - hi[None], lo[None] - hi[:, None]))
+        keep |= (hi[:, 2] <= json.loads(Path("dive.json").read_text()) + 1)[:, None] & (np.square(gap).sum(2) < 1700 ** 2)
     res = np.where(keep, see, out)
     np.fill_diagonal(res, True)
     return res, reach

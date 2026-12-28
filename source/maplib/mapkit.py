@@ -141,7 +141,7 @@ class Map:
     def __init__(self, textures, scales):
         self.sizes = {k: v.size for k, v in textures.items()}
         self.scales = scales
-        self.world, self.detail, self.small, self.ents = [], [], [], []
+        self.world, self.detail, self.small, self.ents, self.ghostly = [], [], [], [], []          # ghostly: seen and shot, but players collide with something simpler (CLIP)
         self.layer = self.detail
         self.nowhere = (0, 0, 0)     # where logic-only entities are parked
         self.ladder_tex = "g_ladder"
@@ -156,7 +156,7 @@ class Map:
             u = tuple(v / size for v in n)
             k = max(range(3), key=lambda i: abs(u[i]))
             side = (("west", "east"), ("south", "north"), ("bottom", "top"))[k][u[k] > 0]
-            t = tex.get(side, tex.get("*", "NULL")) if isinstance(tex, dict) else tex
+            t = tex(u) if callable(tex) else tex.get(side, tex.get("*", "NULL")) if isinstance(tex, dict) else tex
             name, scale = t if isinstance(t, tuple) else (t, self.scales.get(t, 1))
             faces.append(self.face(u, n, on, name, scale))
         (self.layer if to is None else to).append("{\n" + "\n".join(faces) + "\n}\n")
@@ -256,9 +256,9 @@ class Map:
         with open(path, "w") as f:
             f.write("{\n" + keys({"classname": "worldspawn", "mapversion": 220, **world}) + "".join(self.world) + "}\n")
             # Level 2 props do not cut the faces of level 1 brushes, which saves polygons.
-            for level, brushes in ((1, self.detail), (2, self.small)):
+            for level, brushes in ((1, self.detail), (2, self.small), (1, self.ghostly)):
                 if brushes:
-                    f.write("{\n" + keys({"classname": "func_detail", "zhlt_detaillevel": level}) + "".join(brushes) + "}\n")
+                    f.write("{\n" + keys({"classname": "func_detail", "zhlt_detaillevel": level, **({"zhlt_noclip": 1} if brushes is self.ghostly else {})}) + "".join(brushes) + "}\n")
             for kv, brushes in self.ents:
                 f.write("{\n" + keys(kv) + "".join(brushes) + "}\n")
         print(f"{len(self.world)} world, {len(self.detail) + len(self.small)} detail, "

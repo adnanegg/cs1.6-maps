@@ -8,3 +8,7 @@ See [de_medina/credits.txt](../de_medina/credits.txt); that file is packed with 
 ## de_pripyat
 
 See [de_pripyat/credits.txt](../de_pripyat/credits.txt); that file is packed with the map.
+
+## de_corsair
+
+See [de_corsair/credits.txt](../de_corsair/credits.txt); that file is packed with the map.

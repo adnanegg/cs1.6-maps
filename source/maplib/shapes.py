@@ -161,7 +161,7 @@ def palmtree(seed=1, h=215, lite=False, far=False, seg=2):
     k = [m.joint(f"fr{i}", 0, top, sway(2.2, i * 1.6)) for i in range(4)]
     for i in range(0 if lite else 5):
         a = i * TAU / 5
-        m.ball("clay", *(top + (math.cos(a) * 9, math.sin(a) * 9, -8)), 7, sides=7, rings=4)
+        m.ball("clay", *(top + (math.cos(a) * 9, math.sin(a) * 9, -8)), 7, sides=5, rings=3)
     for i in range(8 if far else 11 if lite else 15):
         m.bone = k[i % 4]
         hi = i % 3

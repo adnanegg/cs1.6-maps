@@ -511,6 +511,9 @@ class Wild(Big):
             plan.append({"at": at, "pts": points(((q, None, "prop"), x, y, z, yaw, 1, 0)), "near": 0, "far": reach.get(name, 1800), "spread": 60})
         self.dig()
         (self.out / "whole.json").write_text(json.dumps(self.whole, default=float))
+        (self.out / "dive.json").unlink(missing_ok=True)
+        if getattr(self, "dive", None) is not None:
+            (self.out / "dive.json").write_text(json.dumps(self.dive))
         (self.out / "lod.json").write_text(json.dumps(plan, default=float))
         print(f"jungle: {len(self.plants)} plants and things in {len(sectors)} sectors, triangles near / far / cover / horizon {total}", self.count_plants, len(self.trees), "giants,", len(self.moving), "moving")
 

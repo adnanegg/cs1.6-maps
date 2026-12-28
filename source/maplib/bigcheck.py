@@ -162,7 +162,9 @@ def main(folder):
     back = b.times(b.reverse(full), start["T"])
     traps = [n for n in wide["T"] if n not in back and n[2] > meta.get('water', -9999) - 20 and not any(abs(n[0] - x) < r and abs(n[1] - y) < r for x, y, r in meta["pads"])]
     from collections import Counter
-    c.need(len(traps) < 3, f"{len(traps)} spots with no way out: {Counter((n[0] // 128 * 128, n[1] // 128 * 128, n[2]) for n in traps).most_common(6)}")
+    if traps:
+        print("  no way out:", traps[::max(1, len(traps) // 12)])
+    c.need(len(traps) < meta.get("tight", 3), f"{len(traps)} spots with no way out: {Counter((n[0] // 128 * 128, n[1] // 128 * 128, n[2]) for n in traps).most_common(6)}")
     near = list(wide["T"])
     arr = np.array(near, float)
     for e in b.of("func_button"):
@@ -189,11 +191,18 @@ def main(folder):
                 print(f"  hostage: T {tt:.1f} s, CT {ct:.1f} s, walk to rescue {min(v for v in t if v is not None):.1f} s")
         c.need(b.of("func_hostage_rescue"), "no rescue zone")
     # Sight.
+    c.water = meta.get("water", -9999)
     first = c.sight(spacing=128, longest=meta.get("allowed", meta["longest"]))
     c.need(first >= meta["contact"], f"the teams meet after {first:.1f} s")
     rnd = np.random.default_rng(1)
     pick = [near[i] for i in rnd.choice(len(near), min(260, len(near)), replace=False)]
     load = sorted((b.drawn((n[0], n[1], n[2] + 60)), n) for n in pick)
+    if c.water > -9999:                                                       # divers are few and look at little: they get their own limit
+        deep = [q for q in load if q[1][2] + 60 < c.water]
+        load = [q for q in load if q[1][2] + 60 >= c.water]
+        if deep:
+            print(f"polygons for divers: typical {deep[len(deep) // 2][0]}, worst {deep[-1]}")
+            c.need(deep[-1][0] <= meta["budget"] * 2, "too many polygons under water")
     print(f"polygons: typical {load[len(load) // 2][0]}, 90% under {load[len(load) * 9 // 10][0]}, worst {load[-1]}")
     c.need(load[len(load) * 9 // 10][0] <= meta["budget"] and load[-1][0] <= meta["budget"] * 1.4, f"over the budget of {meta['budget']} polygons")
     styled = sum(any(s not in (0, 255) for s in f[5:9]) for f in b.faces)

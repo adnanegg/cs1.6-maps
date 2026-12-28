@@ -77,5 +77,7 @@ for n, p in spots.items():
     S = [i for i in range(len(E)) if E[i][3] in s]
     t, yaw, V = max(((sum(E[i][1] for i in v), y, v) for y in range(0, 360, 20) for v in [view(S, np.array(p, float), y)]), key=lambda q: q[0])
     w = b.drawn(p)
+    if "LIST" in __import__("os").environ:
+        print("   ", n, sorted(((E[i][1], E[i][0]) for i in V), reverse=True)[:9])
     ms = 3 + w * .8 * 4.3 / 1000 + (t + 1100) * .25 / 1000
     print(f"{n:14}{yaw:4}{t:10}{len(V):7}{w:7}{ms:8.1f}{1000 / ms:5.0f}")

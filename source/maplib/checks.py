@@ -86,6 +86,8 @@ class Checker:
         def spots(team):
             cell = {}
             for n, t in self.seen[team].items():
+                if n[2] + 60 < getattr(self, "water", -9999):     # under water nobody is seen from outside
+                    continue
                 k = (n[0] // spacing, n[1] // spacing, n[2] // 64)
                 if t < cell.get(k, (1e9,))[0]:
                     cell[k] = (t, n[0], n[1], n[2] + 60)
@@ -160,7 +162,7 @@ class Checker:
                 continue
             self.need(users, f"nothing starts {mm['targetname']}")
             for e in users:
-                self.need((e["classname"] == "trigger_auto" or float(e["wait"]) >= end - 0.05), f"{mm['targetname']} can restart too early: wait {e.get("wait")}, needs {end:.1f}")
+                self.need((e["classname"] == "trigger_auto" or float(e["wait"]) >= end - 0.05 or float(e["wait"]) == -1), f"{mm['targetname']} can restart too early: wait {e.get("wait")}, needs {end:.1f}")
             print(f"  {mm['targetname']:10} {len(users)} starter(s), runs {end:4.1f} s")
 
     def places(self):
