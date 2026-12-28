@@ -20,3 +20,7 @@ See [de_venezia/credits.txt](../de_venezia/credits.txt); that file is packed wit
 ## de_hanoi
 
 See [de_hanoi/credits.txt](../de_hanoi/credits.txt); that file is packed with the map.
+
+## de_opal
+
+See [de_opal/credits.txt](../de_opal/credits.txt); that file is packed with the map.

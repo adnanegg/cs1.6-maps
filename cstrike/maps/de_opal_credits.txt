@@ -1,0 +1,13 @@
+de_opal: work by others
+
+Models, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/) unless noted, simplified and recoloured:
+- "Mine Cart Emty" by Xillute | Dev, CC-BY-4.0, https://sketchfab.com/3d-models/mine-cart-emty-8aab44c7af2b49e9880708862e7f4026 (simplified)
+- "An old pickup truck" by creosine, CC-BY-4.0, https://sketchfab.com/3d-models/an-old-pickup-truck-d52c6ed3b0ee4d9eb562f875b3c448a4 (simplified)
+- "RUSTY TRUCK" by randombug, CC-BY-4.0, https://sketchfab.com/3d-models/rusty-truck-0e44906698d74142a58cd90addbba927 (simplified)
+- "Crashed Abandoned Truck - Game Ready" by Rashad Ibrahimli, CC-BY-4.0, https://sketchfab.com/3d-models/crashed-abandoned-truck-game-ready-1e9afcb999814bcfa2ea27b22df14059 (simplified)
+
+Textures, crates, furniture and sky: Poly Haven (https://polyhaven.com), CC0.
+
+Sounds: clips marked CC0 in ESC-50 by K. J. Piczak (https://github.com/karolpiczak/ESC-50), made from:
+- binaural-birds-06-05-2013.flac (http://www.freesound.org/people/dwareing/sounds/187769/) by dwareing [CC0]
+- general birdsong.wav (http://www.freesound.org/people/keweldog/sounds/223127/) by keweldog [CC0]

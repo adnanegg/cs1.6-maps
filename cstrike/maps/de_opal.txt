@@ -1,0 +1,6 @@
+OPAL
+
+Terrorists: blow up the opal house (A) or the ballroom of the mine (B).
+Counter-Terrorists: you hold the road house in the north-east.
+Three storeys: the mine, the homes inside the hill, and the field on top with its open shafts.
+The generator on the hill feeds the lamps of the mine. Stop it, and it is dark down there until it starts again.

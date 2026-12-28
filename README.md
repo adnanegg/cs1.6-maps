@@ -1,6 +1,6 @@
 # CS 1.6 maps
 
-31 large custom maps for Counter-Strike 1.6, each with its own layout, tricks and sounds.
+32 large custom maps for Counter-Strike 1.6, each with its own layout, tricks and sounds.
 
 ![Layout of the first 26 maps](overview.png)
 
@@ -47,6 +47,7 @@ Sizes are in game units. "A to B" is the walking time between the two bombsites.
 | `de_corsair` | A pirate hideout in a ring of sea cliffs. A is the hold of a stranded galleon, B a sea cave. Boardwalks, a rope slide, a cargo trap, one cannon shot that opens a tunnel, and a dive into the cave. | Bomb | 6624 x 6434 | 29.7 s |
 | `de_venezia` | The back canals of Venice. The water is the quiet road and the seven bridges are the loud one. A is a gondola yard, B a glass hall with burning furnaces that you can also reach by swimming. A winch lets a barge down that becomes the eighth bridge. | Bomb | 6800 x 6736 | 24.0 s |
 | `de_hanoi` | An old quarter where the railway runs down the middle of the street. The train really comes: it kills who stands on the rails and carries who jumps on its roof. A is a coach workshop, B a covered market; upstairs rooms, a footbridge and a drain cross the line without touching it. | Bomb | 6480 x 7116 | 15.6 s |
+| `de_opal` | An opal mining town in the desert where people live underground. Three floors: gullies and dugout homes, the hill with its open shafts, and the mine below. A is an opal showroom with a light well, B an underground ballroom with a big hole in its roof that you can jump through. The generator button turns the mine dark for 25 seconds. | Bomb | 6718 x 6595 | 15.2 s |
 | `de_amazon` | Dense jungle, a winding river, a village on stilts and a wrecked plane. Rebuilt with 3D models, and the caimans bite. | Bomb + hostages | 8064 x 8064 | 26.0 s |
 
 On the bomb + hostages maps the Counter-Terrorists win when the time runs out, so the Terrorists have to plant.

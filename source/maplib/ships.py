@@ -40,14 +40,18 @@ def ladder(w, x, y, z0, z1, yaw, wide=40):
     w.meta.setdefault("ladders", []).append((X, Y, z0, z1, yaw))
 
 
-def lump(w, P, tex, rnd, to=None):
-    """Any convex block of whole numbers; corners move a little until no two sides are almost, but not quite, in one plane."""
+def lump(w, P, tex, rnd, to=None, flat=False):
+    """Any convex block of whole numbers; corners move a little until no two sides are almost, but not quite, in one plane. flat: the foot stays level."""
+    foot = min(p[2] for p in P)
     for t in range(60):
         Q = sorted({tuple(round(c + (rnd.uniform(-t, t) if t else 0)) for c in p) for p in P})
+        if flat:                                                               # and nobody sees it: only x and y may move
+            Q = sorted({(*(round(c + (rnd.uniform(-t, t) if t else 0)) for c in p[:2]), round(p[2] + (rnd.uniform(-t, t) if t and p[2] > foot else 0))) for p in P})
         N = [np.array(n, float) / math.sqrt(sum(v * v for v in n)) for n, _ in hull_faces(Q)]
         if all(a is b or a @ b < .985 for a in N for b in N):
             w.m.hull(Q, tex, w.m.detail if to is None else to)
             return
+    print("lump: no shape found, left out at", [round(c) for c in P[0]])
 
 
 def pier(w, *pts, wide=92, tex="planks", trim="trunk", every=170, posts=True, rail=None, tall=16):
