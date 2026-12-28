@@ -334,7 +334,7 @@ class House:
             self.solid(u0, v0, z0, u1, v1, z1)
 
     def stair(self, u0, u1, z0, z1, v0, v1, tex="planks", n=None):
-        """Open steps from (u0, z0) up to (u1, z1)."""
+        """Steps from (u0, z0) up to (u1, z1)."""
         n = n or round((z1 - z0) / 12)
         for i in range(n):
             p, q = sorted((u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n))
@@ -344,6 +344,8 @@ class House:
         for v in (v0, v1 - 2):                                                     # the two beams that carry them
             f = [(u0, z0), (u0 + 14 * d, z0), (u1, z1 - 12), (u1, z1), (u1 - 6 * d, z1), (u0, z0 + 14)]
             self.w.m.hull(self.along([(u, v, self.z + z) for u, z in f], (0, 2, 0)), "trunk", self.w.m.detail)
+        f = [(u0 + 14 * d, z0), (u0 + 11 * d, z0), (u1, z1 - 12), (u1, z1 - 9)]         # closed at the back: without it the treads look like loose boards in the air
+        self.w.m.hull(self.along([(u, v0 + 2, self.z + z) for u, z in f], (0, v1 - v0 - 4, 0)), tex, self.w.m.detail)
 
 
 # ------------------------------------------------------------ things of the place

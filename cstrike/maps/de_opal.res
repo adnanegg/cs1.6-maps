@@ -1,4 +1,6 @@
 sound/de_opal/birds.wav
+models/de_opal/barrel_b.mdl
+models/de_opal/chair_b.mdl
 models/de_opal/house_10_13_0.mdl
 models/de_opal/house_10_14_0.mdl
 models/de_opal/house_10_15_0.mdl
@@ -7,7 +9,6 @@ models/de_opal/house_11_15_0.mdl
 models/de_opal/house_13_13_0.mdl
 models/de_opal/house_13_14_0.mdl
 models/de_opal/house_14_12_0.mdl
-models/de_opal/house_14_15_0.mdl
 models/de_opal/house_15_12_0.mdl
 models/de_opal/house_15_13_0.mdl
 models/de_opal/house_16_11_0.mdl
@@ -23,7 +24,6 @@ models/de_opal/house_6_7_0.mdl
 models/de_opal/house_6_8_0.mdl
 models/de_opal/house_6_9_0.mdl
 models/de_opal/house_7_10_0.mdl
-models/de_opal/house_7_11_0.mdl
 models/de_opal/house_7_13_0.mdl
 models/de_opal/house_7_14_0.mdl
 models/de_opal/house_7_15_0.mdl
@@ -36,10 +36,9 @@ models/de_opal/house_9_15_0.mdl
 models/de_opal/wood_10_10.mdl
 models/de_opal/wood_10_2.mdl
 models/de_opal/wood_10_4.mdl
-models/de_opal/wood_10_6.mdl
+models/de_opal/wood_10_7.mdl
 models/de_opal/wood_10_8.mdl
 models/de_opal/wood_10_9.mdl
-models/de_opal/wood_2_2.mdl
 models/de_opal/wood_2_3.mdl
 models/de_opal/wood_2_4.mdl
 models/de_opal/wood_2_6.mdl
@@ -64,7 +63,6 @@ models/de_opal/wood_5_5.mdl
 models/de_opal/wood_5_6.mdl
 models/de_opal/wood_5_7.mdl
 models/de_opal/wood_5_8.mdl
-models/de_opal/wood_5_9.mdl
 models/de_opal/wood_6_3.mdl
 models/de_opal/wood_6_4.mdl
 models/de_opal/wood_6_5.mdl
@@ -81,7 +79,6 @@ models/de_opal/wood_7_7.mdl
 models/de_opal/wood_7_8.mdl
 models/de_opal/wood_7_9.mdl
 models/de_opal/wood_8_2.mdl
-models/de_opal/wood_8_3.mdl
 models/de_opal/wood_8_4.mdl
 models/de_opal/wood_8_5.mdl
 models/de_opal/wood_8_6.mdl
@@ -93,7 +90,6 @@ models/de_opal/wood_9_3.mdl
 models/de_opal/wood_9_4.mdl
 models/de_opal/wood_9_5.mdl
 models/de_opal/wood_9_7.mdl
-models/de_opal/wood_9_8.mdl
 models/de_opal/wood_9_9.mdl
 gfx/env/opalbk.tga
 gfx/env/opaldn.tga

@@ -263,7 +263,7 @@ class Hull:
         self.sheet(shape, lambda v, z: (u - thick / 2, v, z), (thick, 0, 0), {"*": tex or self.lining})
 
     def steps(self, u0, u1, z0, z1, v0, v1, tex="deckwood", rise=12):
-        """Open companion ladder that climbs from u0 to u1. One brush model: its treads do not cut up the map."""
+        """Companion ladder that climbs from u0 to u1. One brush model: its treads do not cut up the map."""
         parts = []
         self._steps(u0, u1, z0, z1, v0, v1, tex, rise, parts)
         self.w.m.ent("func_wall", parts, zhlt_lightflags=2)
@@ -277,6 +277,7 @@ class Hull:
         lo = [(u0, z0), (u1, z1 - (z1 - z0) / n)]
         for v in (v0 - 4, v1):
             self.hull([(u, y, z + d) for u, z in lo for y in (v, v + 4) for d in (-8, 8)], self.trim, parts)
+        self.hull([(u, y, z + d) for u, z in lo for y in (v0, v1) for d in (-8, -6)], tex, parts)              # closed at the back: without it the treads look like loose boards in the air
 
     def keelson(self):
         """Stem post and keel."""
