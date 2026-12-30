@@ -1,0 +1,19 @@
+de_fathom: work by others
+
+Models, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/) unless noted, simplified and recoloured:
+- "Bathysphere | New York Aquarium" by sabster, CC-BY-4.0, https://sketchfab.com/3d-models/bathysphere-new-york-aquarium-602a23d4e3e34d39becf6acc16940e88 (simplified)
+- "Diving Bell - Photoscan" by JWjodoin1, CC-BY-4.0, https://sketchfab.com/3d-models/diving-bell-photoscan-8df206ea1d3c4ca483f89b269bcccadd (simplified)
+- "Coral Reef 3 L" by stefanorivera, CC-BY-4.0, https://sketchfab.com/3d-models/coral-reef-3-l-cb1f7998ca5f452cb8a29ed4162d7a32 (simplified)
+- "Oxygen tank" by naira001, CC-BY-4.0, https://sketchfab.com/3d-models/oxygen-tank-5a8bfe7604854418a350f0851c24de0c (simplified)
+- "Old Control Panel" by mikelkel2, CC-BY-4.0, https://sketchfab.com/3d-models/old-control-panel-b84686130a2442d985c6f36c23d0836d (simplified)
+- "Rusty industrial Pump" by Samuel Francis Johnson (Oneironauticus), CC-BY-4.0, https://sketchfab.com/3d-models/rusty-industrial-pump-07b8b07670b6439e87fed91ec31f3107 (simplified)
+- "School Of Fish" by 7PLUS, CC-BY-4.0, https://sketchfab.com/3d-models/school-of-fish-91eb21198a274974a1fae477d14fe52c (simplified)
+- "Reef shark" by SharkModelzCreator, CC-BY-4.0, https://sketchfab.com/3d-models/reef-shark-83449421d95e4914bfb1109736aadbd7 (simplified)
+- "Old Anchor" by marvelmaster, CC-BY-4.0, https://sketchfab.com/3d-models/old-anchor-826db1334b3243f48b39b0415ed9a0be (simplified)
+- "RUSTY TRUCK" by randombug, CC-BY-4.0, https://sketchfab.com/3d-models/rusty-truck-0e44906698d74142a58cd90addbba927 (simplified)
+- "Sci-fi cargo crate" by andreas9343, CC-BY-4.0, https://sketchfab.com/3d-models/sci-fi-cargo-crate-ac36898521304e51a8e305aa602f1f5b (simplified)
+
+Textures, crates, furniture and sky: Poly Haven (https://polyhaven.com), CC0.
+
+Sounds: clips marked CC0 in ESC-50 by K. J. Piczak (https://github.com/karolpiczak/ESC-50), made from:
+- Water droplets (http://www.freesound.org/people/l3ardoc/sounds/212604/) by l3ardoc [CC0]

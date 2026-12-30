@@ -104,3 +104,10 @@ de_tidemark,heavy,4,25,-1250,54,90,1346,1751
 de_tidemark,heavy,5,-2050,-1800,54,45,883,3608
 de_tidemark,heavy,6,-1400,62,54,0,1336,1487
 de_tidemark,typical,7,575,-938,-10,180,558,68
+de_fathom,heavy,1,-2775,-1900,54,45,775,5867
+de_fathom,heavy,2,762,300,54,180,592,8331
+de_fathom,heavy,3,-2000,-1175,54,0,740,5550
+de_fathom,heavy,4,-2388,-1562,54,0,787,4717
+de_fathom,heavy,5,-788,1875,54,315,575,7064
+de_fathom,heavy,6,2738,-1100,61,180,704,4887
+de_fathom,typical,7,412,338,54,90,69,3287

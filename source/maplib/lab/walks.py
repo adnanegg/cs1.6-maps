@@ -197,7 +197,7 @@ def main():
     weak = boxes("func_breakable")
     shut = [(t, q) for t, q in left if q != "no answer" and any(all(a - 40 < v < b + 40 for v, a, b in zip(q, lo, hi)) for lo, hi in weak)]
     for t, _ in shut:
-        print("closed until it is shot:", t[0])
+        print("closed until it is shot:", t[0], [round(v) for v in _])
     left = [q for q in left if q not in shut]
     lost, gone = {t[0] for t, _ in left}, []
     for t, q in left:                                            # an opening at the end of a wall is noted for both directions; along the wall there is no way, and none is needed

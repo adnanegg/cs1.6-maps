@@ -347,8 +347,21 @@ def rope(m, letter, arrow, v0):
         lay(P, up)
 
 
+def fin(m, letter, arrow, v0):
+    """Fathom: a diver's fin on a hook, its blade the way to go, the letter painted on the blade"""
+    p = Pen(m, arrow, v0)
+    k, e = m.skin("finrubber", F_.dyed("blue_metal_plate", (214, 92, 34), 64, 64, contrast=.5)), m.skin("finedge", F_.dyed("blue_metal_plate", (52, 50, 50), 32, 32, contrast=.5))
+    p.plate(k, e, [(-22, -9), (10, -14), (46, -19), (52, -8), (47, 0), (52, 8), (46, 19), (10, 14), (-22, 9)], 1.5, 4.5, 110)
+    for t in (-15, 15):                                                        # stiff edges of the blade
+        q = [(-20, math.copysign(9, t)), (10, math.copysign(14, t)), (46, math.copysign(19, t))]
+        m.tube(e, [p.at(*c, 5) for c in q], [2.6] * 3, 4, 1, 30)
+    p.plate(e, e, [(-52, -9), (-46, -12), (-22, -12), (-14, -8), (-14, 8), (-22, 12), (-46, 12), (-52, 9)], 1, 11, 80)       # the shoe
+    p.plate(k, k, [(-50, -4), (-36, -6), (-36, 6), (-50, 4)], 11, 11.6, 80)
+    p.letter("fin" + letter, painted(letter, (238, 232, 214), .19, 4), 14, 25, 5.4)
+
+
 # map: the thing, how long it is, how wide, whether it needs its length in height when it points up
-KIND = {"tidemark": (rope, 106, 36, 1), "moonbase": (tape, 104, 36, 1), "venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0), "updraft": (vane, 98, 38, 1)}
+KIND = {"fathom": (fin, 106, 40, 1), "tidemark": (rope, 106, 36, 1), "moonbase": (tape, 104, 36, 1), "venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0), "updraft": (vane, 98, 38, 1)}
 
 
 def make(name):
