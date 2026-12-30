@@ -1,5 +1,6 @@
 """spots.py <map> [x,y,z,yaw ...]: the views of testing/real_game/spots.csv (or these) in the present build: polygons, what fills the picture, and the fps to expect
-on the player's laptop, median and slowest 1 %, from the formula fitted on its measurements. NAMES=20: how many kinds of models to list."""
+on the player's laptop, median and slowest 1 %, from the formula fitted on its measurements. NAMES=20: how many kinds of models to list. TEX=8: also which textures the
+world polygons carry: each with the count, and the mean width of a polygon (the compiler splits a face every 240 units of texture: a bigger scale means fewer)."""
 import csv
 import os
 import sys
@@ -32,3 +33,10 @@ for n, x, y, z, yaw in views:
         many[E[j][0]] += 1
     t, w = sum(c.values()), int(k.sum())
     print(f"{n}: world {w} models {t}  median {1000 / (1.93 + 3.61e-3 * w + .21e-3 * t):.0f}  slowest 1% {1000 / (3.54 + 4.83e-3 * w + .321e-3 * t):.0f}   " + ", ".join(f"{q[:-4]} {v}" + (f"/{many[q]}" if many[q] > 1 else "") for q, v in c.most_common(int(os.environ.get("NAMES", 9)))))
+    if os.environ.get("TEX"):
+        T, W = Counter(), Counter()
+        for i in F[k]:
+            q = b.textures[b.texinfo[b.faces[i][4]][8]][0]
+            T[q] += 1
+            W[q] += float(np.linalg.norm(HI[i] - LO[i]))
+        print("   " + ", ".join(f"{q} {v} ({W[q] / v:.0f})" for q, v in T.most_common(int(os.environ["TEX"]))))

@@ -3,7 +3,11 @@ from ships import ladder, lump, pier  # noqa: E402
 import shapes as SH  # noqa: E402
 import shapely as _sh  # noqa: E402
 from medina import bed  # noqa: E402
-D_ = Dress(w)
+D_ = Dress(w, dict(chest=300, hammock=80, table=70, stool=40, keg=40, sign=60, coil=40), gone=("table", "stool", "keg", "coil", "chest"))
+w.lod_near, w.lod_inner, w.lod_rooms, w.sector_size = 220, 200, 520, 440
+w.lod_far = 800
+w.chop(300)
+w.piers_drawn = True
 D_.frail = {"keg": (1, 40), "stool": (1, 15)}
 w.loose = []                                                                          # small crates break
 rnd = random.Random(12)
@@ -22,7 +26,8 @@ def crate(x, y, z, s=64):
 
 
 w.middle["lookbridge"] = w.simple["lookbridge"] = SH.bridgeside(302, 40, 4, 7, 26)
-w.middle["cannon"] = w.simple["cannon"] = R.cannon(5)
+w.middle["hammock"], w.simple["hammock"] = R.hammock(far=True), None
+w.middle["cannon"], w.simple["cannon"] = R.cannon(5), R.cannon(3)
 
 
 def far(name, mesh):
@@ -57,19 +62,21 @@ for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(110), key=lambda f: (f[0][
 # ------------------------------------------------------------ A: the galleon
 G = Hull(w, 1400, 3240, 90, 1440, 232, -176, 152, castle=(-420, 330), step=144)
 PORT = [(s, u - 17, u + 17, 74, 108) for s in (-1, 1) for u in (-330, -210, 150, 270, 390) if (s, u) != (-1, 150)]
-G.sides(holes=[*PORT, (1, -40, 40, 16, 118), (-1, 150, 230, 16, 118), ("stern", -46, 46, 196, 256), (-1, 250, 330, 160, 340)], cut=lambda u, z, side: side < 0 and 430 < u < 610 and z < -10, shares=(0, .2, .55, 1))
-G.keelson()
-G.floor(16, "holdwood", u1=440)
-G.floor(152, holes=[(-60, -52, 70, 52), (300, -30, 420, 30), (-560, -100, -500, -50)], beams=240)
-G.steps(290, 420, 16, 152, -26, 26)
-G.floor(290, u1=-420)             # no beams: the compiler lost a strip of the ceiling between them
-G.wall(-420, 152, 282, holes=[(-30, 30, 152, 252), (80, 130, 196, 244), (-130, -80, 196, 244)], tex="holdwood")
-G.hull([(u, v, z) for v in (-70, 70) for u, z in ((440, 16), (560, -78), (440, 6), (560, -88))], "holdwood")            # broken floor that slopes into the water
-G.steps(-300, -424, 152, 290, 130, 176)                                                                               # up to the quarterdeck
-for u, r, top in ((-250, 17, 800), (200, 19, 880)):
-    G.mast(u, 16, top, r)
-gx, gy = G.place(-530, -75)
-ladder(w, gx, gy - 25, 16, 152, 90)
+with w.drawn("galleon", inside=("holdwood",), floors=7000):
+    G.sides(holes=[*PORT, (1, -40, 40, 16, 118), (-1, 150, 230, 16, 118), ("stern", -46, 46, 196, 256), (-1, 250, 330, 160, 340)], cut=lambda u, z, side: side < 0 and 430 < u < 610 and z < -10, shares=(0, .2, .55, 1))
+    G.keelson()
+    G.floor(16, "holdwood", u1=440)
+    G.floor(152, holes=[(-60, -52, 70, 52), (300, -30, 420, 30), (-560, -100, -500, -50)], beams=240)
+    G.steps(290, 420, 16, 152, -26, 26)
+    G.floor(290, u1=-420)             # no beams: the compiler lost a strip of the ceiling between them
+    G.wall(-420, 152, 282, holes=[(-30, 30, 152, 252), (80, 130, 196, 244), (-130, -80, 196, 244)], tex="holdwood")
+    G.hull([(u, v, z) for v in (-70, 70) for u, z in ((440, 16), (560, -78), (440, 6), (560, -88))], "holdwood")            # broken floor that slopes into the water
+    G.steps(-300, -424, 152, 290, 130, 176)                                                                               # up to the quarterdeck
+    for u, r, top in ((-250, 17, 800), (200, 19, 880)):
+        G.mast(u, 16, top, r)
+    gx, gy = G.place(-530, -75)
+    ladder(w, gx, gy - 25, 16, 152, 90)
+
 TOP = 336                                                                                                                # lookout platforms on both masts
 for u in (-250, 200):
     G.box(u - 74, -74, TOP - 8, u + 74, 74, TOP, "deckwood")
@@ -87,19 +94,25 @@ for u in (-250, 200):
 
 # ------------------------------------------------------------ the brig that broke in two
 H = Hull(w, 3280, 3480, 25, 1000, 150, -170, 96, sheer=(50, 70), bulwark=36, step=84)
-H.sides(shares=(0, .3, .62, 1), holes=[(1, -216, -144, 96, 200), (1, 262, 340, 96, 220), (-1, -350, -290, 96, 220)], cut=lambda u, z, side: -64 < u < 64 and (z > -70 or side < 0))
-H.keelson()
-HOL = [(-238, -27, -176, 27), (152, -27, 216, 27)]
-H.floor(96, u1=-66, holes=HOL, beams=200, plate=True), H.floor(96, u0=66, holes=HOL, beams=200, plate=True), H.floor(-24, "holdwood", u1=-60), H.floor(-24, "holdwood", u0=60)
-H.box(-90, -58, 96, 100, -6, 103, "planks")                                                                             # planks over the gap
-H.mast(-250, -24, 640, 14), H.mast(230, -24, 420, 14)
+with w.drawn("brig", inside=("holdwood",), floors=7000):
+    H.sides(shares=(0, .3, .62, 1), holes=[(1, -216, -144, 96, 200), (1, 262, 340, 96, 220), (-1, -350, -290, 96, 220)], cut=lambda u, z, side: -64 < u < 64 and (z > -70 or side < 0))
+    H.keelson()
+    HOL = [(-238, -27, -176, 27), (152, -27, 216, 27)]
+    H.floor(96, u1=-66, holes=HOL, beams=200, plate=True), H.floor(96, u0=66, holes=HOL, beams=200, plate=True), H.floor(-24, "holdwood", u1=-60), H.floor(-24, "holdwood", u0=60)
+    H.box(-90, -58, 96, 100, -6, 103, "planks")                                                                             # planks over the gap
+    H.mast(-250, -24, 640, 14), H.mast(230, -24, 420, 14)
+
 for u, d in ((-234, 25), (213, 205)):
     ladder(w, *H.place(u, 0), -24, 98, d)
+w.middle["yard_brig"] = w.simple["yard_brig"] = R.yard(330, "torn", 170, 3, lite=True)
 at("yard_brig", lambda: R.yard(330, "torn", 170, 3), *H.place(-230, 0), 420, 115)
 
 # ------------------------------------------------------------ a sloop on her keel in the east water
 K_ = Hull(w, 4330, 2080, 70, 620, 104, -150, 40, sheer=(30, 60), bulwark=26, step=104)
-K_.sides(shares=(0, .3, .65, 1)), K_.keelson(), K_.floor(40, plate=True), K_.mast(60, 30, 430, 12)
+with w.drawn("sloop", inside=("holdwood",), floors=7000):
+    K_.sides(shares=(0, .3, .65, 1)), K_.keelson(), K_.floor(40, plate=True), K_.mast(60, 30, 430, 12)
+
+w.middle["yard_sloop"] = w.simple["yard_sloop"] = R.yard(260, "furled", 0, 5, lite=True)
 at("yard_sloop", lambda: R.yard(260, "furled", 0, 5), *K_.place(74, 0), 300, 160)
 
 # the slope of the town beach goes on to the sea bed instead of ending as a plate in the water
@@ -169,7 +182,9 @@ for v in (-28, 28):
 
 # ------------------------------------------------------------ a hull turned over: somebody lives in it
 B_ = Hull(w, 3230, 1880, 90, 380, 126, -124, 0, sheer=(0, 0), bulwark=24, flip=40, step=76)
-B_.sides(holes=[("stern", -30, 30, -76, 24), (1, -30, 24, -62, -20), (-1, -30, 24, -62, -20)])
+with w.drawn("wreck", inside=("holdwood",), floors=7000):
+    B_.sides(holes=[("stern", -30, 30, -76, 24), (1, -30, 24, -62, -20), (-1, -30, 24, -62, -20)])
+
 kit.board(*w.P(3080, 1660), 32, *w.P(3380, 2060), 40, "planks")
 pier(w, (3150, 1590, 40), (3230, 1690, 40), posts=False)
 
@@ -223,10 +238,11 @@ for x, y, z, s in ((4120, 620, 8, 64), (4190, 620, 8, 48), (4130, 700, 8, 56), (
     if w.heights(*w.P(x, y)):
         crate(x, y, z, s)
 barrel = lambda: A.fit("wooden_barrels_01", -12, 40, 40, 54, at=(-20, -20, 0), size=128, pick=0)  # noqa: E731
-for x, y, z in ((4330, 610, 8), (4370, 640, 8), (4300, 890, 8), (4900, 4110, 160), (5360, 1840, 24), (5330, 1880, 24), (3460, 4560, 160), (4430, 5080, 160), (1100, 4090, 24), (2960, 260, 8), (2990, 300, 8), (720, 250, 8), (760, 230, 8)):
+for x, y, z in ((4330, 610, 8), (4370, 640, 8), (4300, 890, 8), (4900, 4110, 160), (5360, 1840, 24), (5330, 1880, 24), (3460, 4560, 160), (4430, 5080, 160), (1100, 4090, 24), (2960, 260, 8), (2990, 300, 8), (720, 250, 8), (800, 268, 8)):
     at("keg", barrel, x, y, z, rnd.randrange(360), (17, 17, 54))
-at("chest", lambda: A.fit("treasure_chest", 300, 58, 36, 40, at=(-29, -18, 0), size=128), 5230, 1540, 24, 70, (29, 18, 38))
-at("chest", lambda: A.fit("treasure_chest", 300, 58, 36, 40, at=(-29, -18, 0), size=128), *G.place(-650, 90), 152, 0, (29, 18, 38))
+chest_ = lambda: A.low(A.fit("treasure_chest", 300, 58, 36, 40, at=(-29, -18, 0), size=128), 800, "chest_near", 128)  # noqa: E731
+at("chest", chest_, 5230, 1540, 24, 70, (29, 18, 38))
+at("chest", chest_, *G.place(-650, 90), 152, 0, (29, 18, 38))
 for u, v, a_ in ((-330, 176, 180), (150, 176, 180), (270, 168, 180), (-210, -176, 0) ):                 # guns at their ports
     at("cannon", R.cannon, *G.place(u, v), 16, a_, (44, 24, 44))
     q = [G.place(u + i, v + j * (1 if v > 0 else -1)) for i in ((-64, 64) if v > 0 and u > 0 else (-34, 34)) for j in (0, 70)]
@@ -287,9 +303,12 @@ B_.box(-196, -8, -128, 196, 8, -118, "wale")
 # ------------------------------------------------------------ the way to the sites
 import waysigns  # noqa: E402
 SHIP, CAVE, FORT = ("", "GALLEON", "A"), ("", "CAVE", "B"), ("", "FORT", "")
-for x, y, deg, z, rows in ((2560, 560, 180, 100, ((SHIP, 90),)), (2900, 560, 0, 100, ((CAVE, 0),)), (4050, 4800, 270, 250, ((SHIP, 180), (CAVE, 60))), (3600, 4750, 180, 250, ((SHIP, 180),)), (4300, 4750, 0, 250, ((CAVE, 0),)),
+for x, y, deg, z, rows in ((2560, 560, 180, 100, ((SHIP, 90),)), (4050, 4800, 270, 250, ((SHIP, 180), (CAVE, 60))), (3600, 4750, 180, 250, ((SHIP, 180),)), (4300, 4750, 0, 250, ((CAVE, 0),)),
                            (4300, 1390, 180, 120, ((CAVE, 20),)), (4250, 700, 90, 120, ((CAVE, 30),))):
     D_.sign(waysigns.make("corsair"), x, y, deg, z, [(*a, to) for a, to in rows])
+out = [(*CAVE, 2)]                                                             # over the mouth of the east tunnel: two pieces of wall meet there, so by hand
+D_.wall("sign_CAVE2e", lambda: waysigns.make("corsair")(out), 3120, 405, 0, 185, 100, 40)
+w.meta.setdefault("plates", []).append((out, *w.P(3120, 405), 0, 185))
 w.meta["lead"] = {"GALLEON": "A", "CAVE": "B", "FORT": "CT"}
 
 # ------------------------------------------------------------ light under the rock

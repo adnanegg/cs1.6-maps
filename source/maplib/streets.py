@@ -1,6 +1,7 @@
 """streets.py: dressing a carved Town: things on the floor, things on walls, street plates, windows through walls, stairs. Positions are plan positions."""
 import math
 import numpy as np
+import assets as A
 
 
 def box(x0, y0, x1, y1):
@@ -74,13 +75,14 @@ class Dress:
         if name.startswith("sign_") and "sign" in self.lighter:                    # every way sign of the map
             self.lighter[name] = self.lighter["sign"]
         if name in self.lighter and name not in self.w.middle:
-            import assets as A
             q = self.w.shapes.setdefault(name, mesh() if callable(mesh) else mesh)
             low = A.low(q, self.lighter[name], name + "_low", 64)
             holes = [k for k, im in q.skins.items() if (np.array(im.convert("RGB")).reshape(-1, 3) == (0, 0, 255)).all(1).mean() > .02]
             assert not holes, f"{name}: {holes} has see-through parts, which A.low turns blue. Give w.middle and w.simple a version made by hand"
             same = min(outline(low, k, q) for k in (0, 1, 2))
             print(f"simpler {name}: {q.count()} -> {low.count()}, outline {same:.0%}" + ("  LOOK AT IT: afar it is another shape" if same < .75 else ""))
+            if low.count() > .8 * q.count():                                          # saves nothing and has the worse picture
+                return
             self.w.middle[name] = self.w.simple[name] = low
             if low.count() > 60:                                                  # across the map: only the large parts
                 self.w.simple[name] = far = A.low(q, self.lighter[name] // 3, name + "_far", 32, .7)
@@ -185,6 +187,8 @@ def site(self, letter, make, deg=None, z=60, wide=90, tall=100, at=None, eye=(0,
     x, y, z0 = self.w.meta["sites"][letter]["spot"]
     mesh, name = make(), "mark_" + make.__name__
     low = mesh.bounds()[0][2]
+    if mesh.count() > 300 and name not in self.w.middle and not [k for k, i in mesh.skins.items() if i.mode in ("RGBA", "P")]:
+        self.w.middle[name] = self.w.simple[name] = A.low(mesh, 240, name, 64)
     if at:
         self.w.model(name, mesh, at[0], at[1], z - low, at[2])
     else:

@@ -166,6 +166,7 @@ for n, x, y, z in (("campo piccolo", 8, 14.2, 0), ("campiello", 16, 5, 0), ("cam
                    ("market campo", 34, 25.5, 0), ("fondamenta east", 34.8, 17.8, 0), ("fondamenta glass", 35, 13.8, 0), ("fondamenta corner", 28.8, 26.5, 0), ("coal yard", 41, 7.5, 0), ("bookshop", 20, 21.6, -16), ("flat", 20, 22.2, UP), ("painter", 14.8, 22, UP), ("library", 19, 12, UP), ("salone", 14.4, 12.3, UP),
                    ("bakery", 30.4, 22, 0), ("net house", 17.5, 30.6, 0), ("bridge room", 20.5, 31, UP), ("sail loft", 2.4, 30, UP), ("captain's room", 23, 31, UP)):
     w.meta["places"][n] = (*w.P(x * 128, y * 128), z)
+w.steps_drawn = True
 w.carve_town()
 exec(compile((w.out.parent / "dress.py").read_text(), "dress.py", "exec"))
 if "plan" in sys.argv:

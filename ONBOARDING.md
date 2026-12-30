@@ -48,6 +48,7 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 | `medina.py` | pieces of a North African town: doors, lattice windows, eaves, awnings, stalls, wool, cut tiles, smoke; `recorded` and `loop` for real sounds |
 | `soviet.py` | pieces of a Soviet town: panel walls, half-painted walls, balconies, doors, Cyrillic letters, big wheel, bumper cars, wall units, dosimeter ticks |
 | `waysigns.py` | what points to A and B, one kind of object per map; `python3 waysigns.py out.png` draws them all |
+| `drawn.py` | blocks that stay solid but are drawn as models: `with w.drawn(...)`, see "Performance" |
 | `streets.py` | class `Dress(w)`: `at`, `wall`, `clear`, `sign`, `solid`, `freeladder`. Use it to furnish any town map |
 | `lab/walks.py` | steers a real player through every doorway, window, ladder and flight of steps and lists what did not arrive; ladders and jumps go into `<map>/walks.py` |
 | `lab/pieces.py` | contact sheet of pieces of any module with their triangle counts; it also shows faces that look away, the game does not |
@@ -122,6 +123,17 @@ So 100 fps in the slowest 1 % allows about 1,250 world polygons with 1,000 model
 `lab/spots.py <map>` gives both numbers for the listed views and what fills them, `lab/heavy.py <map>` looks for the heaviest views (run it again after every change: another spot may be the worst now), `lab/weigh.py` names the heavy pieces.
 Layout first, decoration last; detail comes from textures and light.
 What made de_hanoi and de_medina lighter without changing how they look: every wall piece has a `w.middle` version (`venice.flat_view` for windows), it takes over earlier (`w.lod_near`), smaller groups (`w.sector_size` 440 instead of 640: by far the most), simple versions for furniture too (`w.lod_inner`, `w.lod_rooms`), and **HINT planes across long streets**: what a player gets is decided per cell of the compiler, by its nearest corner, and an open street is one cell of 700 units. Cut every 256 units (`de_hanoi/dress.py`, "short ones"), the view down the tracks went from 12,500 to 6,100 model triangles.
+The two largest steps after that, found on de_venezia and de_corsair:
+
+- `w.chop(300)`, after `carve_town()`: HINT planes through all open ground. What a player is sent is decided per cell, by its nearest corner; on a long quay or canal everything along it came in full detail.
+- `with w.drawn("name", inside=("lining texture",)):` around whatever is built of many small blocks (a ship, a stepped bridge). The blocks stay solid but carry no picture; a model in the map's own textures shows them,
+  with sun, shadows and lamps painted into its corners (`drawn.py`). A polygon of the world costs as much as 15 triangles, so this alone took 700 to 1,400 polygons out of a view. `w.steps_drawn = True` (before `carve_town()`)
+  does it for all flights of steps, `w.piers_drawn = True` for boardwalks. `floors=7000` leaves faces to walk on above that area in the world, with their real shadows. Bullet holes do not show on drawn blocks.
+- `w.lod_near`, `w.lod_inner`, `w.lod_rooms`, `w.lod_far` say from which distance things show their middle and coarse version. Drawn blocks have three versions by themselves; give everything over 150 triangles one, and `None` as the coarse one for small things in rooms.
+- The table of who sees what may hold 2 MB. Many small cells in a wide open map (Lofoten) go over it: `lod.py` then lets places high in the air share rows; if that is not enough, `w.chop(400)`.
+- Signs are placed by `D_.sign` on walls, but it does not know loose boulders before the wall. `lab/props.py` calls such a sign "buried": place it by hand with `D_.wall`.
+
+`TEX=12 lab/spots.py <map>` tells which textures the world polygons of a view carry: that names the culprit at once.
 Texture scale matters most for the world: the engine cuts walls into pieces by texture size, so a scale of 1 to 2 gives far fewer polygons than 0.5.
 
 How models get a level of detail: the engine has none, but it only sends models whose origin leaf is visible. Every sector's origins sit in tiny

@@ -59,6 +59,7 @@ def samples(T):
 S = {k: samples(z_[f"m_{k}"]) for k in {w[0] for w in what}}
 V = {k: np.unique(z_[f"m_{k}"].reshape(-1, 3).round(1), axis=0) for k in S}
 things = []
+what = [q for q in what if not q[0].startswith("drawn_")]                    # the picture of blocks (drawn.py) stands where the blocks stand
 for k, x, y, z, yaw in what:
     c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw))
     R = np.array(((c, s, 0), (-s, c, 0), (0, 0, 1)))

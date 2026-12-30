@@ -10,7 +10,10 @@ from medina import bed
 D_ = Dress(w, {"iron stove": 90, "smack": 330, "cradle": 90, "barrel": 30, "coil": 40, "cabinlamp": 18, "rack_": 90, "workbench": 110, "bunk": 36, "harbourlamp": 46, "table": 24, "couch": 60, "stool": 16}, gone=("iron stove", "cabinlamp", "coil", "table", "bunk", "stool", "sledge", "bench", "workbench", "couch", "codline", "beam", "switch"))
 D_.frail = {"barrel": (1, 40), "stool": (1, 15), "fishbox": (1, 30)}
 w.loose = []                                                                          # small crates break
-w.sector_size = 420
+w.lod_near, w.lod_inner, w.lod_rooms, w.sector_size = 220, 200, 520, 420
+w.chop(400)
+w.houses_drawn = True
+w.piers_drawn = True
 for k_, q_ in (("netting", lambda: R.netting(far=True)), *((f"fishbox{n}", lambda n=n: N.fishbox(n, n, True)) for n in (1, 2, 3))):              # see-through nets and slats: the light versions are made by hand
     w.middle[k_] = w.simple[k_] = q_()
 for n in (1, 2, 3):

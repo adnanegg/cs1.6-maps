@@ -141,23 +141,23 @@ def pole(h, r=6):
     return m
 
 
-def hammock(L=150, col="sail", h=64, posts=True):
+def hammock(L=150, col="sail", h=64, posts=True, far=False):
     """Hammock along x between two hooks at height h; it hangs down to a third of that."""
     m = Mesh()
     use(m, col, "rope", "wood")
-    n = 9
+    n, k = (5, 2) if far else (9, 4)
     rows = []
-    for j in range(5):
-        v = j / 4 * 2 - 1
+    for j in range(k + 1):
+        v = j / k * 2 - 1
         rows.append([((L * .36) * (2 * i / (n - 1) - 1), v * 22 * math.sin(math.pi * (.12 + .76 * i / (n - 1))), h * .42 + 24 * (2 * i / (n - 1) - 1) ** 2 + 9 * v * v) for i in range(n)])
-    m.grid(col, rows, np.linspace(0, 2, n), np.linspace(0, 1, 5), closed=False, both=True)
+    m.grid(col, rows, np.linspace(0, 2, n), np.linspace(0, 1, k + 1), closed=False, both=True)
     for s in (-1, 1):
-        for v in (-1, 0, 1):
+        for v in (0,) if far else (-1, 0, 1):
             m.tube("rope", [(s * L * .36, v * 9, h * .42 + 24 + 9 * v * v), (s * L / 2, 0, h)], .9, 3, 1, 24)
         if posts:                                                           # it hangs from something: a post with a strut and a foot
-            m.tube("wood", [(s * (L / 2 + 4), 0, 0), (s * (L / 2 + 4), 0, h + 14)], 4, 6, 1, 40)
-            m.tube("wood", [(s * (L / 2 + 34), 0, 1), (s * (L / 2 + 5), 0, h * .7)], 2.6, 5, 1, 40)
-            m.tube("wood", [(s * (L / 2 + 4), -22, 2), (s * (L / 2 + 4), 22, 2)], 3, 5, 1, 40)
+            m.tube("wood", [(s * (L / 2 + 4), 0, 0), (s * (L / 2 + 4), 0, h + 14)], 4, 3 if far else 6, 1, 40)
+            m.tube("wood", [(s * (L / 2 + 34), 0, 1), (s * (L / 2 + 5), 0, h * .7)], 2.6, 3 if far else 5, 1, 40)
+            m.tube("wood", [(s * (L / 2 + 4), -22, 2), (s * (L / 2 + 4), 22, 2)], 3, 3 if far else 5, 1, 40)
     return m
 
 

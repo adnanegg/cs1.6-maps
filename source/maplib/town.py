@@ -11,6 +11,7 @@ that is where the frame rate comes from. Models, furniture, levels of detail and
 """
 import json
 import math
+from contextlib import nullcontext
 import numpy as np
 import shapely
 from shapely.geometry import LineString, MultiPoint, Point, Polygon
@@ -294,27 +295,28 @@ class Town(Wild):
         rim = [int(v) for v in self.box.bounds]
         for b in ((rim[0] - 32, rim[1] - 32, self.bottom - 32, rim[2] + 32, rim[3] + 32, self.bottom), (rim[0] - 32, rim[1] - 32, self.sky_z, rim[2] + 32, rim[3] + 32, self.sky_z + 32)):
             m.box(*b, "NULL" if b[2] < 0 else "sky", m.world)
-        for q, c, z0, z1, tex, rise in self.steps_at:
-            if not rise:                                                         # a smooth slope
-                P = [(round(x), round(y), a) for (x, y), a in zip(c, (z0, z1, z1, z0))]
-                n = np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0]))
-                off = abs(np.dot(n, np.subtract(P[3], P[0]))) / np.linalg.norm(n)
-                for T in ([P] if off < .01 else [(P[0], P[1], P[2]), (P[0], P[2], P[3])]):       # four corners that are not in one plane give a floor people fall through: two triangles always are
-                    m.hull(sorted({(x, y, z) for x, y, a in T for z in (z0 - 8, a)}), {"*": tex, "bottom": "NULL"}, m.detail)
-                for (a, b), (e, f), z in ((c[1::-1], c[2:], z1), (c[:2], c[3:1:-1], z0)):      # the floors at both ends lie on a grid of 4, the slope does not: a sill closes the dark crack
-                    a, b, e, f = (np.asarray(v, float) for v in (a, b, e, f))
-                    out_ = lambda p, q: p + (p - q) / np.linalg.norm(p - q) * 4  # noqa: E731
-                    m.hull([(round(x), round(y), h) for x, y in (a, out_(a, b), out_(e, f), e) for h in (z - 8, z)], {"*": tex, "bottom": "NULL"}, m.detail)
-                continue
-            n = max(1, round((z1 - z0) / rise))
-            for i in range(n):
-                t0, t1 = i / n, (i + 1) / n
-                a, b = round(z0 + (z1 - z0) * t0), round(z0 + (z1 - z0) * t1)
-                if i == n - 1:
-                    t1 += 6 / max(1, min(math.dist(c[0], c[1]), math.dist(c[3], c[2])))         # reaches into the next floor, or a dark crack stays between them
-                p = [c[0] + (c[1] - c[0]) * t0, c[1], c[2], c[3] + (c[2] - c[3]) * t0]
-                p2 = [c[0] + (c[1] - c[0]) * t0, c[0] + (c[1] - c[0]) * t1, c[3] + (c[2] - c[3]) * t1, c[3] + (c[2] - c[3]) * t0]
-                m.hull([(round(x), round(y), z) for x, y in p2 for z in (z0, b)], {"*": tex, "bottom": "NULL"} if isinstance(tex, str) else {"*": tex[1], "top": tex[0], "bottom": "NULL"}, m.detail)       # one picture, or (tread, riser)
+        with self.drawn("steps") if getattr(self, "steps_drawn", False) else nullcontext():       # w.steps_drawn = True: steps out of the water and the like as models
+            for q, c, z0, z1, tex, rise in self.steps_at:
+                if not rise:                                                         # a smooth slope
+                    P = [(round(x), round(y), a) for (x, y), a in zip(c, (z0, z1, z1, z0))]
+                    n = np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0]))
+                    off = abs(np.dot(n, np.subtract(P[3], P[0]))) / np.linalg.norm(n)
+                    for T in ([P] if off < .01 else [(P[0], P[1], P[2]), (P[0], P[2], P[3])]):       # four corners that are not in one plane give a floor people fall through: two triangles always are
+                        m.hull(sorted({(x, y, z) for x, y, a in T for z in (z0 - 8, a)}), {"*": tex, "bottom": "NULL"}, m.detail)
+                    for (a, b), (e, f), z in ((c[1::-1], c[2:], z1), (c[:2], c[3:1:-1], z0)):      # the floors at both ends lie on a grid of 4, the slope does not: a sill closes the dark crack
+                        a, b, e, f = (np.asarray(v, float) for v in (a, b, e, f))
+                        out_ = lambda p, q: p + (p - q) / np.linalg.norm(p - q) * 4  # noqa: E731
+                        m.hull([(round(x), round(y), h) for x, y in (a, out_(a, b), out_(e, f), e) for h in (z - 8, z)], {"*": tex, "bottom": "NULL"}, m.detail)
+                    continue
+                n = max(1, round((z1 - z0) / rise))
+                for i in range(n):
+                    t0, t1 = i / n, (i + 1) / n
+                    a, b = round(z0 + (z1 - z0) * t0), round(z0 + (z1 - z0) * t1)
+                    if i == n - 1:
+                        t1 += 6 / max(1, min(math.dist(c[0], c[1]), math.dist(c[3], c[2])))         # reaches into the next floor, or a dark crack stays between them
+                    p = [c[0] + (c[1] - c[0]) * t0, c[1], c[2], c[3] + (c[2] - c[3]) * t0]
+                    p2 = [c[0] + (c[1] - c[0]) * t0, c[0] + (c[1] - c[0]) * t1, c[3] + (c[2] - c[3]) * t1, c[3] + (c[2] - c[3]) * t0]
+                    m.hull([(round(x), round(y), z) for x, y in p2 for z in (z0, b)], {"*": tex, "bottom": "NULL"} if isinstance(tex, str) else {"*": tex[1], "top": tex[0], "bottom": "NULL"}, m.detail)       # one picture, or (tread, riser)
         print(f"town: {len(self.cells)} cells, {count} blocks, {len(self.steps_at)} flights of steps")
 
     def unroll(self, side):
@@ -521,6 +523,37 @@ class Town(Wild):
     # ------------------------------------------------------------ finish
     def lay(self):
         pass
+
+    def chop(self, step=300, but=()):
+        """Cuts the open ground into cells of at most this size with HINT planes. What a player is sent is decided per cell, by its nearest corner: on a long quay everything
+        along it came in full detail. Call it after carve_town(). but: names of areas to leave alone."""
+        A_ = [a for a in self.areas2 if a.open and a.name not in but]
+        n = 0
+        for axis in (0, 1):
+            for v in np.arange(-HALF + step, HALF, step):
+                runs = []
+                for a in A_:
+                    x0, y0, x1, y1 = a.poly.bounds
+                    if not (x0, y0)[axis] < v < (x1, y1)[axis]:
+                        continue
+                    cut = a.poly.intersection(shapely.LineString([(v, y0 - 9), (v, y1 + 9)] if axis == 0 else [(x0 - 9, v), (x1 + 9, v)]))
+                    for g in getattr(cut, "geoms", [cut]):
+                        if g.length > 24:
+                            b = g.bounds
+                            runs.append([b[1 - axis] - 16, b[3 - axis] + 16, a.z0 - 8, a.z1])
+                runs.sort()
+                out = []
+                for r in runs:                                                 # pieces that touch become one
+                    if out and r[0] <= out[-1][1]:
+                        out[-1] = [out[-1][0], max(out[-1][1], r[1]), min(out[-1][2], r[2]), max(out[-1][3], r[3])]
+                    else:
+                        out.append(r)
+                for a0, a1, z0, z1 in out:
+                    p, q = [0, 0], [0, 0]
+                    p[axis], q[axis], p[1 - axis], q[1 - axis] = v, v + 8, a0, a1
+                    self.m.box(*(round(t) for t in p), round(z0), *(round(t) for t in q), round(z1), {("west", "south")[axis]: "HINT", "*": "SKIP"}, self.m.world)
+                    n += 1
+        print(f"chop: {n} cuts, cells of {step}")
 
     def finish(self):
         self.E = np.full((self.n, self.n), -99.0)

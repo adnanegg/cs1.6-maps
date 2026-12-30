@@ -120,6 +120,9 @@ for k, n, p, z, (dx, dy) in (("A", "FISH HALL", (2400, 3480), 24, (4.6, 2.6)), (
     w.site(k, n, a - dx, b - dy, a + dx, b + dy, z, (a, b), [-4, 9], floor=False)
 for n, x, y, z in (("island", 2430, 2100, 24), ("mole", 900, 2250, 24), ("headland", 620, 3300, 24), ("north quay", 3300, 3500, 24), ("road", 2700, 4060, 152), ("row", 4300, 1250, 8), ("road tunnel", 5255, 3000, 70), ("yard road", 4420, 3300, 100), ("south quay", 2430, 980, 8)):
     w.meta["places"][n] = (*w.P(x, y), z)
+for a_ in w.areas2:                                                                                   # one height for the sky: every step in it is seen, and costs, from half the map
+    if a_.open:
+        a_.z1 = 560
 w.carve_town()
 exec(compile((w.out.parent / "dress.py").read_text(), "dress.py", "exec"))
 if "plan" in sys.argv:

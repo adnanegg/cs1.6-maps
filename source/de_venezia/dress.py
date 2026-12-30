@@ -8,8 +8,10 @@ import venice as N
 from medina import bed
 
 rnd = random.Random(1500)
-D_ = Dress(w)
-D_.frail = {"chair": (1, 15), "boxes": (1, 20), "sacks": (3, 20), "fruit": (1, 20)}
+D_ = Dress(w, dict(well=88, well2=88, table=70, table2=70, sofa=82, couch=82, stall0=106, stall1=106, stall2=106, sign=60, workbench=60, bench=40, stove=90, cup=12, case=12, furnace=120, wood=46, counter=40, boxes=40))
+w.lod_near, w.lod_inner, w.lod_rooms, w.sector_size = 260, 220, 640, 440
+w.chop(300)
+D_.frail = {"chair": (1, 15), "boxes": (1, 20), "sacks": (3, 20), "flour": (3, 20)}
 w.loose = []                                                                          # small crates break
 w.add("crate", M.pic("crate"), 1)
 c_ = lambda v: v * 128  # noqa: E731
@@ -69,15 +71,20 @@ def bridge(name, x0, y0, x1, y1, **kv):
     w.meta.setdefault("boards", []).append(((X - q, Y, 0), (X + q, Y, 0)) if along else ((X, Y - q, 0), (X, Y + q, 0)))
 
 
-bridge("west", 9.1, 17, 10.3, 19.5), bridge("long", 16.4, 25, 17.6, 27.5), bridge("mid", 25.5, 17.15, 28, 18.35), bridge("east", 33.3, 14.5, 34.5, 17), bridge("south", 25.5, 7.6, 27.75, 8.7)
-bridge("yard", 19.5, 27.65, 21.5, 28.85), bridge("north", 19.55, 35.05, 22.1, 36.15)
+with w.drawn("bridges"):
+    bridge("west", 9.1, 17, 10.3, 19.5), bridge("long", 16.4, 25, 17.6, 27.5), bridge("mid", 25.5, 17.15, 28, 18.35), bridge("east", 33.3, 14.5, 34.5, 17), bridge("south", 25.5, 7.6, 27.75, 8.7)
+with w.drawn("small_bridges"):
+    bridge("yard", 19.5, 27.65, 21.5, 28.85), bridge("north", 19.55, 35.05, 22.1, 36.15)
 
 # ------------------------------------------------------------ boats and poles
-gondola = lambda c=None: (lambda: N.gondola(400, c))  # noqa: E731
-boat = lambda: A.fit("sk_oldboat", 700, 74, 190, 40, at=(-37, -95, 0), size=128)  # noqa: E731
+gondola = lambda c=None: (lambda: N.gondola(400, c, seg=9))  # noqa: E731
+import lofoten as LO  # noqa: E402
+boat = LO.rowboat
 for c in (None, 1):
-    w.middle["gondola" + str(c or 0)] = w.simple["gondola" + str(c or 0)] = N.gondola(400, c, seg=7)
-w.middle["rowboat"] = A.fit("sk_oldboat", 180, 74, 190, 40, at=(-37, -95, 0), size=128)
+    w.middle["gondola" + str(c or 0)] = w.simple["gondola" + str(c or 0)] = N.gondola(400, c, seg=5)
+w.middle["rowboat"] = w.simple["rowboat"] = LO.rowboat(True)
+for k_ in ("bookboat", "boat2"):
+    w.middle[k_] = LO.rowboat(True)
 w.middle["lantern"] = N.far_lantern()
 HULL = ((-150, -20, 0, 150, 20, 24),)
 for x, y, yaw, c in ((3.2, 17.4, 10, None), (3.4, 18.2, 190, 1), (12.6, 21.6, 90, 1), (22.5, 25.42, 0, None), (15.6, 27.08, 180, 1), (27.55, 20.4, 90, None), (39.2, 15.75, -14, None), (39.9, 13.8, -14, 1), (25.4, 3.6, 73, None), (20, 31.3, 90, 1), (21.1, 37.4, 74, None)):
@@ -172,9 +179,9 @@ at("well", lambda: A.thing("sk_vwell", 600, 112), 17.6, 16.6, 0, 0, (50, 50, 24)
 at("well2", lambda: A.thing("sk_vwell", 600, 112), 9, 14.2, 0, 20, (50, 50, 24), more=((-34, -34, 24, 34, 34, 62),)), at("well2", lambda: A.thing("sk_vwell", 600, 112), 8.2, 35.2, 0, 50, (50, 50, 24), more=((-34, -34, 24, 34, 34, 62),))
 for k, (x, y, yaw) in enumerate(((34.6, 24.7, 0), (36.4, 23.3, 180), (38.3, 24.9, 0))):
     at(f"stall{k}", lambda: M.stall(120, 54, ("band_red+sand", "band_indigo+white", "band_green+sand")[k], k + 3), x, y, 0, yaw, more=((-60, 4, 0, 60, 54, 40),))
-fruit = lambda: A.fit("sk_fruitbox", 220, 44, 32, 24, at=(-22, -16, 0), size=128)  # noqa: E731
+flour = lambda: M.goods(5, 2)  # noqa: E731
 for x, y, yaw in ((33.4, 24.9, 10), (37.4, 23, 80), (39, 23.4, 200)):
-    at("fruit", fruit, x, y, 0, yaw, (22, 16, 22))
+    at("flour", flour, x, y, 0, yaw, (25, 14, 30))
 for x, y, deg in ((5, 6, 90), (11, 10, 180), (16, 6, 100), (16.1, 10, 0), (22, 7.2, 100), (17, 15, 0), (16.8, 21, 180), (8, 14, 270), (8, 20.4, 90), (6.4, 32, 180), (8, 35, 90), (15, 35.6, 90), (24, 34.6, 0), (28, 34, 90), (34, 32, 90), (34.8, 28, 0), (36, 24, 90), (36.8, 20, 0), (34, 17.8, 90), (31, 13.8, 270), (41.4, 10, 180), (41, 6, 0), (14, 28.3, 90), (22, 24.2, 270), (24.8, 21, 180), (28.8, 24, 0), (28.6, 5, 0), (24.7, 9, 180)):
     d_ = D_.clear(c_(x), c_(y), deg, 150, 12, 40)
     X, Y, _, n_ = wall("lantern", lambda: M.lantern(), x, y, d_, 176, 26, 12)
@@ -211,6 +218,9 @@ stove = lambda: A.fit("sk_smallfurnace", 260, 34, 34, 104, at=(-17, 0, 0), size=
 sofa = V.couch
 boxes = lambda: A.join(A.fit("cardboard_box_01", 60, 44, 40, 34, at=(-40, -20, 0), size=128), A.fit("cardboard_box_01", 60, 40, 36, 30, at=(6, -14, 0), size=128, turn=90))  # noqa: E731
 books = lambda: V.litter(2, 40, "paper")  # noqa: E731
+
+
+w.middle["glass"] = w.simple["glass"] = N.shelf(n=3)
 
 
 def put(kind, x, y, deg, z):

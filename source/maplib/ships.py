@@ -57,6 +57,9 @@ def lump(w, P, tex, rnd, to=None, flat=False, near=.985):
 
 def pier(w, *pts, wide=92, tex="planks", trim="trunk", every=170, posts=True, rail=None, tall=16):
     """Boardwalk on piles from place to place (plan positions, any direction): (x, y, z)."""
+    if getattr(w, "piers_drawn", False) and not getattr(w.m, "tape", None):                 # w.piers_drawn = True: the boards as models (drawn.py)
+        with w.drawn("piers"):
+            return pier(w, *pts, wide=wide, tex=tex, trim=trim, every=every, posts=posts, rail=rail, tall=tall)
     P = [(*w.P(x, y), z) for x, y, z in pts]
     for (x0, y0, z0), (x1, y1, z1) in zip(P, P[1:]):
         L = math.dist((x0, y0), (x1, y1))

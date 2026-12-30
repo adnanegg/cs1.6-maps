@@ -6,3 +6,5 @@ hovering bare* * * 30 gondola on trestles
 hovering wash* * * * washing line between two walls
 buried sign_* * * * street plate, fixed to the wall, legible
 hole bare -92 321 -6 hairline cracks in the side of a small rowboat, a few pixels, seen in a picture
+hole bare * * * hairline between the boards of a boat, a few pixels
+hovering sign_* * * * oars on the wall that point the way, seen in a picture

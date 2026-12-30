@@ -318,15 +318,14 @@ def furnace(R=62, H=128):
     return m
 
 
-def vase(m, x, y, z, col, r=6, h=20, seed=0):
+def vase(m, x, y, z, col, r=6, h=20, seed=0, n=6):
     k = use(m, "vase_" + col)
     q = random.Random(seed)
     prof = q.choice((((.45, 0), (1, .3), (.95, .5), (.35, .78), (.6, 1)), ((.6, 0), (.35, .12), (.8, .5), (1, 1)), ((.7, 0), (1, .25), (.5, .6), (.28, .8), (.34, 1)), ((.4, 0), (.75, .4), (1, .75), (.8, 1))))
-    n = 6
     m.grid(k, [[(x + r * a * math.cos(t), y + r * a * math.sin(t), z + h * b) for t in np.arange(n) * math.tau / n] for a, b in prof], both=False)
 
 
-def shelf(L=120, h=84, seed=1, D=22):
+def shelf(L=120, h=84, seed=1, D=22, n=5):
     """Rack full of finished glass."""
     m, r = Mesh(), random.Random(seed)
     w = use(m, "wood")
@@ -337,7 +336,7 @@ def shelf(L=120, h=84, seed=1, D=22):
         x = -L / 2 + 13
         while x < L / 2 - 10:
             s = r.uniform(4, 7)
-            vase(m, x, D / 2, z + 3, r.choice(list(GLASS)), s, r.uniform(11, 20), r.random())
+            vase(m, x, D / 2, z + 3, r.choice(list(GLASS)), s, r.uniform(11, 20), r.random(), n)
             x += s * 2 + r.uniform(3, 7)
     return m
 

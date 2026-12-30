@@ -92,10 +92,22 @@ def bar(m, skin, x0, y0, z0, x1, y1, z1, faces="nsewtb", s=48):
     return m
 
 
+def as_model(f):
+    """w.houses_drawn = True: the boards of the houses are drawn as models (drawn.py)."""
+    def g(self, *a, **kv):
+        w = getattr(self, "w", None) or a[0]
+        if not getattr(w, "houses_drawn", False) or getattr(w.m, "tape", None) or kv.get("closed"):
+            return f(self, *a, **kv)
+        with w.drawn("houses", inside=("panel", "panelblue", "panelgreen", "rawboards", "floorwood", "eaves", "planks")):
+            return f(self, *a, **kv)
+    return g
+
+
 class House:
     """holes: (wall, u0, u1, z0, z1) with wall 's' 'n' (along u, v = -b/2, b/2), 'w' 'e' (gables), heights from the floor.
     windows: (wall, middle, height of the sill, wide, tall, look) on closed wall: look 'l' lit, 'd' dark. doors: (wall, middle, colour) shut ones."""
 
+    @as_model
     def __init__(self, w, x, y, yaw, a, b, z, eave=130, rise=None, wall="red", inner="panel", roof="snow", under="eaves", over=20, holes=(), windows=(), doors=(), closed=False, floor="planks", base=0, storeys=(), snow=9, name=None, floorhole=None):
         self.w, self.a, self.b, self.z, self.eave, self.yaw, self.at0 = w, a, b, z, eave, yaw, w.P(x, y)
         self.rise = rise or round(b / 2 * 1.04)                                    # a little more than 45 degrees: nobody stands on such a roof
@@ -165,6 +177,7 @@ class House:
     def top(self, side, u):
         return self.eave + (self.rise * (1 - abs(u) / (self.b / 2)) if side in "we" else 0)
 
+    @as_model
     def strip(self, side, u0, u1, t, at=None, tex=None, holes=None, low=0, high=None):
         """One wall with its openings, cut into upright pieces. side 'x' / 'y': an inner wall along u / v at `at`."""
         m = self.w.m
@@ -313,6 +326,7 @@ class House:
     def lamp(self, u, v, z, value=150, rgb=(255, 196, 124)):
         self.w.light(*self.T(u, v, self.z + z), value, rgb)
 
+    @as_model
     def solid(self, u0, v0, z0, u1, v1, z1, tex="NULL", to=None):
         m = self.w.m
         m.hull([self.T(u, v, self.z + z) for u in (u0, u1) for v in (v0, v1) for z in (z0, z1)], tex, m.small if to is None else to)
@@ -419,7 +433,7 @@ def buoys(n=6, seed=1, R=13, far=False):
     return m
 
 
-def boat(L=520, tris=1750):
+def boat(L=520, tris=1100):
     """Fishing smack: hull, wheelhouse, two masts. Bow along +y, keel at z = 0."""
     m, k = A.fit("sk_trawl2", tris, D=L, turn=180, size=256, at=(-L * .177, -L / 2, 0)), L / 520
     if "smackroof" not in m.skins:                                                              # the scan has an open frame for a roof
