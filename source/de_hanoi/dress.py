@@ -86,7 +86,9 @@ m.ent("func_illusionary", glow_, targetname="lamps", rendermode=2, renderamt=0) 
 for n_, a_ in (("lamps_on", 255), ("lamps_off", 0)):
     m.ent("env_render", targetname=n_, target="lamps", origin=m.nowhere, rendermode=2, renderamt=a_, rendercolor="0 0 0", renderfx=0)
 b = []
-m.box(-HALF + 64, -HALF + 64, -260, HALF - 64, HALF - 64, 150, "AAATRIGGER", b)
+E_ = HALF - 64
+for x0, y0, x1, y1 in ((-E_, -E_, E_, 1000), (-E_, 1480, E_, E_), (-E_, 1000, -800, 1480), (-128, 1000, E_, 1480)):      # not in the goods yard, where a team starts
+    m.box(x0, y0, -260, x1, y1, 150, "AAATRIGGER", b)
 m.ent("trigger_multiple", b, target="clock", wait=60)
 G.plan("clock", rumble=15, lamps_on=15, train=21, lamps_off=37.5)
 w.sounds = {"train": (H.rumble(), False)}

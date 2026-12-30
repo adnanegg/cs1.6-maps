@@ -25,6 +25,44 @@ def outline(low, axis, full, n=96):
     return (pic[0] & pic[1]).sum() / max(1, (pic[0] | pic[1]).sum())
 
 
+def signwall(w, taken, make, x, y, deg, z, rows, half=40, tall=27, reach=900):
+    """The wall for a sign that somebody at (x, y) reads who looks about towards deg: flat, free, not far, and above all turned towards the reader, or he sees only its edge.
+    Arrows count from the wall: whoever reads it stands before it. Returns (direction to look, direction the reader faces, rows with arrows, half the width, middle height)."""
+    best, found = None, None
+    for d in range(-80, 81, 5):
+        hit = w.wall_at(x, y, z, deg + d, reach)
+        if not hit:
+            continue
+        X, Y, n = hit
+        a = math.radians(deg + d)
+        slant = math.degrees(math.acos(min(1, -(n[0] * math.cos(a) + n[1] * math.sin(a)))))
+        far = math.dist((X, Y), w.P(x, y))
+        cost = abs(d) * .7 + slant + max(0, slant - 45) * 4 + far / 12 + (60 if far < 90 else 0)
+        if best is not None and cost >= best:
+            continue
+        back = math.degrees(math.atan2(-n[1], -n[0]))
+        turn = [(to - back + 180) % 360 - 180 for *_, to in rows]
+        out = [(*q[:3], 2 if abs(e) < 30 else -1 if e > 0 else 1) for q, e in zip(rows, turn)]
+        h, high = make.size(out) if hasattr(make, "size") else (half, tall * len(rows))
+        zm = max(z, w.ground(*w.P(x, y))[0] + 40 + high / 2) if high > 90 else z
+        z0 = zm - high / 2
+        if any(math.dist((X, Y), t[:2]) < h + t[2] + 6 and z0 < t[4] and z0 + high > t[3] for t in taken):
+            continue
+        px, py = np.array((X, Y)) + n * 24 - np.array(w.P(0, 0))
+        ok = True
+        for u in (-h, -h / 2, 0, h / 2, h):
+            for z_ in (z0 + 2, zm, z0 + high - 2):
+                q = w.wall_at(px - n[1] * u, py + n[0] * u, z_, back, 40)
+                ok = ok and q is not None and abs(math.dist(q[:2], (X + 24 * n[0] - n[1] * u, Y + 24 * n[1] + n[0] * u)) - 24) < 1.5
+        if ok:
+            best, found = cost, (deg + d, back, out, h, zm, slant)
+    if not found:
+        raise SystemExit(f"no free wall for a sign at {(x, y)} towards {deg}")
+    if found[5] > 55:
+        print("WARNING, sign seen from the side:", (x, y), round(found[5]))
+    return found[:5]
+
+
 class Dress:
     def __init__(self, w, lighter=(), gone=()):
         """lighter: {name: triangles} of heavy solid things (no leaves) that get a simpler copy from 850 units on, made here. lab/weigh.py tells which are worth it. gone: small things of the rooms that nobody can make out across the map; they are not drawn from 1700 units on."""
@@ -110,18 +148,9 @@ class Dress:
         rows = [q for q in rows if q[2]]                           # only the sites are shown; other places one learns
         if not rows:
             return
-        def turned(deg):
-            d = [(to - deg + 180) % 360 - 180 for *_, to in rows]
-            return [(*q[:3], 2 if abs(e) < 30 else -1 if e > 0 else 1) for q, e in zip(rows, d)]
-        if hasattr(make, "size"):                                  # waysigns: a thing that points up needs its length in height
-            half, high = make.size(turned(deg))
-        else:
-            high = tall * len(rows)
-        z = max(z, self.w.ground(*self.w.P(x, y))[0] + 40 + high / 2) if high > 90 else z
-        deg = self.clear(x, y, deg, z - high / 2, half, high, reach)
-        out = turned(deg)
+        deg, face, out, half, z = signwall(self.w, self.taken, make, x, y, deg, z, rows, half, tall, reach)
         self.wall("sign_" + "_".join(f"{q[1][:4].strip()}{q[3]}" for q in out), lambda: make(out), x, y, deg, z, half * 2, 40)
-        self.w.meta.setdefault("plates", []).append((out, *self.w.P(x, y), deg, z))
+        self.w.meta.setdefault("plates", []).append((out, *self.w.P(x, y), face, z))
         print("sign", out, "at", (x, y), "seen towards", deg)
 
     def front(self, name, mesh, *p, size=(64, 96)):
