@@ -95,18 +95,22 @@ for k, (x, y, d, z) in enumerate(((1700, 2700, 270, 262), (1960, 2750, 90, 262),
 _o = wall("oven", lambda: M.oven(trim("rose", .98)), 2780, 1420, 62, 32, 200, 200, (58, 56, 90))
 w.model("smoke", M.smoke, _o[0] + _o[3][0] * 11, _o[1] + _o[3][1] * 11, 222), w.light(round(_o[0] + _o[3][0] * 84), round(_o[1] + _o[3][1] * 84), 76, 90, (255, 150, 70))
 
-# ------------------------------------------------------------ street plates where the way splits: (standing at, looking to, height, rows of (Arabic, Latin, site, where it lies))
+import waysigns  # noqa: E402
+# ------------------------------------------------------------ the way to the sites where the way splits: (standing at, looking to, height, rows of (Arabic, Latin, site, where it lies))
 TAN, FUN, SOUK, KAS = ("دار الدباغ", "TANNERY", "A"), ("الفندق", "FUNDUQ", "B"), ("السوق", "SOUK", ""), ("القصبة", "KASBAH", "")
 for x, y, deg, z, rows in ((1170, 1130, 50, 118, ((SOUK, 135), (TAN, 0))), (1490, 2720, 60, 236, ((FUN, 0),)), (2740, 1420, 20, 136, ((FUN, 100), (TAN, 330))), (2480, 2700, 60, 232, ((FUN, 0),)), (3560, 1190, 20, 104, ((TAN, 0),)),
                            (3640, 2760, 270, 250, ((TAN, 0), (FUN, 180))), (4430, 2480, 0, 220, ((KAS, 90), (TAN, 270))), (2900, 3740, 200, 330, ((FUN, 285), (SOUK, 270))), (4420, 3560, 0, 312, ((TAN, 270),)), (4250, 4250, 330, 392, ((TAN, 285),)), (3240, 4200, 180, 368, ((FUN, 225),))):
-    deg = clear(x, y, deg, z - 27 * len(rows) // 2, 40, 27 * len(rows))
-    out_ = []
+    rows = [q for q in rows if q[0][2]]                            # only the sites are shown; other places one learns
+    if not rows:
+        continue
+    mk, out_ = waysigns.make("medina"), []
+    half, high = mk.size([(*q, 2 if abs((to - deg + 180) % 360 - 180) < 30 else 1) for q, to in rows])
+    deg = clear(x, y, deg, z - high / 2, half, high)
     for (ar, la, le), to in rows:
         d_ = (to - deg + 180) % 360 - 180
         out_.append((ar, la, le, 2 if abs(d_) < 30 else -1 if d_ > 0 else 1))
-    wall("sign_" + "_".join(f"{q[1][:3]}{q[3]}" for q in out_), lambda: M.signs(out_), x, y, deg, z, 80, 40)
+    wall("sign_" + "_".join(f"{q[1][:3]}{q[3]}" for q in out_), lambda: mk(out_), x, y, deg, z, 72, 40)
     print("sign", out_, "at", (x, y), "seen towards", deg)
-wall("name_a", lambda: M.signs([("دار الدباغ", "TANNERY", "A", 0)], 92), 4480, 1420, clear(4480, 1420, 90, 54, 48, 32), 70, 96, 20), wall("name_b", lambda: M.signs([("الفندق", "FUNDUQ", "B", 0)], 92), 2920, 2640, clear(2920, 2640, 60, 214, 48, 32), 230, 96, 20)
 wall("slate", lambda: M.slate(("الكريدي", "غدا", "CREDIT?", "TOMORROW")), 1700, 2660, clear(1700, 2660, 280, 176, 18, 40), 176, 40, 44)
 
 # ------------------------------------------------------------ house fronts

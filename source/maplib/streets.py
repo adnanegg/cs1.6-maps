@@ -107,11 +107,19 @@ class Dress:
     def sign(self, make, x, y, deg, z, rows, half=40, tall=27, reach=900):
         """Street plates: rows of (upper line, lower line, site letter, direction in which it lies). `make` gets rows with the arrow worked out: 2 ahead, -1 left, 1 right.
         lab/arrows.py reads the printed lines and walks the routes."""
-        deg = self.clear(x, y, deg, z - tall * len(rows) // 2, half, tall * len(rows), reach)
-        out = []
-        for a, b, c, to in rows:
-            d = (to - deg + 180) % 360 - 180
-            out.append((a, b, c, 2 if abs(d) < 30 else -1 if d > 0 else 1))
+        rows = [q for q in rows if q[2]]                           # only the sites are shown; other places one learns
+        if not rows:
+            return
+        def turned(deg):
+            d = [(to - deg + 180) % 360 - 180 for *_, to in rows]
+            return [(*q[:3], 2 if abs(e) < 30 else -1 if e > 0 else 1) for q, e in zip(rows, d)]
+        if hasattr(make, "size"):                                  # waysigns: a thing that points up needs its length in height
+            half, high = make.size(turned(deg))
+        else:
+            high = tall * len(rows)
+        z = max(z, self.w.ground(*self.w.P(x, y))[0] + 40 + high / 2) if high > 90 else z
+        deg = self.clear(x, y, deg, z - high / 2, half, high, reach)
+        out = turned(deg)
         self.wall("sign_" + "_".join(f"{q[1][:4].strip()}{q[3]}" for q in out), lambda: make(out), x, y, deg, z, half * 2, 40)
         self.w.meta.setdefault("plates", []).append((out, *self.w.P(x, y), deg, z))
         print("sign", out, "at", (x, y), "seen towards", deg)

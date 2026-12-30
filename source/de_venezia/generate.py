@@ -154,9 +154,9 @@ for x, y, t in ((5, 1.5, "giallo"), (1, 5, "rosa"), (9.5, 3.5, "rosso"), (12, 3.
 w.add("rung", F_.surface("rusty_metal_02", 64, 64, .95, (.95, 1, 1.06), .4), 1)
 
 # ------------------------------------------------------------ teams, sites
-T0, C0 = w.P(4.75 * 128, 5.4 * 128), w.P(34 * 128, 32.6 * 128)
-for n, (x, y), z, t, yaw in (("T", T0, 0, 1, 0), ("CT", C0, 0, 2, 200)):
-    w.spawns(t, [x + d for d in (-150, -50, 50, 150)], [y + d for d in (-120, -40, 40, 120)], z, yaw, (x - 300, y - 250, z, x + 300, y + 250, z + 160))
+T0, C0 = w.P(4.3 * 128, 5.4 * 128), w.P(24.85 * 128, 28.25 * 128)
+for n, (x, y), z, t, yaw, X_, Y_ in (("T", T0, 0, 1, 0, (-150, -50, 50, 150), (-120, -40, 40, 120)), ("CT", C0, 0, 2, 180, range(-332, 340, 95), (-38, 38))):      # the counter-terrorists stand in two rows on the quay
+    w.spawns(t, [x + d for d in X_], [y + d for d in Y_], z, yaw, (x + min(X_) - 90, y + min(Y_) - 60, z, x + max(X_) + 90, y + max(Y_) + 60, z + 160))
     w.meta["starts"][n] = (x, y, z)
 C = lambda v: (v + HALF) / 80  # noqa: E731
 for k, n, p, z, (dx, dy) in (("A", "GONDOLAS", (6.6, 26.6), 0, (2.6, 2.6)), ("B", "GLASS", (35, 6.5), 0, (3.4, 2.8))):

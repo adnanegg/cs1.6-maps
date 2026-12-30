@@ -70,13 +70,14 @@ m.hull([(round(X + 70 * math.cos(a)), round(Y + 70 * math.sin(a)), z) for a in n
 m.ent("func_ladder", b_)
 w.ghosthull([(round(X + 34 * math.cos(a)), round(Y + 34 * math.sin(a)), z) for a in np.linspace(0, math.tau, 9)[:-1] for z in (120, 128)])
 
-# ------------------------------------------------------------ names on the houses and street plates
+# ------------------------------------------------------------ names on the houses, the way to the sites
+import waysigns  # noqa: E402
 wall("name_pool", lambda: V.letters("БАССЕЙН"), 11.6, 11, 90, 138, 250, 46), wall("name_shop", lambda: V.letters("ГАСТРОНОМ", 30), 36, 13, 90, 128, 250, 46), wall("name_school", lambda: V.letters("ШКОЛА № 3", 26, (60, 92, 116)), 21.4, 12.8, 90, 118, 200, 40)
 wall("name_post", lambda: V.letters("ПОШТА", 28, (60, 92, 116)), 20, 35.375, 0, 128 + 112, 150, 40), wall("name_house", lambda: V.letters("ЭНЕРГЕТИК", 44), 29, 14, 90, 270, 330, 60)
 POOL, FAIR, SCH, BUS = ("БАСЕЙН", "POOL", "A"), ("ПАРК", "FUNFAIR", "B"), ("ШКОЛА", "SCHOOL", ""), ("АВТОСТАНЦІЯ", "BUS STATION", "")
 for x, y, deg, z, rows in ((29.9, 5.4, 60, 120, ((POOL, 180), (FAIR, 90))), (15, 7, 100, 110, ((POOL, 150),)), (26.8, 13.4, 90, 110, ((POOL, 180), (FAIR, 45))), (5.75, 19, 0, 110, ((POOL, 270),)), (31.6, 19.5, 0, 110, ((FAIR, 90),)), (36, 12, 0, 110, ((FAIR, 90), (POOL, 170))),
                            (16.6, 32, 180, 240, ((POOL, 270),)), (21.5, 32, 0, 240, ((FAIR, 0), (POOL, 250))), (5.4, 25, 180, 110, ((POOL, 270),)), (28, 27, 180, 240, ((POOL, 210),)), (14, 22, 270, 110, ((POOL, 250), (SCH, 0))), (27.6, 25.4, 90, 220, ((FAIR, 0),))):
-    D_.sign(V.signs, x * 128, y * 128, deg, z if (x, y) in ((14, 22), (27.6, 25.4)) else z + 21, [(*a, to) for a, to in rows])
+    D_.sign(waysigns.make("pripyat"), x * 128, y * 128, deg, z if (x, y) in ((14, 22), (27.6, 25.4)) else z + 21, [(*a, to) for a, to in rows])
 
 # ------------------------------------------------------------ house fronts: roof edges, balconies, entrances
 count = [0, 0, 0]

@@ -202,44 +202,6 @@ def cargonet(w=92, h=80):
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
 
 
-def board(name, letter="", arrow=0):
-    """Name painted on a ship's plank. arrow as in soviet.plate: 1 to the reader's right, -1 left, 2 straight on."""
-    from PIL import ImageFont
-    W, H = 512, 112
-    im = F_.surface("old_planks_02", W, W, .95, (1.05, 1, .9), turn=1).crop((0, 60, W, 60 + H))
-    ink = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(ink)
-    x0, x1 = 24, W - 24
-    if arrow:
-        c = x1 - 34 if arrow != -1 else x0 + 34
-        p = [(-34, -8), (6, -8), (6, -26), (36, 0), (6, 26), (6, 8), (-34, 8)]
-        p = [(-a, b) for a, b in p] if arrow == -1 else [(b, -a) for a, b in p] if arrow == 2 else p
-        d.polygon([(c + a, H / 2 + b) for a, b in p], fill=255)
-        x0, x1 = (x0, x1 - 84) if arrow != -1 else (x0 + 84, x1)
-    t = f"{letter}  {name}" if letter else name
-    s = 58
-    while d.textlength(t, font=ImageFont.truetype(FONT, s)) > x1 - x0:
-        s -= 2
-    d.text(((x0 + x1) / 2, H / 2), t, font=ImageFont.truetype(FONT, s), fill=255, anchor="mm")
-    r = np.random.default_rng(len(name) + arrow)
-    n = Image.fromarray((r.random((H // 4, W // 4)) * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)
-    a = np.array(ink) / 255 * (.72 + .28 * (np.array(n) > 90))
-    im = np.array(im).astype(float)
-    im = im * (1 - a[..., None]) + np.array((226, 218, 196.)) * a[..., None]
-    return Image.fromarray(im.clip(0, 255).astype(np.uint8)).resize((256, 56), Image.LANCZOS)
-
-
-def boards(rows, wide=92):
-    m = Mesh()
-    use(m, "dark")
-    h = wide * 56 / 256
-    for i, (_, name, letter, arrow) in enumerate(rows):
-        z = (len(rows) / 2 - i - 1) * (h + 3)
-        face(m, m.skin(f"plank{i}", board(name, letter, arrow)), -wide / 2, z, wide / 2, z + h, 3)
-        bar(m, "dark", -wide / 2, 0, z, wide / 2, 2.8, z + h, "ewtb")
-    return m
-
-
 def sea(rgb=(38, 92, 96)):
     """Calm water, repeats without a seam."""
     n, t = 256, np.arange(256) / 256 * math.tau

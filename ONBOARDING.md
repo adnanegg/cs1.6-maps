@@ -26,7 +26,7 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 - **Quiet, natural sound.** No wind, hum, creaking, scraping or other one-off noises; nothing synthetic that can be heard as such. A few cleaned bird calls and a little water with silence between are enough (`medina.bed`, `medina.clean`).
 - **One or two things per street,** not a row of props. Few doors (de_medina went from 89 to 26). Nothing where it does not belong, such as cars in a medina.
 - **Every bombsite has its own mark, made of something that belongs there** (`maplib/sitemarks.py`, put up with `Dress.site`): a dyed cloth in the tannery, floats on a net in the fish hall, the letter bent from mine rail. Not a panel, never the same thing in two maps, no jokes on boards. A new map gets two new ones.
-- **People must find their way:** a few plates with arrows at the forks (`medina.signs`). Test every arrow against the shortest walk.
+- **People must find their way, but never by a panel.** The owner rejected framed plates with a letter badge, a printed name and an arrow ("AI panels"), and then also the same letter and arrow in seven kinds of paint. The way to A and B is shown by **a different object in every map** (`waysigns.py`: oar, signal arm, tiles, pennant, bent tin, pointed plank, stencil); a new map gets a new function in `KIND`. Only at forks, only A and B. Test every arrow against the shortest walk (`lab/arrows.py`).
 - **What looks climbable has to be climbable:** stall roofs, ledges, wells. Prove it with `lab/drive.sh`.
 - **Rooms are furnished**, there are roofs, ladders, ropes, sewers, shortcuts, big shapes. No vast empty places. Fighting comes first: nothing may block fair movement or hide a player unfairly.
 - **A sense of place:** every area looks and plays differently, with height, landmarks, cover and choices on the way. No long flat corridors that players only run through.
@@ -47,6 +47,7 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 | `town.py` | crooked old towns from polygons: `place`, `lane` (steps by themselves), `inside`, `roofway`, `quarter` (who owns which wall, with a painted foot), `rungs`; `wall_at` and `fronts` give the finished walls for dressing |
 | `medina.py` | pieces of a North African town: doors, lattice windows, eaves, awnings, stalls, wool, cut tiles, smoke; `recorded` and `loop` for real sounds |
 | `soviet.py` | pieces of a Soviet town: panel walls, half-painted walls, balconies, doors, Cyrillic letters, big wheel, bumper cars, wall units, dosimeter ticks |
+| `waysigns.py` | what points to A and B, one kind of object per map; `python3 waysigns.py out.png` draws them all |
 | `streets.py` | class `Dress(w)`: `at`, `wall`, `clear`, `sign`, `solid`, `freeladder`. Use it to furnish any town map |
 | `lab/walks.py` | steers a real player through every doorway, window, ladder and flight of steps and lists what did not arrive; ladders and jumps go into `<map>/walks.py` |
 | `lab/pieces.py` | contact sheet of pieces of any module with their triangle counts; it also shows faces that look away, the game does not |

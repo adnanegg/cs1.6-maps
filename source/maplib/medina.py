@@ -622,53 +622,6 @@ def slippers(n=3, odd=False, seed=1):
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 
-def plate(arabic, latin, letter="", arrow=0):
-    """Street plate in blue enamel. arrow: 1 points to the reader's right, -1 left, 2 straight on, 0 none."""
-    from PIL import ImageFont
-    W, H = 512, 176
-    im = Image.new("RGB", (W, H), (28, 60, 108))
-    d = ImageDraw.Draw(im)
-    pale = (222, 216, 198)
-    d.rounded_rectangle((9, 9, W - 10, H - 10), 16, outline=pale, width=5)
-    x0, x1 = 28, W - 28
-    if arrow:
-        c = x1 - 34 if arrow in (1, 2) else x0 + 34
-        p = [(-34, -9), (4, -9), (4, -28), (36, 0), (4, 28), (4, 9), (-34, 9)]
-        p = [(-a, b) for a, b in p] if arrow == -1 else [(b, -a) for a, b in p] if arrow == 2 else p
-        d.polygon([(c + a, H / 2 + b) for a, b in p], fill=pale)
-        x0, x1 = (x0, x1 - 82) if arrow in (1, 2) else (x0 + 82, x1)
-    if letter:
-        c = x0 + 34 if arrow != -1 else x1 - 34
-        d.ellipse((c - 34, H / 2 - 34, c + 34, H / 2 + 34), fill=(164, 44, 34), outline=pale, width=4)
-        d.text((c, H / 2), letter, font=ImageFont.truetype(FONT, 46), fill=pale, anchor="mm")
-        x0, x1 = (x0 + 80, x1) if arrow != -1 else (x0, x1 - 80)
-    for t, y, size, kw in ((arabic, 58, 56, dict(direction="rtl", language="ar")), (latin, 124, 44, {})):
-        while size > 14 and d.textlength(t, font=ImageFont.truetype(FONT, size), **kw) > x1 - x0:
-            size -= 2
-        d.text(((x0 + x1) / 2, y), t, font=ImageFont.truetype(FONT, size), fill=pale, anchor="mm", **kw)
-    r = random.Random(latin + letter)
-    for x, y in ((18, 18), (W - 18, 18), (18, H - 18), (W - 18, H - 18)):                        # rust around the screws and on chipped edges
-        k = r.randint(7, 15)
-        d.ellipse((x - k, y - k, x + k, y + k), fill=(104, 58, 34)), d.ellipse((x - 5, y - 5, x + 5, y + 5), fill=(60, 50, 44))
-    for _ in range(4):
-        x, k = r.randint(20, W - 20), r.randint(8, 18)
-        y = r.choice((2, H - 3))
-        d.ellipse((x - k, y - k * .6, x + k, y + k * .6), fill=(96, 56, 36))
-    return grain(im.resize((256, 88), Image.LANCZOS), "rusty_painted_metal", .28)
-
-
-def signs(rows, wide=74):
-    """Plates one under the other; the middle is the origin. rows: arguments for plate()."""
-    m = Mesh()
-    h = wide * 88 / 256
-    e = use(m, "iron")
-    for i, a in enumerate(rows):
-        z = (len(rows) / 2 - i - 1) * (h + 3)
-        face(m, m.skin(f"plate{i}", plate(*a)), -wide / 2, z, wide / 2, z + h, 2.5)
-        bar(m, e, -wide / 2, 0, z, wide / 2, 2.4, z + h, "ewtb")
-    return m
-
-
 def slate(lines, w=30, h=38):
     """Shopkeeper's blackboard in chalk."""
     from PIL import ImageFont

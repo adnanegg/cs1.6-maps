@@ -73,7 +73,7 @@ shape("south road", ((14.25, .5), (26.75, 0), (27.25, 5.25), (14.25, 5.5)), R1, 
 stairs("south steps west", [(14.4, 3, R1), (11.2, 3, 0)], 230, None, "concrete", sky=860), stairs("south steps east", [(26.9, 2.5, R1), (30.3, 2.5, 0)], 230, None, "concrete", sky=860)
 
 stairs("north steps west", [(14, 36, R1), (10.7, 36, 0)], 230, None, "concrete", sky=860), stairs("north steps east", [(26.4, 36, R1), (29.8, 36, 0)], 230, None, "concrete", sky=860)
-stairs("north steps track", [(17.75, 33.5, R1), (17.75, 30, 0)], 150, None, "concrete", sky=860), out("track corner north", 17, 28.75, 19, 30.25)
+stairs("north steps track", [(17.75, 33.5, R1), (17.75, 30, 0)], 150, None, "concrete", sky=860), shape("goods yard", ((14.25, 28.1), (19, 28.1), (19, 30.25), (16.9, 30.25), (16.9, 31.75), (14.25, 31.75))), alley("yard way", (15.4, 28.4), (15.5, 26.8), wide=130)
 # ------------------------------------------------------------ west: alleys, workshop yard (A)
 shape("yard south", ((8.5, 1.5), (11.6, 1.75), (11.4, 5), (8.75, 5.25))), alley("west alley a", (10.5, 4.6), (11.9, 7), (11.6, 9.5), (12.9, 12)), alley("cross a", (12.4, 12.4), (15, 13.3), (17, 12.9), (19.5, 13.2))
 alley("west alley b", (12.9, 12), (12.5, 14.5), (12.7, 17), (12.6, 19.8)), alley("cross b", (12.6, 19.2), (15.5, 19.6), (17.2, 19.1), (19.5, 19.4)), alley("west alley c", (12.7, 19.8), (13.1, 22.5), (12.3, 25.4), (12.9, 27.3))
@@ -121,9 +121,9 @@ for x, y, t in ((16.5, 10.5, "yellow"), (12.9, 9, "ochre"), (16.5, 16, "mint"), 
 w.add("rung", F_.surface("rusty_metal_02", 64, 64, .95, (.95, 1, 1.06), .4), 1)
 
 # ------------------------------------------------------------ teams, sites
-T0, C0 = w.P(20.5 * 128, 1.9 * 128), w.P(20 * 128, 34.9 * 128)
-for n, (x, y), z, t, yaw in (("T", T0, R1, 1, 90), ("CT", C0, R1, 2, 270)):
-    w.spawns(t, [x + d for d in (-150, -50, 50, 150)], [y + d for d in (-120, -40, 40, 120)], z, yaw, (x - 300, y - 250, z, x + 300, y + 250, z + 160))
+T0, C0 = w.P(20.5 * 128, 1.9 * 128), w.P(17.4 * 128, 29.18 * 128)
+for n, (x, y), z, t, yaw, i, j in (("T", T0, R1, 1, 90, 1, 1), ("CT", C0, 0, 2, 0, 1, .7)):
+    w.spawns(t, [x + d * i for d in (-150, -50, 50, 150)], [y + d * j for d in (-120, -40, 40, 120)], z, yaw, (x - 300, y - 250, z, x + 300, y + 250, z + 160))
     w.meta["starts"][n] = (x, y, z)
 C = lambda v: (v + HALF) / 80  # noqa: E731
 for k, n, p, z, (dx, dy) in (("A", "WORKSHOP", (8.3, 18.7), 0, (3.0, 3.4)), ("B", "MARKET", (35.2, 19.2), 0, (3.2, 3.2))):

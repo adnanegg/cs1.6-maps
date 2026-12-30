@@ -209,31 +209,3 @@ def warning():
         m.quad(k if n > 0 else p, (a, y, 42), (b, y, 42), (b, y, 82), (a, y, 82), (0, 0, 1, 1), (0, n, 0))
     return m
 
-
-def signs(rows, wide=84):
-    """Thick dark timbers on the wall, lettered by hand. rows: (place, second line, site letter, arrow)."""
-    import hanoi as H
-    from PIL import ImageDraw, ImageFont
-    m = Mesh()
-    h = wide * 84 / 256
-    for i, (t, low, c, arrow) in enumerate(rows):
-        im = Image.new("RGB", (512, 168), (98, 66, 44))
-        d, ink = ImageDraw.Draw(im), (228, 206, 160)
-        x0, x1 = 22, 490
-        x = x1 - 34 if arrow != -1 else x0 + 34
-        p = [(-34, -8), (4, -8), (4, -28), (38, 0), (4, 28), (4, 8), (-34, 8)]
-        p = [(-a, b) for a, b in p] if arrow == -1 else [(b, -a) for a, b in p] if arrow == 2 else p
-        d.polygon([(x + a, 84 + b) for a, b in p], fill=ink)
-        x0, x1 = (x0, x1 - 84) if arrow != -1 else (x0 + 84, x1)
-        if c:
-            q = x0 + 34 if arrow != -1 else x1 - 34
-            d.ellipse((q - 36, 48, q + 36, 120), fill=ink), d.text((q, 84), c, font=ImageFont.truetype(FONT, 50), fill=(84, 54, 36), anchor="mm")
-            x0, x1 = (x0 + 80, x1) if arrow != -1 else (x0, x1 - 80)
-        s = 54
-        while d.textlength(low, font=ImageFont.truetype(FONT, s)) > x1 - x0:
-            s -= 2
-        d.text(((x0 + x1) / 2, 84), low, font=ImageFont.truetype(FONT, s), fill=ink, anchor="mm")
-        z = (len(rows) / 2 - i - 1) * (h + 2)
-        H.face(m, m.skin("plank" + low[:4].strip() + c + str(arrow), H.grain(im.resize((256, 84), Image.LANCZOS), "weathered_planks", .5)), -wide / 2, z, wide / 2, z + h, 4)
-        H.bar(m, m.skin("plankedge", F_.surface("weathered_planks", 32, 32, .6, (1, .8, .62))), -wide / 2, 0, z, wide / 2, 4, z + h, "ewtb")
-    return m
