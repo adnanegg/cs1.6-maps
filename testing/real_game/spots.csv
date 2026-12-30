@@ -76,3 +76,10 @@ de_lofoten,heavy,4,75,1312,206,270,1309,14930
 de_lofoten,heavy,5,1038,1738,206,225,1281,14623
 de_lofoten,heavy,6,-512,-2138,62,90,1000,15398
 de_lofoten,typical,7,762,-812,-136,45,309,6736
+de_updraft,heavy,1,-1225,938,214,270,1282,1054
+de_updraft,heavy,2,-2038,1775,72,315,1289,766
+de_updraft,heavy,3,-2062,-2000,54,45,1055,964
+de_updraft,heavy,4,-1538,-2000,54,90,977,996
+de_updraft,heavy,5,-1288,1862,54,270,1027,698
+de_updraft,heavy,6,-1862,-412,54,45,928,1100
+de_updraft,typical,7,1062,-750,54,90,261,110

@@ -14,7 +14,9 @@ The first run (`RESULTS.md`) showed that some maps are far too slow. It took sin
 
 ## Part 1: the spots (most important)
 
-`spots.csv` has 77 views: 11 maps, each with 6 heavy ones and a typical one. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
+**`de_updraft` is new and comes first:** it was built light on purpose, and its numbers decide how the next maps are built. Also try its three rising winds (at x -262 y 6, x -1152 y 557, x 2099 y -1382): run in, and note whether you land on the roof.
+
+`spots.csv` has 84 views: 12 maps, each with 6 heavy ones and a typical one. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
 
 At each view:
 
