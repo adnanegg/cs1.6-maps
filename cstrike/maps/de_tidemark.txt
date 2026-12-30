@@ -1,0 +1,7 @@
+TIDEMARK
+
+Terrorists: blow up the sea fort (A) or the tide mill (B).
+Counter-Terrorists: you start at the customs yard.
+The round begins at low water: walk across the sand. After 45 seconds the sea
+comes back: the flats are slow to wade, the gully is deep enough to dive,
+and the floating bridges to the fort rise into place. A minute later it leaves again.

@@ -90,3 +90,10 @@ de_moonbase,heavy,4,-2200,1738,-42,315,1088,1418
 de_moonbase,heavy,5,-1712,2188,-42,315,1083,1330
 de_moonbase,heavy,6,325,388,54,180,442,4181
 de_moonbase,typical,7,-1850,988,7,270,256,790
+de_tidemark,heavy,1,-1025,-1075,42,45,1483,2175
+de_tidemark,heavy,2,1325,812,26,180,1336,2613
+de_tidemark,heavy,3,-1862,362,54,0,1397,2047
+de_tidemark,heavy,4,25,-1250,54,90,1346,1751
+de_tidemark,heavy,5,-2050,-1800,54,45,883,3608
+de_tidemark,heavy,6,-1400,62,54,0,1336,1487
+de_tidemark,typical,7,575,-938,-10,180,558,68
