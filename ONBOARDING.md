@@ -119,6 +119,24 @@ sky rooms under the map, one per version, and `lod.py` writes into the visibilit
 World culling: `lod.py` shoots rays from everywhere a player's eyes can be and drops leaves nobody can see.
 Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` in `lod.py`, texture scale (big scale = fewer splits).
 
+## What the well-known maps have in common
+
+Measured with `lab/flow.py` on seven maps that everybody knows (dust2, inferno, train, nuke, cbble, aztec, italy). Only these numbers were taken, no layout and no texture; do not copy either. Aim for them in every new map, **before** dressing it.
+
+| | Well-known maps | Our first eight |
+|---|---|---|
+| Lead of the defenders at a site | mostly 7 to 13 s, the closest 3 s (aztec) | 0 to 8 s, on Corsair the attackers are first |
+| Places where the teams can meet | 4 or 5 | 4 to 10 |
+| First meeting when all run | 7 to 14 s | 10 to 19 s |
+| Ways into a site | 1 to 4 | 2 to 6 |
+| From A to B | 12 to 21 s | 13 to 31 s |
+| Longest lines of sight (one spot in ten sees farther) | 1700 to 2500 | 1300 to 3200, Amazon 4800 |
+
+- The defenders must have time to take places, or every round is a chance meeting. Put their start between the sites, not opposite the attackers.
+- Few places to meet, each with a face of its own, are better than many: players learn them and can plan. Rooms and floors belong **round** such a place, not as one more way past it.
+- Sites may differ: one easy to hold and one that has to be fought for is good.
+- Numbers for ladders, swims and closed doors are not in it (nuke's upper site is wrong for that reason).
+
 ## Limits and traps
 
 - clipnodes 32767, visleafs 8192, 512 models (precache), skins at most 256 colours and 512 pixels. World faces split every 240 texels.

@@ -14,6 +14,7 @@ First run `maplib/lab/setup_engine.sh` once (10 to 15 minutes, needs network and
 | `lab/unseen.py <map>` | things one bumps into but that the game does not draw there |
 | `lab/holes.py <map> [6] [count] [out.jpg]` | gaps in walls that one can see through, worst first, with a picture of each |
 | `lab/walks.py <map>` | a real player through every door, window, stair and narrow way |
+| `lab/flow.py <map>` | how a map plays: when each team reaches the sites, where they meet, ways into a site, lines of sight; remarks when it leaves the usual range |
 | `lab/draft.sh <map>` | generate and compile with quick light, about 1.5 minutes. Keeps `build/raw.keep` from before lod.py |
 | `lab/lod.sh <map>` | run lod.py again on `raw.keep` (after changing only lod.py) |
 | `lab/shots.sh <map> out.jpg "x y z pitch yaw" ...` | real engine pictures from any spot, up to 8 per minute |
