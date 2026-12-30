@@ -18,7 +18,9 @@ The first run (`RESULTS.md`) showed that some maps are far too slow. It took sin
 
 **Then `de_moonbase`**, built just as light. Also try what is new in it, and note what does not work: weight changes at the air locks (light outside, normal inside), a running jump from the west canyon onto the roof of the air lock (x -1754 y 371, look east), the glass over the greenhouse (stand on the roof at x -820 y 450, shoot a pane, drop in) and the glass lid over site B (x 1600 y -781).
 
-`spots.csv` has 91 views: 13 maps, each with 6 heavy ones and a typical one. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
+**Then `de_tidemark`**, where the sea comes in. The water starts to rise 45 seconds into the round, is up after 25 more, stays for a minute and runs out again. Test the views twice: with the sea out and with the sea in (say which). Also note: does the water rise in the second and third round too (a new round starts with the sea running out), do the two floating bridges carry a player up without hurting them (stand at x 0 y 1170 at 40 seconds), can you wade over the sand at high water with the head above it, swim in through the west door of the mill (x 1466 y -614) and come up the well in the fort (x -38 y 474).
+
+`spots.csv` has 98 views: 14 maps, each with 6 heavy ones and a typical one. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
 
 At each view:
 

@@ -123,8 +123,8 @@ class Checker:
             dist = float(e["distance"])
         else:
             lo, hi = self.b.bounds(e)
-            y = vec(e, "angles")[1]
-            axis = 2 if y in (-1, -2) else 0 if abs(math.cos(math.radians(y))) > 0.5 else 1
+            pitch, y = vec(e, "angles")[:2]
+            axis = 2 if y in (-1, -2) or abs(pitch) == 90 else 0 if abs(math.cos(math.radians(y))) > 0.5 else 1
             dist = hi[axis] - lo[axis] - 2 - float(e.get("lip", 0))
         return 2 * dist / float(e["speed"]) + float(e.get("wait", 0)), dist
 
@@ -155,6 +155,8 @@ class Checker:
                         self.need(int(e["spawnflags"]) & (1 if c == "func_wall_toggle" else 2), f"{name} starts on")
                     if c.startswith("func_door"):
                         cycle, _ = self.cycle(e)
+                        if int(e.get("spawnflags", 0)) & 32 and float(e.get("wait", 0)) < 0:          # goes and comes back by turns (maplib/tide.py): it only has to arrive
+                            cycle = (cycle + 1) / 2
                         self.need(all(q - p >= cycle - 0.05 for p, q in zip(ts, ts[1:])), f"{name} fired while moving, cycle {cycle:.2f}")
                         end = max(end, ts[-1] + cycle)
             users = [e for e in b.ents if e.get("target") == mm["targetname"] or e["classname"] == "path_corner" and e.get("message") == mm["targetname"]]

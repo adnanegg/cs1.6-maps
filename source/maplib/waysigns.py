@@ -329,8 +329,26 @@ def tape(m, letter, arrow, v0):
         strip(a, b, 5.5, up)
 
 
+def rope(m, letter, arrow, v0):
+    """Tidemark: a ship's rope nailed to the wall, bent into the letter and the arrow"""
+    p = Pen(m, arrow, v0)
+    im = F_.dyed("hessian_230", (196, 158, 98), 32, 64, (0, 0, .3, .3), contrast=.9)
+    d = ImageDraw.Draw(im)
+    for i in range(-4, 9):
+        d.line((-4, i * 12, 36, i * 12 + 22), fill=(118, 86, 48), width=3)
+    k = m.skin("rope", im)
+
+    def lay(P, at=p.at):
+        m.tube(k, [at(*q, 3) for q in P], [2.7] * len(P), 4, 1, 18)
+    lay([(-10, 0), (44, 0)]), lay([(27, 15), (45, 0), (27, -15)])
+    x, _, z = p.at(-32, 0)
+    up = lambda s, t, y=0: (x - s, y, z + t)  # noqa: E731
+    for P in {"A": [[(-11, -15), (0, 15), (11, -15)], [(-7, -4), (7, -4)]], "B": [[(-9, -15), (-9, 15), (4, 14), (8, 8), (3, 1), (-8, 0)], [(3, 1), (10, -7), (5, -14), (-9, -15)]]}[letter]:
+        lay(P, up)
+
+
 # map: the thing, how long it is, how wide, whether it needs its length in height when it points up
-KIND = {"moonbase": (tape, 104, 36, 1), "venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0), "updraft": (vane, 98, 38, 1)}
+KIND = {"tidemark": (rope, 106, 36, 1), "moonbase": (tape, 104, 36, 1), "venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0), "updraft": (vane, 98, 38, 1)}
 
 
 def make(name):

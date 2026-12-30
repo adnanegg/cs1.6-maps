@@ -26,7 +26,7 @@ python3 maplib/lab/descend.py "$M" > "$B/test_ladders.txt" 2>&1; L=$(tail -1 "$B
 if [ -f "$B/placed.npz" ]; then
     python3 maplib/lab/props.py "$M" > "$B/test_props.txt" 2>&1; F=$(cd maplib/lab && python3 -c "import sys, tour; print(len(tour.open_flags(sys.argv[1])))" "$M"); say things "$F flags that nobody has looked at"; [ "$F" = 0 ] || BAD=1
 else say things "this map keeps no list of its things"; fi
-for c in unseen:drawn holes:holes; do                                     # things one cannot see but bump into; gaps in the walls. A right one goes into looked.txt after a look at its picture
+for c in unseen:drawn holes:holes sunk:floors; do                                     # things one cannot see but bump into; gaps in the walls; floors a player sinks into. A right one goes into looked.txt after a look at its picture
     python3 "maplib/lab/${c%:*}.py" "$M" > "$B/test_${c%:*}.txt" 2>&1; R=$?; L=$(tail -1 "$B/test_${c%:*}.txt"); say "${c#*:}" "${L#*: }"
     [ $R = 0 ] || { BAD=1; grep -v "^$M" "$B/test_${c%:*}.txt" | head -5; }
 done

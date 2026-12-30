@@ -22,6 +22,7 @@ import world
 LAB = Path(__file__).resolve().parent
 ROOT = LAB.parents[1]
 MAP = sys.argv[1]
+HIGH = Path(tempfile.gettempdir()) / f"{MAP}_high_{__import__('os').getpid()}.bsp"           # the tide in (lab/hightide.py), for tests whose name begins with "high "
 f = lambda s: round(s * 60)  # noqa: E731
 
 
@@ -71,7 +72,7 @@ def run(tests, k):
     tmp = Path(tempfile.mkdtemp())
     (tmp / "s.txt").write_text(script(tests))
     r = subprocess.run([str(LAB / "drive.sh"), MAP, str(tmp / "o.jpg"), str(tmp / "s.txt")], capture_output=True, text=True,
-                       env={**__import__("os").environ, "LIM": "110", "FPS": "1000", "SIZE": "-width 320 -height 200"})        # game time is fixed per frame: same walk, six times as fast
+                       env={**__import__("os").environ, "LIM": "110", "FPS": "1000", "SIZE": "-width 320 -height 200", **({"BSP": str(HIGH)} if tests[0][0].startswith("high ") else {})})        # game time is fixed per frame: same walk, six times as fast
     shutil.rmtree(tmp, ignore_errors=True)
     way, last, end = {}, {}, {}
     for line in r.stdout.splitlines():
@@ -166,17 +167,21 @@ def main():
     names = {t[0] for t in tests}
 
     def parts(tests):
+        tests = sorted(tests, key=lambda t: t[0].startswith("high "))
         groups = [[]]
         for t in tests:                                          # as many as fit: the engine's command buffer holds 32768 bytes, more is lost without a word
-            if len(waits(groups[-1] + [t])) > 26000:
+            if len(waits(groups[-1] + [t])) > 26000 or (groups[-1] and groups[-1][-1][0].startswith("high ") != t[0].startswith("high ")):
                 groups.append([])
             groups[-1].append(t)
         return groups if groups[0] else []
 
+    if any(t[0].startswith("high ") for t in tests):
+        subprocess.run([sys.executable, str(LAB / "hightide.py"), str(ROOT / MAP / "build" / f"{MAP}.bsp"), str(HIGH)], check=True)
     with ThreadPoolExecutor(3) as ex:
         go = lambda tests: [(t, q) for res in ex.map(run, parts(tests), range(999)) for t, q in res if q]  # noqa: E731
         bad = go(tests)
         left = go([t for t, _ in bad][::-1])                     # once more, in another order
+    HIGH.unlink(missing_ok=True)
     for t, _ in bad:
         if t[0] not in [q[0][0] for q in left]:
             print("only at the second try:", t[0])

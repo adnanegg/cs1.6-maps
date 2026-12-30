@@ -259,6 +259,11 @@ class Town(Wild):
                                     lo, hi = max(q0, z0), min(q1, z1)
                                     if hi > lo:
                                         t = q.wall or (self.quarters[home][2] if home is not None else self.style[0])
+                                        if isinstance(t, tuple) and t[0] is None:                           # (None, foot, height): the house's own wall above, this foot below
+                                            o = self.quarters[home][2] if home is not None else self.style[0]
+                                            t = (o[0] if isinstance(o, tuple) else o, *t[1:])
+                                            if hi <= q.z0 + (q.base or 0) + t[2] + 8:                         # a low step or quay: all foot
+                                                t = (t[1], None, 0)
                                         t, foot, tall = t if isinstance(t, tuple) else (t, None, 0)          # (wall, foot of the wall, its height)
                                         v = look.setdefault((a, b), [])
                                         edge = q.z0 + (q.base or 0) + tall

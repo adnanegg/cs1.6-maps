@@ -1,0 +1,4 @@
+walk mill 1361 -614 -64   the west door of the mill stands 64 above the flat on purpose: only at high water one swims in (walks.py: high into the mill)
+walk salt 973 -964 -64   the same for the sea door of the salt store (walks.py: high into the salt store)
+hovering sign_* * * * ship's rope nailed to the wall
+hovering mark_shell_a * * * cockle shells set in mortar on the wall
