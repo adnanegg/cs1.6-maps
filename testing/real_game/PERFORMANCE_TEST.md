@@ -1,0 +1,58 @@
+# Performance test in the original game: what to measure next
+
+The first run (`RESULTS.md`) showed that some maps are far too slow. It took single readings at spawns and bombsites while the PC was in use. **Steady 100 fps with 10 bots now decides whether a map is finished**, so this test has to be solid. It decides which maps get cut, and by how much.
+
+**Test the released maps in `cstrike/` on the branch `main`.** The branch `to-test` holds work that is paused; leave it out.
+
+## Rules
+
+- PC idle: no other programs, on mains, the power plan written down. Game in the foreground, normal priority, full screen, the owner's usual resolution.
+- Same settings for every map. Uncapped: `fps_max 999` and `developer 1` (without it this build stays at 100), `sv_cheats 1`, `r_speeds 1`.
+- `de_dust2`, `de_inferno` and `de_aztec` come from the owner's own game. Do not add files of the game to this repository.
+- Put the owner's settings back afterwards.
+- Report what was measured. If something could not be measured, say so; no estimates in the result tables.
+
+## Part 1: the spots (most important)
+
+`spots.csv` has 77 views: 11 maps, each with 6 heavy ones and a typical one. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
+
+At each view:
+
+1. Set the camera there, wait 2 seconds, then measure for 5 seconds. Note the median fps, the **slowest 1% of frames** (as fps), and `wpoly` and `epoly` from `r_speeds`.
+2. Do this **without bots**, then **with 10 bots** that stand still (`bot_stop 1` or `bot_zombie 1`) and are not in the picture.
+3. Three rounds over the whole list, in a different order of maps each time, so that a slow phase of the PC does not hit one map only.
+
+If time is short: first all maps with 10 bots, then the round without bots.
+
+## Part 2: what costs the time
+
+At heavy view 1 of `de_venezia`, `de_corsair`, `de_hanoi`, `de_lofoten` and `de_inferno`, without bots. Change one thing, measure, change it back, measure again:
+
+| Change | Question |
+|---|---|
+| `r_drawentities 0` | how much are models (this also hides doors and water) |
+| look straight down | what is left when almost nothing is in view |
+| 640x480 | processor or graphics chip |
+| AMX Mod X and plugins off | how much are the plugins |
+| 10 bots that stand, then 10 that play | bots as such, and their thinking |
+
+## Part 3: a real round
+
+On every map, 10 bots play for 3 minutes while the camera follows one of them, changing every 20 seconds. Note the median, the slowest 1%, the share of time below 100 fps and below 60 fps, and where the five slowest moments were (x, y, z, yaw).
+
+## What to deliver
+
+1. `testing/real_game/results/spots.csv`: the same rows with `round, bots, fps_median, fps_low1, wpoly, epoly` added, one line per measurement.
+2. `testing/real_game/results/RESULTS.md`: PC, game build, resolution and settings; one table per part; a short conclusion that separates what is sure from what is guessed; what was not done.
+3. A picture of the slowest view of each map, with `r_speeds` visible.
+4. Commit to `main` (no force-push). Change nothing in `cstrike/` or `source/`.
+
+## How it is judged
+
+| Result with 10 bots | Verdict |
+|---|---|
+| slowest 1% at 100 or more in all heavy views | passes |
+| median at 100 or more, slowest 1% below | trim those views |
+| median below 100 | cut hard, or change the layout |
+
+If an original map also misses a line, that line is wrong for this PC: say so, and the originals become the measure.
