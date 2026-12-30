@@ -1,6 +1,6 @@
 # Handover, 30 December 2026
 
-> **State after this file was written:** the first test in the original game showed that most maps are too slow (`testing/real_game/`). Work on the 8 older maps is **paused** until `PERFORMANCE_TEST.md` has results.
+> **State after this file was written:** the first test in the original game showed that most maps are too slow (`testing/real_game/`). Work on the 8 older maps was **paused** until `PERFORMANCE_TEST.md` had results: they are now in `testing/real_game/results/RESULTS.md` (all maps but `de_moonbase` and `de_tidemark`).
 > The branch `to-test` holds their next sources (new starts on Hanoi, Venezia, Corsair and Amazon, a different kind of way sign per map in `waysigns.py`) and the newest builder. The released files of those maps in `cstrike/` are still the ones described below.
 > `de_updraft` is new and released; its source and `skyland.py` are on `to-test`.
 > `de_moonbase` is the newest, released the same way; its source and `lunar.py` are on `to-test`. 
