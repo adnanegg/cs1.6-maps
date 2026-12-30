@@ -9,3 +9,4 @@ buried deadtree 2330 1740 23 grows out of a slope
 buried lodge 480 2480 48 the model is only the roof and the gables, the walls are blocks
 hovering mark_wovenmat * * * mat with the letter, hangs on the wall of the boat house
 walk trap -2408 2008 -88 open water beside a rock, one swims away; the test only jumps
+hole bare -1158 -2714 59 what stops a player under the bent trunk; the ground is drawn

@@ -9,7 +9,7 @@
 3. If you had an older `de_amazon`, delete the folder `models/de_amazon` before copying. The new bot file `maps/de_amazon.nav` is included.
 4. Start a game on any `de_...` map from the list.
 
-Most ladders and wooden crates are the ones of the original game (Corsair and Lofoten have their own wooden ladders): the maps name them and your game loads them from its own `.wad` files (nothing of the game is in here). If a map stops with "couldn't open ... .wad", that file is missing in your `cstrike` folder.
+Most ladders and wooden crates are the ones of the original game (Corsair and Lofoten have their own wooden ladders): the maps name them and your game loads them from its own `.wad` files (nothing of the game is in here). They need `halflife.wad` (in the game's `valve` folder) and `cs_dust.wad` (in `cstrike`), which every copy of the game has.
 
 ## Maps
 
@@ -30,9 +30,9 @@ On the bomb + hostages maps the Counter-Terrorists win when the time runs out, s
 
 ## Status
 
-- Every map passes the automatic checks in `source/maplib` (reachability, spawns, timings, sight lines, polygon counts).
-- Bots played 13 to 15 minutes of game time on every map (the rebuilt `de_amazon`: only a few minutes) in the open source engine Xash3D FWGS with ReGameDLL_CS.
-- **`de_amazon` was rebuilt again**: new houses with panelled, furnished rooms, scanned props, and hidden terrain is no longer drawn. Estimated 70 to 107 fps in the worst direction of each spot on the test laptop (41 to 57 before). Not measured in the original game yet. See the [test guide](testing/de_amazon/PERFORMANCE.md).
+- Every map passes `lab/test.sh`: bots play full rounds, a real player walks through every door, window and stair and up and down every ladder, and other tests look for floating things, things that are not drawn and holes in walls. All of this ran in the open source engine Xash3D FWGS with ReGameDLL_CS, not in the original game.
+- Estimated speed on the test laptop: Opal, Medina and Pripyat above 100 fps everywhere; Hanoi 97, Venezia 84, Corsair 83 and Lofoten 79 at their slowest spots. See [HANDOVER.md](HANDOVER.md).
+- **`de_amazon` was rebuilt again**: new houses with panelled, furnished rooms, scanned props, and hidden terrain is no longer drawn. Estimated 68 to 111 fps in the worst direction of each spot on the test laptop (41 to 57 before). Not measured in the original game yet. See the [test guide](testing/de_amazon/PERFORMANCE.md).
 - Leading a hostage all the way to the rescue zone (`de_amazon`) is not yet confirmed.
 - 25 older maps were removed on 28 December 2026. They are in the git history: `git checkout 1a270c9 -- cstrike/maps/<map>.bsp cstrike/sound/<map> source/<map>`.
 
