@@ -3,6 +3,7 @@
 > **State after this file was written:** the first test in the original game showed that most maps are too slow (`testing/real_game/`). Work on the 8 older maps is **paused** until `PERFORMANCE_TEST.md` has results.
 > The branch `to-test` holds their next sources (new starts on Hanoi, Venezia, Corsair and Amazon, a different kind of way sign per map in `waysigns.py`) and the newest builder. The released files of those maps in `cstrike/` are still the ones described below.
 > `de_updraft` is new and released; its source and `skyland.py` are on `to-test`.
+> `de_moonbase` is the newest, released the same way; its source and `lunar.py` are on `to-test`. Next idea, not started: a research station on the sea bed.
 
 Read this first, then [ONBOARDING.md](ONBOARDING.md) (how everything works, the owner's rules, traps). This file says **where the work stopped** and what comes next.
 

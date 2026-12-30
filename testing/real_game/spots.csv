@@ -83,3 +83,10 @@ de_updraft,heavy,4,-1538,-2000,54,90,977,996
 de_updraft,heavy,5,-1288,1862,54,270,1027,698
 de_updraft,heavy,6,-1862,-412,54,45,928,1100
 de_updraft,typical,7,1062,-750,54,90,261,110
+de_moonbase,heavy,1,-1938,925,24,0,1416,2657
+de_moonbase,heavy,2,1788,-1025,54,135,924,2963
+de_moonbase,heavy,3,212,-1038,54,90,1075,1901
+de_moonbase,heavy,4,-2200,1738,-42,315,1088,1418
+de_moonbase,heavy,5,-1712,2188,-42,315,1083,1330
+de_moonbase,heavy,6,325,388,54,180,442,4181
+de_moonbase,typical,7,-1850,988,7,270,256,790
