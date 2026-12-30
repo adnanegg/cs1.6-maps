@@ -379,10 +379,11 @@ class Wild(Big):
 
     def settled(self, deep=16, high=10):
         bad = []
+        near = lambda z: {"near": z} if hasattr(self, "areas2") else {}  # noqa: E731     (a Town has floors above each other)
         for n, P, z, on in self.placed:
             c = P.mean(0)
             Q = [c + (p + (q - p) * t - c) * k for p, q in zip(P, np.roll(P, -1, 0)) for t in (0, .5) for k in (.9, .5)]
-            g = [self.ground(*q)[0] - z for q in Q]
+            g = [self.ground(*q, **near(z))[0] - z for q in Q]
             if on == "water":
                 if max(g) > 0:
                     bad.append(f"{n} at {c.round()}: runs aground, {max(g):.0f}")

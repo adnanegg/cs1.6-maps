@@ -16,7 +16,9 @@ The first run (`RESULTS.md`) showed that some maps are far too slow. It took sin
 
 **`de_updraft` is new and comes first:** it was built light on purpose, and its numbers decide how the next maps are built. Also try its three rising winds (at x -262 y 6, x -1152 y 557, x 2099 y -1382): run in, and note whether you land on the roof.
 
-`spots.csv` has 84 views: 12 maps, each with 6 heavy ones and a typical one. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
+**Then `de_moonbase`**, built just as light. Also try what is new in it, and note what does not work: weight changes at the air locks (light outside, normal inside), a running jump from the west canyon onto the roof of the air lock (x -1754 y 371, look east), the glass over the greenhouse (stand on the roof at x -820 y 450, shoot a pane, drop in) and the glass lid over site B (x 1600 y -781).
+
+`spots.csv` has 91 views: 13 maps, each with 6 heavy ones and a typical one. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
 
 At each view:
 

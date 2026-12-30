@@ -175,7 +175,7 @@ class Checker:
             self.need(b.leaves[b.leaf(vec(e))][0] == -1, f"{e['classname']} inside a wall at {e['origin']}")
         spawns = [vec(e) for c in ("info_player_start", "info_player_deathmatch") for e in b.of(c)]
         for e in b.ents:
-            if e.get("target", "").startswith("wild"):
+            if e.get("target", "").startswith("wild") or e["classname"] == "trigger_gravity":          # gravity only sets what a player weighs
                 continue
             if e["classname"].startswith(("func_door", "trigger_", "func_train", "func_break")) and e.get("model", "")[:1] == "*":
                 lo, hi = b.bounds(e)

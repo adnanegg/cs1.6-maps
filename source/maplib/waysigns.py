@@ -307,8 +307,30 @@ def vane(m, letter, arrow, v0):
     p.letter("vane" + letter, painted(letter, (40, 44, 50), .17, 8), -29, 27, 4.6)
 
 
+def tape(m, letter, arrow, v0):
+    """Moonbase: strips of grey repair tape, torn off and stuck on: an arrow, and the letter beside it"""
+    p = Pen(m, arrow, v0)
+    k = m.skin("tape", F_.dyed("hessian_230", (222, 104, 44), 64, 32, (0, 0, .3, .15), contrast=.7))
+    n = iter(range(99))
+
+    def strip(a, b, wide=6.5, at=p.at):
+        a, b = np.array(a, float), np.array(b, float)
+        d = (b - a) / np.linalg.norm(b - a)
+        o, y = np.array((-d[1], d[0])) * wide / 2, .7 + next(n) * .12
+        q = [at(*c, y) for c in (a - d * 2 - o, b + d * 2 - o * .9, b + d * 3.4 + o, a - d * 3 + o * .95)]
+        if sum(u[0] * v[2] - v[0] * u[2] for u, v in zip(q, q[1:] + q[:1])) > 0:
+            q = [q[1], q[0], q[3], q[2]]
+        m.quad(k, *q)
+    strip((-8, 0), (42, 0)), strip((26, 15), (44, 0)), strip((26, -15), (44, 0))
+    x, _, z = p.at(-32, 0)
+    up = lambda s, t, y=0: (x - s, y, z + t)  # noqa: E731
+    for a, b in {"A": [((-11, -15), (0, 15)), ((0, 15), (11, -15)), ((-6, -4), (6, -4))],
+                 "B": [((-9, -15), (-9, 15)), ((-9, 15), (7, 11)), ((7, 11), (-9, 1)), ((-9, 1), (10, -8)), ((10, -8), (-9, -15))]}[letter]:
+        strip(a, b, 5.5, up)
+
+
 # map: the thing, how long it is, how wide, whether it needs its length in height when it points up
-KIND = {"venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0), "updraft": (vane, 98, 38, 1)}
+KIND = {"moonbase": (tape, 104, 36, 1), "venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0), "updraft": (vane, 98, 38, 1)}
 
 
 def make(name):

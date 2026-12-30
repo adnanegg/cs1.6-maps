@@ -1,0 +1,7 @@
+MOONBASE
+
+Terrorists: blow up the launch pad (A) or the drill hall (B).
+Counter-Terrorists: you start in the garage of the base.
+Outside you weigh a third: one jump takes you over a crater or onto a roof,
+but you hang in the open for a long time. Inside the air locks all is normal,
+and everybody hears the doors.
