@@ -14,13 +14,15 @@ The first run (`RESULTS.md`) showed that some maps are far too slow. It took sin
 
 ## Part 1: the spots (most important)
 
-**`de_updraft` is new and comes first:** it was built light on purpose, and its numbers decide how the next maps are built. Also try its three rising winds (at x -262 y 6, x -1152 y 557, x 2099 y -1382): run in, and note whether you land on the roof.
+**What is left after the big test (`results/RESULTS.md`), in this order:** `de_moonbase` and `de_tidemark` (never measured), then the rebuilt `de_hanoi` and `de_medina` (made lighter after that test, same views plus the new 8 and 9), then `de_updraft` (only its winds changed). `de_aztec` once more in the same session as a yardstick. The other maps have not changed.
+
+**`de_updraft`:** two of its three rising winds (x -1152 y 557 and x 2099 y -1382) were set anew. Run into each from the south, and once more with a jump at the edge: you should come down on the roof without losing health.
 
 **Then `de_moonbase`**, built just as light. Also try what is new in it, and note what does not work: weight changes at the air locks (light outside, normal inside), a running jump from the west canyon onto the roof of the air lock (x -1754 y 371, look east), the glass over the greenhouse (stand on the roof at x -820 y 450, shoot a pane, drop in) and the glass lid over site B (x 1600 y -781).
 
 **Then `de_tidemark`**, where the sea comes in. The water starts to rise 45 seconds into the round, is up after 25 more, stays for a minute and runs out again. Test the views twice: with the sea out and with the sea in (say which). Also note: does the water rise in the second and third round too (a new round starts with the sea running out), do the two floating bridges carry a player up without hurting them (stand at x 0 y 1170 at 40 seconds), can you wade over the sand at high water with the head above it, swim in through the west door of the mill (x 1466 y -614) and come up the well in the fort (x -38 y 474).
 
-`spots.csv` has 98 views: 14 maps, each with 6 heavy ones and a typical one. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
+`spots.csv` has 101 views: 14 maps, each with 6 heavy ones and a typical one, `de_hanoi` two more and `de_medina` one more. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
 
 At each view:
 
