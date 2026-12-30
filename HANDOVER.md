@@ -64,6 +64,14 @@ Every line is the last full run on the released file. "Slowest views" come from 
 
 What was looked at in a picture and found right stands in `<map>/looked.txt`; a walk listed there counts as arrived.
 
+## First run in the original game (30 December 2026)
+
+All 8 maps load and run in the real game with the owner's plugins and 10 bots; no missing texture or model was seen. Details and pictures: [testing/real_game/RESULTS.md](testing/real_game/RESULTS.md).
+
+- **Slower than estimated**, in rough single readings: `de_lofoten` down to 35 fps (T spawn), `de_amazon` 36 (site in the plane), `de_corsair` 50, `de_venezia` 61, `de_pripyat` 74. Measure properly before changing the maps.
+- The bots' navigation reports ladder tops that are not connected: Corsair 9, Hanoi 3, Lofoten 1, Pripyat 1.
+- Not tested: sound, full matches, ladders as a player, hostage rescue, the special things of the maps. The owner still has to play them (point 1 below).
+
 ## What to do next, in this order
 
 1. The owner plays each map for five minutes in the real game: does it load, do ladder and crates look right, fps at the slowest views above.
