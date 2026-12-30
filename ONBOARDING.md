@@ -112,6 +112,10 @@ The owner looks at colours. Judge them in engine pictures with full light (`LIGH
 
 ## Performance
 
+**Speed comes first.** The first test in the original game (`testing/real_game/RESULTS.md`) gave Opal and Hanoi 99 fps, but Venezia 61, Corsair 50, Amazon 36 and Lofoten 35 at their slowest, far below the estimate. `lab/cost.py` is too optimistic: use it to compare views, never to promise a number.
+A map is finished only when it was measured in the original game. Aim at Opal's level: at most about 4,000 model triangles and 1,000 to 1,500 world polygons in any view. Layout first, decoration last; detail comes from textures and light.
+Texture scale matters most for the world: the engine cuts walls into pieces by texture size, so a scale of 1 to 2 gives far fewer polygons than 0.5.
+
 Measured in the real game: frame ms = about 3 + 4.3 per 1,000 world polygons + 0.25 per 1,000 model triangles. The processor is the limit;
 resolution and texture size do not matter. `lab/cost.py` uses this, and it matched the real test of the old de_amazon at the spawns (45 to 51 estimated, 41 to 49 measured).
 
@@ -184,6 +188,10 @@ Measured with `lab/flow.py` on seven maps that everybody knows (dust2, inferno, 
 - Such a block also cuts away the ground face it stands in. Where the model bends up like a bridge (`kit.deadtree`), let the block begin above the ground.
 - Never leave out a face because "nobody looks there": the back of the last step, the back of a sign on a balcony. If in doubt draw it; the compiler drops what is inside something.
 - Trunks of trees on slopes need a root: a mesh that goes on 90 to 150 units below the ground.
+- A wall that bends by less than about 0.004 (rounding, where the border of two houses meets it) makes the compiler drop a strip of it: one sees the sky through the wall. `Town.unbent()` corrects this; de_updraft had 38 such places. Maps built before it get it at their next build.
+- `lab/holes.py` and `lab/walks.py` find what `bspcheck.py` does not (a tunnel shut by rock, a gap at the end of a bridge). Run both early, on a `fast` build.
+- `lab/flow.py` uses the routes that the bots learned. After moving a start, its times are old until `lab/test.sh <map> full` ran.
+- **Maps above the clouds** (`skyland.py`): a chasm is an area whose floor is sky, it costs nothing to draw. `updraft()` is a `trigger_push`. Let the player run in towards the roof: his own speed is kept, the wind does not turn him. Begin the wind right at the edge, end it a little below the roof, and test the landing in `walks.py`.
 - `lab/publish.sh <map> <pictures.jpg>` copies a tested map to `../cstrike` and makes the zip.
 
 ## Where things stand (December 2026)
@@ -198,6 +206,7 @@ Measured with `lab/flow.py` on seven maps that everybody knows (dust2, inferno, 
 - `de_hanoi`: new, a street with a running train (`hanoi.py`: lanterns, stalls, scooter, signal lamps; the train is a `func_train` with a clock in `generate.py`/`dress.py`). Passed the map checks, the walks, signs, the train (rails kill, the roof carries) and bot rounds; **not yet played by a person**. Estimated 93 fps or more in the worst direction of each spot.
 - `de_opal`: new, a desert mining town on three floors (`opal.py`: machine-cut sandstone, seams, bulbs, minecart, winch, showcase; `dress.py`: arched ceilings, leaning rocks, `tor`, tanks). Passed the map checks, 30 walks over every ramp, incline, shaft and tank, the generator, the jump into the hole (about 25 to 30 health) and bot rounds; **not yet played by a person**. Estimated 142 fps or more in the worst direction of each spot.
 - `de_lofoten`: new, a fishing village in the snow round a harbour (`lofoten.py`: `House` in boards with casings, stilts, racks of dried cod, boats, `crag`, `rock`, rendered mountains `shore`). Passed the map checks, 127 walks, 13 signs, bot rounds, and with a real player the hoist, the thin ice (shot through, then the dive) and the cornice that shuts the tunnel; **not yet played by a person**. Estimated 85 to 144 fps in the worst direction of each spot (T and the breakwater stay below 100).
+- `de_updraft`: new, a mountain village above the clouds, built to try how fast the builder makes a light map (`skyland.py`). About 1,100 model triangles in the heaviest view, a tenth of Lofoten. Passed all tests; **not yet measured in the original game, not yet played by a person**.
 - Next for de_amazon if it is not enough: shorten the long views along the river (west ford is the heaviest) with bends and hills.
 - Known and open: nobody has yet seen a bot lead a hostage all the way to the rescue zone; the thin white line that a tester saw at site A was never reproduced here.
 - Test guide and results: `../testing/de_amazon/`.

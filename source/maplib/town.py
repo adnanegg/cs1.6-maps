@@ -166,7 +166,7 @@ class Town(Wild):
         homelines = [h.exterior.intersection(near.buffer(26, join_style=2)) for h in homes if not h.is_empty]
         lines = [self.box.exterior, *[a.poly.exterior for a in self.areas2], *self.cuts, *[c.intersection(self.box) for c in homelines]]
         net = shapely.set_precision(unary_union(lines), 4)                      # a grid of 4 units: no slivers, and every crossing is a corner on both sides
-        net = shapely.set_precision(unary_union(net), 4)
+        net = self.unbent(shapely.set_precision(unary_union(net), 4))
         faces = [f for f in polygonize(net) if f.area > .5]
         tree = shapely.STRtree([a.poly for a in self.areas2])
         seeds = np.array([q[:2] for q in self.quarters], float).reshape(-1, 2)
@@ -184,6 +184,32 @@ class Town(Wild):
             if sum(b[0] for b in by) > .6 * f.exterior.length:
                 self.cells[i] = (f, home, self.cells[by[0][1]][2])
                 print("town: needle removed at", [round(v) for v in f.bounds])
+
+    @staticmethod
+    def unbent(net, least=.004, step=4):
+        """Rounding can bend a straight wall by a hair where another line meets it. The compiler then takes the blocks on both sides for one plane and drops
+        a strip of the wall: one sees the sky through it. Such a corner is moved by one step of the grid, away from the straight line."""
+        for _ in range(4):
+            to, moved = {}, {}
+            for g in getattr(net, "geoms", [net]):
+                C = [(int(x), int(y)) for x, y in g.coords]
+                for a, b in zip(C, C[1:]):
+                    to.setdefault(a, set()).add(b), to.setdefault(b, set()).add(a)
+            for v, near in to.items():
+                for a in near:
+                    for c in near:
+                        if a < c:
+                            p, q = (v[0] - a[0], v[1] - a[1]), (c[0] - v[0], c[1] - v[1])
+                            turn = p[0] * q[1] - p[1] * q[0]
+                            if turn and p[0] * q[0] + p[1] * q[1] > 0 and abs(turn) < least * math.hypot(*p) * math.hypot(*q):
+                                d = (c[1] - a[1], a[0] - c[0]) if turn > 0 else (a[1] - c[1], c[0] - a[0])        # to the outside of the bend
+                                moved[v] = (v[0] + math.copysign(step, d[0]), v[1]) if abs(d[0]) > abs(d[1]) else (v[0], v[1] + math.copysign(step, d[1]))
+            if not moved:
+                break
+            print("town:", len(moved), "walls bent by a hair, corrected")
+            net = shapely.transform(net, lambda A: np.array([moved.get((int(x), int(y)), (x, y)) for x, y in A], float).reshape(-1, 2))
+            net = shapely.set_precision(unary_union(net), 4)
+        return net
 
     @staticmethod
     def stack(here):
@@ -332,6 +358,8 @@ class Town(Wild):
 
     def prism(self, P, z0, z1, top, bottom, sides):
         """Upright block over a convex outline (counter-clockwise, whole numbers)."""
+        if "sky" in (top, *sides.values()) and top != bottom:                    # the end of the world in a chasm: a block is sky on all sides or on none
+            top = bottom = "sky"
         for i in range(len(P)):                                                  # a side that bends by a hair: the compiler takes both halves for one plane. Cut the block there
             a, b, c = P[i - 1], P[i], P[(i + 1) % len(P)]
             bend = abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]))

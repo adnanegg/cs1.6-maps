@@ -1,0 +1,7 @@
+# kind name x y z why     (lab/world.py: explained)
+floating balloon * * * moored balloon
+hovering sign_MILL2 * * * weather vane fixed to the wall
+hovering sign_DOCK2_MILL1 * * * weather vane fixed to the wall
+hovering sign_DOCK2_MILL-1 * * * weather vane fixed to the wall
+hovering sign_DOCK-1 * * * weather vane fixed to the wall
+hovering sign_DOCK1 * * * weather vane fixed to the wall

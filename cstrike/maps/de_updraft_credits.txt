@@ -1,0 +1,7 @@
+de_updraft: work by others
+
+Textures, crates, furniture and sky: Poly Haven (https://polyhaven.com), CC0.
+
+Sounds: clips marked CC0 in ESC-50 by K. J. Piczak (https://github.com/karolpiczak/ESC-50), made from:
+- binaural-birds-06-05-2013.flac (http://www.freesound.org/people/dwareing/sounds/187769/) by dwareing [CC0]
+- general birdsong.wav (http://www.freesound.org/people/keweldog/sounds/223127/) by keweldog [CC0]

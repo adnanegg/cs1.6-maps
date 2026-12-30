@@ -297,8 +297,18 @@ def stencil(m, letter, arrow, v0):
     m.quad(k, (42, .7, v0 - 21), (-42, .7, v0 - 21), (-42, .7, v0 + 21), (42, .7, v0 + 21))
 
 
+def vane(m, letter, arrow, v0):
+    """Updraft: an iron weather vane, the letter cut out of its tail"""
+    p = Pen(m, arrow, v0)
+    iron, edge, pale = m.skin("vane", F_.dyed("rusty_painted_metal", (52, 58, 64), 64, 64, keep=.15)), m.skin("vaneedge", F_.dyed("rusty_metal_02", (70, 66, 62), 32, 32)), m.skin("vanetail", F_.dyed("rusty_painted_metal", (206, 200, 184), 64, 64, keep=.15))
+    p.plate(pale, edge, [(-46, -18), (-14, -18), (-6, 0), (-14, 18), (-46, 18)], 2, 4)
+    p.plate(iron, edge, [(-6, -3), (30, -3), (30, 3), (-6, 3)], 2, 5)
+    p.plate(iron, edge, [(26, -13), (50, 0), (26, 13)], 2, 5)
+    p.letter("vane" + letter, painted(letter, (40, 44, 50), .17, 8), -29, 27, 4.6)
+
+
 # map: the thing, how long it is, how wide, whether it needs its length in height when it points up
-KIND = {"venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0)}
+KIND = {"venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0), "updraft": (vane, 98, 38, 1)}
 
 
 def make(name):

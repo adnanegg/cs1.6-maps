@@ -120,6 +120,19 @@ class Flow:
                 break
         return out.reshape(len(P), dirs)
 
+    def stood(self, P, D, over, step=40, drop=320):
+        """D, with every line longer than <over> cut back to the last place on it that has ground beneath: a look out over clouds or the sea is no line of fire"""
+        D, dirs = D.copy(), D.shape[1]
+        for i, k in zip(*np.nonzero(D > over)):
+            a = k * 2 * np.pi / dirs
+            r = np.arange(D[i, k] - step, 0, -step)
+            q = P[i] + r[:, None] * np.array([np.cos(a), np.sin(a), 0])
+            ground = np.zeros(len(r), bool)
+            for z in range(40, drop, 8):
+                ground |= self.bsp.solid(q - (0, 0, z))
+            D[i, k] = r[ground.argmax()] if ground.any() else 0
+        return D
+
 
 def look(path, seed=1):
     f, rnd, r = Flow(path), np.random.default_rng(seed), {}
@@ -132,6 +145,7 @@ def look(path, seed=1):
     r["fronts"] = [q for q in f.fronts() if q[0] < 25]
     P = f.spots(260, rnd)
     D = f.far(P)
+    D = f.stood(P, D, GOOD["line"])
     r["open"], r["long"], r["longest"] = float(np.median(D)), float(np.median(D.max(1))), float(np.quantile(D.max(1), .9))
     Q = f.spots(260, rnd)
     r["seen"] = float(np.mean([f.bsp.clear(p, Q, 16).mean() for p in P[:80]]) * f.size.sum() / 1e6)
