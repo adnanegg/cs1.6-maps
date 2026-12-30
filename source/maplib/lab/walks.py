@@ -3,6 +3,7 @@
 Doorways and windows come from build/meta.json ("gaps": name, box, floor heights on both sides, written by Town.finish).
 <map>/walks.py may add UNIT, MID (plan position of the middle of the world) and
     TESTS = [(name, (x, y, z), [step, ...], (x, y, z))]      None in the goal = any; goal numbers are met within 40 units, a goal ("<", v) or (">", v) within its side
+("land", x0, y0, x1, y1, z) instead of a goal: he must first come down inside this field at this height, without being hurt
 steps: ("go", yaw, seconds) ("jump", yaw, seconds) running jump, crouched in the air; ("climb", yaw, seconds) ladder; ("wait", seconds)"""
 import ast
 import json
@@ -90,6 +91,11 @@ def run(tests, k):
 
 
 def arrived(t, way, end):
+    if t[3][0] == "land":                                        # where he first comes down after his highest point, and not from so high that it hurts (580 units a second = 210 units)
+        _, x0, y0, x1, y1, z = t[3]
+        k = max(range(len(way)), key=lambda i: way[i][2])
+        p = next((q for w, q in zip(way[k + 1:], way[k + 2:]) if abs(q[2] - w[2]) < 1), end)
+        return x0 < p[0] < x1 and y0 < p[1] < y1 and abs(p[2] - z) < 4 and way[k][2] - z < 180
     if t[3] == "away":
         return any(math.dist(t[1][:3], q[:3]) > 60 for q in way)
     if met(t[3], end):
@@ -138,6 +144,9 @@ def main():
         u, (mx, my) = q.get("UNIT", 1), q.get("MID", (0, 0))
         side = lambda g, m: None if g is None else (g[0], g[1] * u - m) if isinstance(g, tuple) else g * u - m  # noqa: E731
         for n, (x, y, z), steps, g in q["TESTS"]:
+            if g[0] == "land":
+                tests.append((n, (x * u - mx, y * u - my, z), steps, ("land", g[1] * u - mx, g[2] * u - my, g[3] * u - mx, g[4] * u - my, g[5])))
+                continue
             tests.append((n, (x * u - mx, y * u - my, z), steps, (side(g[0], mx), side(g[1], my), g[2])))
     for x, y, z0, z1, yaw in meta.get("ladders", ()):            # from its foot, or swimming when that is under water, to the top
         a = math.radians(yaw)

@@ -2,10 +2,12 @@
 import random
 import medina as M
 import shapes as SH
+from venice import flat_view
 from paint import liquid
 
 rnd = random.Random(26)
 w.add("crate", M.pic("crate"), 1)
+w.lod_near = 400
 w.loose = []                                                                          # small crates break
 taken = []                                                                                     # wall spots in use: (x, y, half width, z0, z1) in the world
 
@@ -162,6 +164,8 @@ for a, b, lo, hi, tex, q, home, n in sorted(w.fronts(46), key=lambda f: (f[0][0]
                 p = spot(t, 32, z, z + 90)
                 if p is not None:
                     bay = r.random() < .3 and q.rank and not fort
+                    if f"win_{grille}{int(bay)}" not in w.middle:
+                        w.middle[f"win_{grille}{int(bay)}"] = w.simple[f"win_{grille}{int(bay)}"] = flat_view(M.window(grille, 52, 64, box=18 if bay else 0, hood=True))
                     w.model(f"win_{grille}{int(bay)}", lambda: M.window(grille, 52, 64, box=18 if bay else 0, hood=True), *p, z, yaw)
                     taken.append((*p, 32, z, z + 90))
                     count[2] += 1
@@ -203,6 +207,7 @@ w.crate(*w.P(640, 830), 64, 64, 0), w.crate(*w.P(704, 846), 48, 48, 0), w.crate(
 # ------------------------------------------------------------ one or two things per street
 def kiosk(x, y, z, yaw, L, col, seed, step):
     """Stall whose cloth roof carries people: crate, roof, and from there further up."""
+    w.middle[f"stall{seed}"] = w.simple[f"stall{seed}"] = M.stall(L, 54, col, seed, step, 4)
     at(f"stall{seed}", lambda: M.stall(L, 54, col, seed, step), x, y, z, yaw, (-L / 2, 0, 0, L / 2, 54, 42))
     X, Y = w.P(x, y)
     h = L / 2 + 8
@@ -276,7 +281,7 @@ at("potA", lambda: A.fit("planter_pot_clay", 100, 30, 30, 26, at=(-15, -15, 0), 
 # ------------------------------------------------------------ dyer's and tea seller's houses
 w.indoor = True
 bulb(3100, 1780, 188), bulb(3440, 1730, 188), bulb(3500, 1470, 150, 90, hang=False), bulb(3750, 3300, 300), bulb(3500, 3390, 276, 100, hang=False), bulb(2890, 1780, 164, 80, hang=False)
-wall("skein130", lambda: M.skeins(130, 3), 3100, 1780, 90, 170, 130, 5, off=6), at("bales1", lambda: M.bales(1), 3020, 1700, 64, 0, (50, 30, 54)), at("bales2", lambda: M.bales(2), 3170, 1870, 64, 5, (50, 30, 54)), at("loom", M.loom, 3110, 1880, 64, 180, (54, 6, 92)) if False else None
+wall("skein130", lambda: M.skeins(130, 3), 3100, 1780, 90, 170, 130, 5, off=6), at("bales1", lambda: M.bales(1), 3020, 1700, 64, 0, (50, 30, 54)), at("bales2", lambda: M.bales(2), 3170, 1860, 64, 5, (50, 30, 54)), at("loom", M.loom, 3110, 1880, 64, 180, (54, 6, 92)) if False else None
 rug(2, 3110, 1780, 64, 90)
 for x, y, c_ in ((3360, 1640, "red"), (3360, 1840, "blue"), (3530, 1720, "saff")):
     w.basin(*w.P(x, y), 26, 34, 64, 98, 92, "pit", "!dye" + c_, 8, amount=225)

@@ -112,12 +112,17 @@ The owner looks at colours. Judge them in engine pictures with full light (`LIGH
 
 ## Performance
 
-**Speed comes first.** The first test in the original game (`testing/real_game/RESULTS.md`) gave Opal and Hanoi 99 fps, but Venezia 61, Corsair 50, Amazon 36 and Lofoten 35 at their slowest, far below the estimate. `lab/cost.py` is too optimistic: use it to compare views, never to promise a number.
-A map is finished only when it was measured in the original game. Aim at Opal's level: at most about 4,000 model triangles and 1,000 to 1,500 world polygons in any view. Layout first, decoration last; detail comes from textures and light.
-Texture scale matters most for the world: the engine cuts walls into pieces by texture size, so a scale of 1 to 2 gives far fewer polygons than 0.5.
+**Speed comes first.** The big test in the original game (`testing/real_game/results/RESULTS.md`, 12 maps, 84 views) is the measure: a map is finished when its heaviest view has 100 fps with 10 bots, also in the slowest 1 % of the frames. De_aztec has 111 there.
+From those views, with 10 bots (a map left out of the fit is met within 17 %, single views can be 35 % off):
 
-Measured in the real game: frame ms = about 3 + 4.3 per 1,000 world polygons + 0.25 per 1,000 model triangles. The processor is the limit;
-resolution and texture size do not matter. `lab/cost.py` uses this, and it matched the real test of the old de_amazon at the spawns (45 to 51 estimated, 41 to 49 measured).
+- median frame ms = 1.9 + 3.6 per 1,000 world polygons + 0.21 per 1,000 model triangles
+- slowest 1 % ms = 3.5 + 4.8 per 1,000 world polygons + 0.32 per 1,000 model triangles
+
+So 100 fps in the slowest 1 % allows about 1,250 world polygons with 1,000 model triangles, 1,000 with 5,000, or 670 with 10,000. The processor is the limit; resolution and texture size do not matter.
+`lab/spots.py <map>` gives both numbers for the listed views and what fills them, `lab/heavy.py <map>` looks for the heaviest views (run it again after every change: another spot may be the worst now), `lab/weigh.py` names the heavy pieces.
+Layout first, decoration last; detail comes from textures and light.
+What made de_hanoi and de_medina lighter without changing how they look: every wall piece has a `w.middle` version (`venice.flat_view` for windows), it takes over earlier (`w.lod_near`), smaller groups (`w.sector_size` 440 instead of 640: by far the most), simple versions for furniture too (`w.lod_inner`, `w.lod_rooms`), and **HINT planes across long streets**: what a player gets is decided per cell of the compiler, by its nearest corner, and an open street is one cell of 700 units. Cut every 256 units (`de_hanoi/dress.py`, "short ones"), the view down the tracks went from 12,500 to 6,100 model triangles.
+Texture scale matters most for the world: the engine cuts walls into pieces by texture size, so a scale of 1 to 2 gives far fewer polygons than 0.5.
 
 How models get a level of detail: the engine has none, but it only sends models whose origin leaf is visible. Every sector's origins sit in tiny
 sky rooms under the map, one per version, and `lod.py` writes into the visibility table from where each room counts as seen.
@@ -148,6 +153,7 @@ Measured with `lab/flow.py` on seven maps that everybody knows (dust2, inferno, 
 - Every .mdl carries its own copy of its pictures: small sectors mean many copies.
 - `assets.py` warns "fell apart" when a scan loses its shape at low triangle counts: ask for more, or `pick=` one part.
 - Look at rooms from inside, standing, on every floor, and at the back of things: the owner notices bare backs, flat walls and torn scans.
+- The unseen body of a prop that reaches into a wall makes the compiler drop that piece of wall (a see-through panel behind the cloth rolls in de_medina). Keep bodies a few units off the wall; `lab/holes.py` finds it.
 - `lab/draft.sh` must finish its last step (`lod.sh`); a compile without it shows no models.
 - There is no good scan of a safe; `$` in a plan becomes a cupboard. The radio scan falls apart.
 - Bucket, suitcase, lantern and life jacket scans never simplify well.
@@ -191,7 +197,7 @@ Measured with `lab/flow.py` on seven maps that everybody knows (dust2, inferno, 
 - A wall that bends by less than about 0.004 (rounding, where the border of two houses meets it) makes the compiler drop a strip of it: one sees the sky through the wall. `Town.unbent()` corrects this; de_updraft had 38 such places. Maps built before it get it at their next build.
 - `lab/holes.py` and `lab/walks.py` find what `bspcheck.py` does not (a tunnel shut by rock, a gap at the end of a bridge). Run both early, on a `fast` build.
 - `lab/flow.py` uses the routes that the bots learned. After moving a start, its times are old until `lab/test.sh <map> full` ran.
-- **Maps above the clouds** (`skyland.py`): a chasm is an area whose floor is sky, it costs nothing to draw. `updraft()` is a `trigger_push`. Let the player run in towards the roof: his own speed is kept, the wind does not turn him. Begin the wind right at the edge, end it a little below the roof, and test the landing in `walks.py`.
+- **Maps above the clouds** (`skyland.py`): a chasm is an area whose floor is sky, it costs nothing to draw. `updraft()` is a `trigger_push`. Let the player run in towards the roof: his own speed is kept, the wind does not turn him. Begin the wind right at the edge, end it a little below the roof, and test the landing in `walks.py` with a goal ("land", field, height): where he first comes down, unhurt. A goal "past this line" let two winds through that threw people over the roof. The height of the column decides how high he flies (about twice its top), `drift` how far; try running, jumping at the edge and walking.
 - **Maps on the moon** (`lunar.py`): `Base` is a Town in open rock with modules of a base in it (their roofs are `roofway`s that must not overlap; it cuts away needles of rock left between roof and canyon). `gravity()` lays `trigger_gravity` over every bit of air (light under the open sky, normal in rooms; areas named in `dense` or `w.airless` the other way): no plugin. Call it after `carve_town()`. `airlock()` is a pair of doors that open by themselves. `relit()` lights a photo texture from its normal map, for ground whose colour is flat. `talus()` puts slopes at the foot of the cliffs.
 - With a third of the gravity a jump goes about 136 units up, 154 crouched, but from a standstill only about 140 units far: test jumps in `walks.py` close to the edge.
 - **Maps with a tide** (`tide.py`): `Tide` moves `func_water`, which is a slow door: `timer()` first (it sets the speed), then `sea()` for each basin and `pontoon()` / `raft()` for what floats. Keep wide ground at most 56 below high water, so that a player wades with the head above it: bots do not know that they drown. Only narrow gullies are deep. The water is one tint brush with a texture named `scroll...`, not `!`: that is a hundred times fewer polygons. `whole()` takes the crumbs off a coarsely simplified model.

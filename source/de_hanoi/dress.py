@@ -8,8 +8,9 @@ from gadgets import EVERYWHERE, Gadgets, LARGE, MEDIUM
 from medina import bed
 
 rnd = random.Random(1945)
-D_, G = Dress(w, dict(scooter=300, wallrack=110, rack=108, tyres=96, cart=400, bed=140, stall0=140, stall1=140, stall2=140, sofa=90)), Gadgets(m, w.name)
-D_.frail = {"barrel": (2, 60), "boxes": (1, 20), "plant": (4, 10), "fruit": (1, 20)}
+D_, G = Dress(w, dict(sign=60, lantern=34, lowtable0=34, lowtable1=34, lowtable2=34, table=70, tyres=70, signal=20, wallrack=110, rack=108, cart=400, stall0=140, stall1=140, stall2=140, sofa=90)), Gadgets(m, w.name)
+D_.frail = {"barrel": (2, 60), "boxes": (1, 20), "plant": (4, 10), "rice": (4, 20)}
+w.lod_near, w.lod_inner, w.lod_rooms, w.sector_size = 220, 180, 480, 440
 w.loose = []                                                                          # small crates break
 w.add("crate", M.pic("crate"), 1)
 c_ = lambda v: v * 128  # noqa: E731
@@ -44,6 +45,8 @@ for y in range(int(Y0) + 40, int(Y1) - 8, 64):
 for y, z in ((5.4, 0), (32.95, 0)):                                                                   # the tunnels go on in the dark
     B(19.4, y, 0, 21.6, y + .05, 156, "dark")
 
+for y in range(int(Y0) + 256, int(Y1) - 100, 256):                                                        # the open street is one long cell for the engine, and whoever stands in it would get everything along it
+    m.box(XT - 200, y, 0, XT + 200, y + 8, 420, {"south": "HINT", "*": "SKIP"}, m.world)                  # in full detail: cut it into short ones
 # ------------------------------------------------------------ the train: an engine and three coaches on their way through, and back again a minute later
 RUN, SPEED, TOP = 0, 400, 156
 cars = [("engine", H.engine, 590), ("coach", H.coach, 342), ("coach", H.coach, 342), ("coach", H.coach, 342)]
@@ -168,19 +171,22 @@ for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(46), key=lambda f: (f[0][0
 print("house fronts: %d shops, %d windows" % tuple(count[:2]))
 
 # ------------------------------------------------------------ over the street: wires, silk lanterns; washing in the alleys
-def over(name, mesh, x, y, z, yaw):
+def over(name, mesh, x, y, z, yaw, far=None):
     p, q = w.wall_at(c_(x), c_(y), z, yaw, 300), w.wall_at(c_(x), c_(y), z, yaw + 180, 300)
     if not p or not q or math.dist(p[:2], q[:2]) > 480:
         print(f"WARNING, nothing to tie {name} to at {(x, y, z)} yaw {yaw}")
         return
     L = round(math.dist(p[:2], q[:2]))
+    if far:
+        w.middle[f"{name}{L}"] = w.simple[f"{name}{L}"] = far(L)
     w.model(f"{name}{L}", lambda: mesh(L), (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z, math.degrees(math.atan2(p[1] - q[1], p[0] - q[0])))
 
 
 for y, z, yaw in ((9.2, 360, 6), (12.2, 372, -8), (15.4, 380, -3), (20.6, 366, -5), (24.2, 372, 8), (28.6, 360, -4)):
     over("cable", lambda L: H.cable(L), 20.5, y, z, yaw)
 for y, k in ((11, 0), (15.4, 1), (21.8, 0), (25.4, 1)):
-    over(f"lamps{k}", lambda L: H.lampstring(L, ("red", "gold", "red", "blue", "gold") if k else ("gold", "red", "blue", "red", "gold")), 20.5, y, 300, 0)
+    c = ("red", "gold", "red", "blue", "gold") if k else ("gold", "red", "blue", "red", "gold")
+    over(f"lamps{k}", lambda L: H.lampstring(L, c), 20.5, y, 300, 0, lambda L: H.lampstring(L, c, sides=4))
 for x, y, yaw, k in ((12.7, 13.6, 0, 1), (12.7, 24.4, 0, 2), (11.8, 29.6, 20, 3), (28.6, 14.6, 0, 4), (28.7, 24.6, 0, 5), (24.6, 16.6, 90, 6), (15.4, 19.5, 90, 7), (5.2, 27.4, 0, 8), (36.7, 8.4, 0, 9), (34.6, 28.8, 0, 1)):
     over(f"wash{k}", lambda L: M.washing(L, k), x, y, 236, yaw)
 
@@ -188,16 +194,19 @@ for x, y, yaw, k in ((12.7, 13.6, 0, 1), (12.7, 24.4, 0, 2), (11.8, 29.6, 20, 3)
 stool = H.stool
 barrel = lambda: A.fit("Barrel_01", -12, 34, 34, 48, at=(-17, -17, 0), size=128)  # noqa: E731
 from wild import potted as plant  # noqa: E402
-fruit = lambda: A.fit("sk_fruitbox", 220, 44, 32, 24, at=(-22, -16, 0), size=128)  # noqa: E731
-tyres = lambda: A.join(A.fit("old_tyre", 90, 38, 38, 12, at=(-19, -19, 0), size=128), A.fit("old_tyre", 90, 38, 38, 12, at=(-17, -20, 12), size=128), A.fit("old_tyre", 90, 38, 38, 12, at=(-20, -18, 24), size=128))  # noqa: E731
+rice = lambda: M.goods(4, 2)  # noqa: E731
+tyres = lambda: A.join(A.fit("old_tyre", 60, 38, 38, 12, at=(-19, -19, 0), size=128), A.fit("old_tyre", 60, 38, 38, 12, at=(-17, -20, 12), size=128), A.fit("old_tyre", 60, 38, 38, 12, at=(-20, -18, 24), size=128))  # noqa: E731
 boxes = lambda: A.join(A.fit("cardboard_box_01", 60, 44, 40, 34, at=(-40, -20, 0), size=128), A.fit("cardboard_box_01", 60, 40, 36, 30, at=(6, -14, 0), size=128, turn=90))  # noqa: E731
 table = lambda: A.fit("wooden_table_02", 200, 84, 50, 38, at=(-42, -25, 0), size=128)  # noqa: E731
-bed_ = lambda: A.fit("vintage_day_bed", 500, 150, 62, 60, at=(-75, 0, 0), size=128)  # noqa: E731
+bed_ = lambda: A.low(A.fit("vintage_day_bed", 500, 150, 62, 60, at=(-75, 0, 0), size=128), 140, "bed_near", 128)  # noqa: E731
 drawers = lambda: V.wallunit(("drawers", "drawers", "drawers"))  # noqa: E731
 glass = lambda: V.wallunit(("glass", "glass", "glass"))  # noqa: E731
 cart = lambda: A.fit("sk_banhmi", 1200, 90, 44, 84, at=(-45, -22, 0), size=256)  # noqa: E731
 
-w.middle["fruit"] = w.simple["fruit"] = A.fit("sk_fruitbox", 0, 44, 32, 20, at=(-22, -16, 0), size=128)
+w.middle["bed"] = w.simple["bed"] = A.fit("vintage_day_bed", 260, 150, 62, 60, at=(-75, 0, 0), size=128)
+w.middle["birdcage"] = w.simple["birdcage"] = H.cage(150)
+w.middle["scooter"], w.simple["scooter"] = H.scooter(220), H.scooter(150)
+w.middle["rice"] = w.simple["rice"] = A.low(rice(), 70, "low_rice", 64)
 w.middle["chest"] = w.simple["chest"] = A.fit("metal_tool_chest", 0, 60, 30, 48, at=(-30, 0, 0), size=128)
 
 
@@ -283,8 +292,8 @@ for x, y, yaw in ((17, 11, 0), (17.2, 17.3, 0), (17.4, 23.6, 90), (23.8, 13.8, 0
     at("rugfloor", rug, x, y, R1, yaw)
 for x, y, z in ((16.2, 10.4, 152), (17.8, 11, 152), (17, 10.4, R1 + 144), (16.6, 23, 152), (17.2, 24.4, R1 + 144), (17, 16.6, R1 + 144), (23.4, 12.8, 152), (24.8, 12.2, 152), (23.6, 25.6, 152), (24.8, 27.8, 152), (23.4, 27.6, 152), (24, 25.8, R1 + 144), (23.4, 28.4, R1 + 144), (24.4, 18.8, R1 + 144)):
     k = ("red", "gold", "blue")[int(x * 7 + y * 3) % 3]
-    w.middle["silk_" + k] = w.simple["silk_" + k] = H.silklamp(k, 14)
-    w.model("silk_" + k, lambda: H.silklamp(k, 14), *w.P(c_(x), c_(y)), z - 42, 0)
+    w.middle["silk_" + k] = w.simple["silk_" + k] = H.silklamp(k, 24)
+    w.model("silk_" + k, lambda: H.silklamp(k, 24), *w.P(c_(x), c_(y)), z - 42, 0)
 # signal room and pump room beside the tunnels
 put("rack", 16.4, 7, 90, 0), put("chest", 17.4, 6.8, 270, 0), at("table", table, 15.4, 7.3, 0, 0, (42, 25, 38)), put("rack", 24, 31.4, 270, 0), crate(25.1, 32.3, 64, 0), at("barrel", barrel, 23, 32.4, 0, 30, (15, 15, 48))
 
@@ -312,7 +321,7 @@ D_.freeladder(c_(31.6), c_(21.75) - 12, 0, 152, 270)
 for k, (x, y, yaw) in enumerate(((32.2, 15.6, 90), (32.2, 17.6, 90), (34.6, 15.2, 0), (36.4, 15.2, 0), (38.5, 16.6, 270), (38.5, 19.2, 270), (35.2, 20.7, 180))):
     at(f"stall{k % 3}", lambda: M.stall(120, 54, ("band_red+sand", "band_indigo+white", "band_green+sand")[k % 3], k % 3 + 3), x, y, 0, yaw, more=((-60, 4, 0, 60, 54, 40),))
 for x, y, yaw in ((33.6, 17.4, 10), (36.9, 18.6, 80), (36.6, 19.2, 0), (38.9, 14.4, 30), (32.6, 21.0, 0), (34.9, 25.6, 40), (36.6, 24, 90)):
-    at("fruit", fruit, x, y, 0, yaw, (22, 16, 22))
+    at("rice", rice, x, y, 0, yaw, (25, 14, 30))
 for x, y, s, z in ((33.7, 18.6, 64, 0), (36.6, 17, 64, 0), (39, 21, 64, 0), (38.9, 22.2, 48, 152), (33.4, 22.4, 48, 152), (36.6, 22.3, 64, 152)):
     crate(x, y, s, z)
 at("boxes", boxes, 38.2, 14.5, 0, 0, (42, 22, 36)), at("sacks", lambda: M.bales(0), 35.4, 22.35, 152, 0, (50, 30, 50))

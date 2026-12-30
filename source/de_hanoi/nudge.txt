@@ -36,3 +36,7 @@ crate -1395 -1939 0 -18
 crate -1382 -922 -16 0
 crate 1229 2227 gone
 plant -550 717 gone
+shop_woodteal -796 -1996 gone
+shop_woodteal 827 2054 gone
+shop_rollgreen -987 1996 gone
+wash4149 1106 -627 gone

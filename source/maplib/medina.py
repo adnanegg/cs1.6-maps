@@ -242,7 +242,7 @@ def lantern(arm=26):
     """Brass lantern on an iron arm; its top hangs at z = 0."""
     m = Mesh()
     i = use(m, "iron")
-    q = A.thing("sk_lantern_b", 384, 26)
+    q = A.thing("sk_lantern_b", 200, 26)
     P = np.array([c[0] for v in q.strips.values() for s in v for c in s])
     c = (P.min(0) + P.max(0)) / 2
     top = P[:, 2].max()
@@ -334,7 +334,7 @@ def goods(seed, n=3, spices=True):
     return m
 
 
-def stall(L=120, D=54, col="band_red+sand", seed=1, step=0):
+def stall(L=120, D=54, col="band_red+sand", seed=1, step=0, sides=6):
     """Market stall: a sloping table of bowls under striped cloth. step 1 or -1 adds a crate on that side, the way up onto the roof."""
     m, r = Mesh(), random.Random(seed)
     w, c = use(m, "wood"), use(m, col)
@@ -366,8 +366,8 @@ def stall(L=120, D=54, col="band_red+sand", seed=1, step=0):
         for j, y in enumerate((18, 38)):
             z = 42 - 12 * (y - 4) / (D - 4)
             with m.at(x, y, z - .6, roll=-math.degrees(math.atan2(12, D - 4))):                          # the bowls lie flat on the slope
-                m.lathe(use(m, "clay"), [(7, 0), (12, 5), (11, 6)], 7)
-                m.lathe(use(m, "wool_" + cols[(i * 2 + j) % 6]), [(11, 5), (5, 11), (0, 15)], 7)
+                m.lathe(use(m, "clay"), [(7, 0), (12, 5), (11, 6)][:1 + (sides > 4) * 2] + [(11, 6)] * (sides < 5), sides)
+                m.lathe(use(m, "wool_" + cols[(i * 2 + j) % 6]), [(11, 5), (5, 11), (0, 15)] if sides > 4 else [(11, 5), (0, 15)], sides)
     return m
 
 
@@ -589,7 +589,7 @@ def wellhead():
     m.tube(w, [(0, -66, 104), (0, 66, 104)], 5, 8, 1, 40), m.tube(s, [(0, -14, 104), (0, 12, 104)], 6.4, 8, 3, 10)
     m.tube(i, [(0, 74, 104), (0, 84, 104), (12, 84, 104), (12, 94, 104)], 1.4, 5)
     m.tube(s, [(-6, 0, 104), (-6, 0, 46)], .9, 4)
-    q = A.fit("wooden_bucket_01", 260, 20, 20, 24, size=64, at=(-16, -10, 24))
+    q = A.fit("wooden_bucket_01", 140, 20, 20, 24, size=64, at=(-16, -10, 24))
     return A.join(m, q)
 
 

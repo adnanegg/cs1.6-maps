@@ -541,6 +541,7 @@ class Wild(Big):
         global JOB
         JOB = lambda q: self.sector(q, sectors[q], rooms[q], sun, table)  # noqa: E731
         total, plan = np.zeros(4, int), []
+        inner, rooms_ = getattr(self, "lod_inner", 0), getattr(self, "lod_rooms", 900)       # w.lod_inner: from here on also things in rooms show their simpler version; w.lod_rooms: and from here on nothing
 
         def points(q):
             """Spots that stand for a plant when somebody asks whether it can be seen."""
@@ -564,8 +565,8 @@ class Wild(Big):
                 inside = key[0] == "house"
                 total += n
                 self.models[name], self.used[name] = n, 4
-                for body, (lo, hi) in enumerate(((0, 900 if inside else near), (near, far), (0, cover), (far, 1e6))):
-                    if not n[body] or inside and body:
+                for body, (lo, hi) in enumerate(((0, inner or rooms_), (inner, rooms_), (0, cover), (far, 1e6)) if inside else ((0, near), (near, far), (0, cover), (far, 1e6))):
+                    if not n[body] or inside and body > bool(inner):
                         continue
                     pts = [p for q in sectors[key] if (q[0][2] == "cover") == (body == 2) or body == 1 and q[0][1] for p in points(q)]
                     at = rooms[key][body]
@@ -641,7 +642,7 @@ class Wild(Big):
             elif tier == "prop" and np.ptp(np.array(near.bounds())[:, :2], axis=0).max() > 300:
                 lit = hi = .85
             for body, mesh in ((2 if tier == "cover" else 0, near), (1, far), (3, last)):
-                if mesh is None or inside and body:
+                if mesh is None or inside and body > bool(getattr(self, "lod_inner", 0)):
                     continue
                 for M in out:
                     for sk, img in mesh.skins.items():
@@ -793,7 +794,7 @@ class Wild(Big):
             f()
         self.crates_done()
         self.crowns()
-        self.harvest(self.sector_size)
+        self.harvest(self.sector_size, near=getattr(self, "lod_near", 480))        # w.lod_near: from here on things show their simpler version
         self.meta["off"] = (self.ox, self.oy)
         self.meta["zones"] = [(-HALF, -HALF, HALF, HALF, SLAB, self.sky_z)]
         self.meta["core"] = [(int(self.axis[i]), int(self.axis[j]), int(self.axis[a + 1]), int(self.axis[b + 1])) for i, j, a, b in self.rects(self.core)]

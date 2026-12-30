@@ -12,7 +12,9 @@ def along(name, z, goal, *p):
 X = Y = lambda v: v
 over = lambda v: (">", v - 6)  # noqa: E731
 TESTS = [
-    ("wind to the kite roof", (16.4, 15.5, 0), [("jump", 45, 3.2)], ((">", X(19.6)), None, over(HI))), ("wind to the loft roof", (10.8, 18.8, 0), [("jump", 86, 3.4)], (None, (">", Y(23.6)), over(HI))), ("wind to the mill roof", (35.9, 3.5, 0), [("jump", 90, 3.4)], (None, (">", Y(8.6)), over(ROOF))),
+    *((f"wind to the {n} roof from {round(a)}, {how}", (x - 2.5 * math.cos(math.radians(a)), y - 2.5 * math.sin(math.radians(a)), 0), [(how, a, 2.2, .62)] if how == "jump" else [(how, a, 2.6)], ("land", *field))
+      for n, x, y, turns, field in (("kite", 17.95, 17.05, (45, 60), (18.6, 16.5, 24.3, 21.5, HI)), ("loft", 11, 21.35, (75, 90, 105), (9.3, 22.3, 13.3, 26.1, HI)), ("mill", 36.4, 6.2, (80, 90), (29.7, 8.1, 37.3, 13.5, ROOF)))
+      for a in turns for how in ("go", "jump")),
     ("off the ledge without wind", (19.0, 14.9, 0), [("go", 0, 1.6), ("wait", 2)], (None, None, ("<", -200))),
     along("rope bridge", 0, (None, (">", Y(26)), None), (6.3, 19), (7.4, 25), (7.6, 27)), along("rope bridge back", 0, (None, ("<", Y(19)), None), (7.5, 26), (7.3, 24.6), (6.2, 18.4)),
     along("covered bridge", 0, (None, (">", Y(23.4)), None), (13.9, 17.2), (15.4, 21.3), (15.8, 24.2)), along("stone bridge", 0, ((">", X(26.6)), None, None), (20.4, 4.4), (26, 6.6), (27.6, 7.2)), along("stone bridge back", 0, (("<", X(20.6)), None, None), (27, 7), (26, 6.6), (21, 4.5), (19.6, 4.4)),

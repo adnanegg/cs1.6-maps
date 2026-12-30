@@ -2,6 +2,8 @@
 
 > **State after this file was written:** the first test in the original game showed that most maps are too slow (`testing/real_game/`). Work on the 8 older maps was **paused** until `PERFORMANCE_TEST.md` had results: they are now in `testing/real_game/results/RESULTS.md` (all maps but `de_moonbase` and `de_tidemark`).
 > The branch `to-test` holds their next sources (new starts on Hanoi, Venezia, Corsair and Amazon, a different kind of way sign per map in `waysigns.py`) and the newest builder. The released files of those maps in `cstrike/` are still the ones described below.
+> **After that test:** `de_hanoi`, `de_medina` and `de_updraft` were rebuilt and released again. Hanoi and Medina are lighter (calculated: at least 103 and 101 fps in the slowest 1 % at their heaviest views, before 81 and 98 measured); two winds of Updraft no longer throw people over the roof. Not yet measured again.
+> Next in line: `de_venezia` (cut hard, begin with HINT planes and smaller groups, see ONBOARDING "Performance"). `de_corsair`, `de_lofoten` and `de_amazon` need far less in view and are left alone for now.
 > `de_updraft` is new and released; its source and `skyland.py` are on `to-test`.
 > `de_moonbase` is the newest, released the same way; its source and `lunar.py` are on `to-test`. 
 > `de_tidemark` came after it (a harbour with a tide), released the same way; its source, `tide.py` and the new checks are on `to-test`. The owner does not want bombsites stacked above each other.

@@ -71,6 +71,8 @@ class Dress:
         self.w, self.taken, self.lighter = w, [], dict(lighter)                          # wall spots in use: (x, y, half width, z0, z1) in the world
 
     def simpler(self, name, mesh):
+        if name.startswith("sign_") and "sign" in self.lighter:                    # every way sign of the map
+            self.lighter[name] = self.lighter["sign"]
         if name in self.lighter and name not in self.w.middle:
             import assets as A
             q = self.w.shapes.setdefault(name, mesh() if callable(mesh) else mesh)

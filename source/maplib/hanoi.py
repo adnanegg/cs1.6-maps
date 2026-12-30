@@ -132,10 +132,10 @@ def awning(w=120, deep=56, kind="tin", drop=16):
     return m
 
 
-def silklamp(col="red", drop=26, lite=False):
+def silklamp(col="red", drop=26, lite=False, sides=7):
     m = Mesh()
     k, i = use(m, "silk_" + col), use(m, "iron")
-    m.lathe(k, [(4, 0), (14.5, 9), (14.5, 19), (4, 28)] if lite else [(4, 0), (11, 4), (15, 11), (15, 17), (11, 24), (4, 28)], 7 if lite else 8)
+    m.lathe(k, [(4, 0), (14.5, 9), (14.5, 19), (4, 28)] if lite else [(4, 0), (11, 4), (15, 11), (15, 17), (11, 24), (4, 28)], sides if lite else 8)
     m.tube(i, [(0, 0, 28), (0, 0, 28 + drop)], .5, 3)
     m.tube(k, [(0, 0, -12), (0, 0, 0)], [2.4, 1], 4)
     return m
@@ -155,26 +155,26 @@ def brasslamp():
     return m
 
 
-def cable(L, sag=16, n=5):
+def cable(L, sag=16, n=3):
     """A bundle of wires from (-L/2) to (L/2), hanging."""
     m = Mesh()
     k = use(m, "black")
     for j in range(n):
         r = random.Random(j)
         s, dy, dz = sag * r.uniform(.6, 1.5), r.uniform(-5, 5), r.uniform(-7, 7)
-        p = [(-L / 2 + L * t, dy, dz - s * 4 * t * (1 - t)) for t in np.linspace(0, 1, 6)]
-        m.tube(k, p, .7, 3)
+        p = [(-L / 2 + L * t, dy, dz - s * 4 * t * (1 - t)) for t in np.linspace(0, 1, 5)]
+        m.tube(k, p, .9, 3)
     return m
 
 
-def lampstring(L, cols=("red", "gold", "red"), sag=22):
+def lampstring(L, cols=("red", "gold", "red"), sag=22, sides=6):
     """Silk lanterns on a wire across the street."""
     m = Mesh()
     p = lambda t: (-L / 2 + L * t, 0, -sag * 4 * t * (1 - t))  # noqa: E731
-    m.tube(use(m, "black"), [p(t) for t in np.linspace(0, 1, 7)], .5, 3)
+    m.tube(use(m, "black"), [p(t) for t in np.linspace(0, 1, 6)], .6, 3)
     for i, c in enumerate(cols):
         x, _, z = p((i + 1) / (len(cols) + 1))
-        q = silklamp(c, 4, True)
+        q = silklamp(c, 4, True, sides)
         for k, v in q.strips.items():
             m.skin(k, q.skins[k])
             for s in v:
@@ -211,8 +211,8 @@ def screen(w=100, h=74):
     return m
 
 
-def cage():
-    m = A.fit("sk_birdcage", 420, 17, 17, 26, at=(-8.5, -8.5, 0), size=128)
+def cage(n=420):
+    m = A.fit("sk_birdcage", n, 17, 17, 26, at=(-8.5, -8.5, 0), size=128)
     m.tube(use(m, "iron"), [(0, 0, 26), (0, 0, 58)], .5, 3)
     return m
 
@@ -383,8 +383,10 @@ def engine(L=590, H=154, n=3900):
     return recolour(m, _engine)
 
 
-def scooter(n=460):
-    return A.fit("sk_scooter", n, None, 72, None, turn=0, at=(-15, -36, 0), size=128, pick=1)
+def scooter(n=0):
+    """0: the good one with a baked skin, which needs fewer triangles than the plain reduction and looks better; else for the distance."""
+    q = A.fit("sk_scooter", n or 460, None, 72, None, turn=0, at=(-15, -36, 0), size=128, pick=1)
+    return q if n else A.low(q, 160, "scooter_near", 128)
 
 
 # ------------------------------------------------------------ street plates
