@@ -66,8 +66,8 @@ class Bsp:
             n = self.nodes[n][1 if p[0] * q[0] + p[1] * q[1] + p[2] * q[2] >= q[3] else 2]
         return -n - 1
 
-    def contents(self, p, hull):
-        n = self.models[0][9 + hull]
+    def contents(self, p, hull, model=0):
+        n = self.models[model][9 + hull]
         while n >= 0:
             c = self.clips[n]
             q = self.planes[c[0]]

@@ -179,7 +179,8 @@ class Checker:
                 continue
             if e["classname"].startswith(("func_door", "trigger_", "func_train", "func_break")) and e.get("model", "")[:1] == "*":
                 lo, hi = b.bounds(e)
-                self.need(not any(all(s[k] + r > lo[k] and s[k] - r < hi[k] for k, r in ((0, 16), (1, 16), (2, 36))) for s in spawns),
+                near = [s for s in spawns if not e["classname"].startswith("trigger_") or b.contents(s, 1, int(e["model"][1:])) == -2]      # a trigger may have gaps
+                self.need(not any(all(s[k] + r > lo[k] and s[k] - r < hi[k] for k, r in ((0, 16), (1, 16), (2, 36))) for s in near),
                           f"a spawn touches {e['classname']} {e.get('targetname', '')}")
 
     def sounds(self):

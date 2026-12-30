@@ -212,9 +212,9 @@ def arm_of_signal(m, letter, arrow, v0):
     p = Pen(m, arrow, v0)
     red, white = m.skin("sigred", F_.dyed("rusty_painted_metal", (160, 38, 30), 64, 64, keep=.3)), m.skin("sigwhite", F_.dyed("rusty_painted_metal", (208, 202, 186), 64, 64, keep=.3))
     iron = m.skin("sigiron", F_.surface("rusty_metal_02", 32, 32, .5))
-    p.plate(red, iron, [(-20, -5.5), (20, -7.5), (20, 7.5), (-20, 5.5)], 4, 6)
-    p.plate(white, iron, [(20, -7.5), (31, -8), (37, 0), (31, 8), (20, 7.5), (26, 0)], 4, 6)
-    p.plate(red, iron, [(31, -8), (44, -8.7), (50, 0), (44, 8.7), (31, 8), (37, 0)], 4, 6)
+    p.plate(red, iron, [(-20, -5.5), (44, -8.7), (50, 0), (44, 8.7), (-20, 5.5)], 4, 6)
+    for q in ([(20, -7.4), (30, -7.9), (36, 0), (26, 0)], [(26, 0), (36, 0), (30, 7.9), (20, 7.4)]):
+        p.plate(white, white, q, 6, 6.5)
     ring = lambda r: [(-32 + r * math.cos(a), r * math.sin(a)) for a in np.arange(14) * math.tau / 14]  # noqa: E731
     p.plate(iron, iron, ring(16.5), 0, 6.6), p.plate(white, iron, ring(14.5), 6.6, 7.2)
     p.letter("sig" + letter, printed(letter, (30, 30, 32), "Sans", k=.95), -32, 19, 7.6)
