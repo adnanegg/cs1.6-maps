@@ -56,7 +56,6 @@ models/de_corsair/wood_8_3.mdl
 models/de_corsair/wood_8_4.mdl
 models/de_corsair/wood_8_5.mdl
 models/de_corsair/wood_8_6.mdl
-models/de_corsair/wood_8_8.mdl
 models/de_corsair/wood_8_9.mdl
 models/de_corsair/wood_9_4.mdl
 models/de_corsair/wood_9_5.mdl

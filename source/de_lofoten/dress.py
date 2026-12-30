@@ -63,12 +63,10 @@ HALL.solid(158, 132, 144, 302, 136, 182, "casing", m.detail), HALL.solid(158, 13
 HALL.stair(150, 302, 0, 144, 140, 190)
 HALL.solid(60, -190, 144, 65, 190, 182, "rawboards", m.detail)                                     # breastwork of the loft
 pier(w, (2532, 3700, 176), (2532, 3935, 154), posts=False, wide=84)
-for u, v, z, val in ((-300, 80, 214, 190), (-60, -90, 214, 190), (-60, 110, 214, 190), (200, -100, 120, 150), (340, -60, 120, 120), (240, 100, 120, 130), (150, 0, 300, 170), (330, 0, 300, 170)):
+for u, v, z, val in ((-270, 15, 214, 190), (-10, -90, 214, 190), (-10, 150, 214, 190), (200, -100, 120, 150), (340, -60, 120, 120), (240, 100, 120, 130), (150, 0, 300, 170), (330, 0, 300, 170)):
     HALL.lamp(u, v, z, val)
     if z < 220:
-        HALL.put(D_, "cabinlamp", N.cabinlamp, u, v, z + 22)
-        if z > 200:
-            HALL.beam(D_, u - 2, v - 2, z + 22, u + 2, v + 2, z + 40)
+        HALL.put(D_, "cabinlamp", N.cabinlamp, u, v, z + (24 if z > 200 else 22))
 
 # the hoist: a pallet that takes fish, or you, up to the loft
 G_ = Gadgets(m, w.name)
@@ -95,6 +93,8 @@ SEAH.strip("y", -127, 127, 6, 20, "panelgreen", [(-60, 0, 128, 236)], 128, 420)
 SEAH.solid(-150, 54, 128, -62, 59, 164, "casing", m.detail)
 for u, v, z in ((-110, -40, 118), (90, -60, 118), (90, 80, 118), (-90, -20, 244), (120, 0, 244)):
     SEAH.lamp(u, v, z - 24, 150), SEAH.put(D_, "cabinlamp", N.cabinlamp, u, v, z + (0 if z < 200 else 10))
+    if z > 200:
+        SEAH.beam(D_, u - 4, -117, 254, u + 4, 117, 264)                                              # a tie beam for the lamp
 
 # ------------------------------------------------------------ cabins of the fishermen: rorbuer
 CAB = {}
@@ -162,7 +162,7 @@ for x, y, yaw, z in ((2530, 1600, 40, WET - 8), (3300, 2560, 100, WET - 8), (118
     at("rowboat", N.rowboat, x, y, z, yaw, more=((-24, -84, 0, 24, 84, 24),))
 
 # ------------------------------------------------------------ racks of cod
-for k, (x, y, yaw, L) in enumerate(((640, 3300, 82, 420), (1120, 2920, 8, 420), (1560, 2990, 60, 300), (600, 3950, 96, 420), (900, 4330, 178, 300), (3560, 3300, 35, 300), (1360, 1080, 20, 300), (4420, 820, 40, 300) if False else (3000, 940, 80, 300))):
+for k, (x, y, yaw, L) in enumerate(((640, 3300, 82, 420), (1120, 2920, 8, 420), (600, 3950, 96, 420), (900, 4330, 178, 300), (3560, 3300, 35, 300), (1360, 1080, 20, 300), (4420, 820, 40, 300) if False else (3000, 940, 80, 300))):
     n = f"rack{L}_{k % 2}"
     far(n, lambda: N.rack(L, far=1))
     X, Y = at(n, lambda: N.rack(L, seed=k % 2), x, y, None, yaw)
@@ -233,7 +233,7 @@ def furn(h, *items):
             w.ghosthull([tuple(map(round, p)) for p in w.turned(X, Y, h.yaw + yaw, [(i, j, Z + kk) for i in (x0, x1) for j in (y0, y1) for kk in (0, zt)])])
 
 
-furn(CAB["quay"], ("bunk", -152, 40, 270), ("table", -60, 70, 0), ("stool", -60, 30, 0), ("iron stove", 130, 70, 180), ("couch", 100, -104, 0), ("stool", 40, -60, 20))
+furn(CAB["quay"], ("bunk", -152, 40, 270), ("table", -60, 70, 0), ("stool", -60, 30, 0), ("iron stove", 130, 70, 180), ("couch", 100, -104, 0), ("stool", 0, -50, 20))
 furn(CAB["water"], ("bunk", 157, -8, 90), ("table", 70, -70, 0), ("stool", 20, -80, 0), ("iron stove", -130, 80, 180), ("wallunit", -90, -112, 0) if False else ("barrel", -140, -80, 0), ("table", -140, 0, 90))
 furn(CAB["green"], ("bunk", 152, 20, 90), ("iron stove", -130, -86, 0), ("table", 20, 86, 0), ("stool", 20, 50, 0), ("barrel", -60, 90, 0))
 furn(CAB["quayside"], ("bunk", 40, 102, 180), ("table", -100, 60, 0), ("stool", -100, 20, 0), ("iron stove", 130, -70, 0), ("barrel", -130, -84, 0))
@@ -350,12 +350,16 @@ for x, y, deg, rows in ((2130, 1010, 45, ((HA, 60), (SL, 5))), (2690, 1130, 60, 
     N.signpost(D_, x, y, deg, [(*a, to) for a, to in rows])
 w.meta["lead"] = {"FISKEBRUK": "A", "SLIPP": "B", "FERGE": "T", "SJØHUS": "island"}
 
+w.m.hull([(x, y, z) for x, y in ((956, -2084), (1028, -2084), (978, -2058), (1006, -2060)) for z in (-20, 470)], "cliff", w.m.detail)      # a rib of rock over a slit that the compiler leaves between two walls
 # ------------------------------------------------------------ light in the rock, sky, sounds
-for x, y, z in ((5100, 2500, 24), (5255, 2950, 60), (5220, 3400, 120), (5020, 3900, 152), (4600, 910, 8), (4900, 1200, 16), (4980, 1600, 24)):
-    w.light(*w.P(x, y), z + 112, 190, (255, 200, 130)), at("cabinlamp", N.cabinlamp, x, y, z + 142)
+for x, y, z, rod in ((5100, 2500, 24, 34), (5255, 2950, 60, 84), (5220, 3400, 120, 66), (4600, 910, 8, 30), (4900, 1200, 16, 38), (4980, 1600, 24, 30)):      # rod: up to the rock
+    w.light(*w.P(x, y), z + 112, 190, (255, 200, 130)), at(f"cabinlamp{rod}", lambda: N.cabinlamp(rod), x, y, z + 116 + rod)
 _p, _a = math.radians(-w.pitch), math.radians(w.angle + 180)
 F_.skybox(w.out / "gfx" / "env", w.sky, "winter_lake_01", (math.cos(_p) * math.cos(_a), math.cos(_p) * math.sin(_a), math.sin(_p)), light=1.12, haze=(206, 206, 208))
 N.shore(w.out / "gfx" / "env", w.sky, (math.cos(_p) * math.cos(_a), math.cos(_p) * math.sin(_a), math.sin(_p)))
+import sitemarks as K  # noqa: E402
+D_.site("A", K.floats, at=(-445, 1021, 180), z=134)
+D_.site("B", K.lifebuoy, at=(1700, -130, 180), z=22)        # what marks the two sites
 w.marks = {}
 w.sounds = {"fire": ("1-17808-A-12", True), "drip": (bed(("4-212604-A-15", "4-212604-B-15"), 23, 5, 300, (1.5, 3.5)), True)}
 w.sounds["fire"] = (bed(("1-17808-A-12", "1-17808-B-12"), 19, 6, 900, (.2, 1.2)), True)

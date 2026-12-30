@@ -481,11 +481,11 @@ class Wild(Big):
         for i, (x, y, z, nz) in enumerate(list(spots(int(150 * k), 70, 190, 230, "tree", wet=False))):
             put.append((get("low", i % 4, lambda i: lowtree(i), lambda i: lowtree(i, True), last=lambda i: A.picture(lowtree(i), f"plow{i}")), x, y, z - 14, rnd.randrange(360), rnd.uniform(.8, 1.35), 0))
         for i, (x, y, z, nz) in enumerate(list(spots(int(74 * k), -40, 110, 210, "palm", .3, wet=False))):
-            put.append((get("palm", i % 3, lambda i: SH.palmtree(i + 1, 200 + 45 * i, True), lambda i: SH.palmtree(i + 1, 200 + 45 * i, True, True), last=lambda i: A.picture(SH.palmtree(i + 1, 200 + 45 * i, True), f"ppalm{i}")), x, y, z - 6, rnd.randrange(360), rnd.uniform(.9, 1.35), 0))
+            put.append((get("palm", i % 3, lambda i: SH.palmtree(i + 1, 200 + 45 * i, True, root=120), lambda i: SH.palmtree(i + 1, 200 + 45 * i, True, True, root=120), last=lambda i: A.picture(SH.palmtree(i + 1, 200 + 45 * i, True), f"ppalm{i}")), x, y, z - 6, rnd.randrange(360), rnd.uniform(.9, 1.35), 0))
         for i, (x, y, z, nz) in enumerate(list(spots(int(600 * k), 34, 170, 104, "wall", wet=False))):
             put.append((get("ball", i % 6, lambda i: leafball(i), lambda i: leafball(i, True), last=lambda i: leafball(i, True, 1)), x, y, z + rnd.uniform(4, 40), rnd.randrange(360), rnd.uniform(.95, 1.75), 0))
         for i, (x, y, z, nz) in enumerate(list(spots(int(90 * k), -30, 70, 150, "banana", .4, wet=False))):
-            put.append((get("banana", i % 3, lambda i: SH.bananaplant(i + 1, 110 + 20 * i, 3), lambda i: SH.bananaplant(i + 1, 110 + 20 * i, 1, 6)), x, y, z - 3, rnd.randrange(360), rnd.uniform(.9, 1.4), 0))
+            put.append((get("banana", i % 3, lambda i: SH.bananaplant(i + 1, 110 + 20 * i, 3, root=90), lambda i: SH.bananaplant(i + 1, 110 + 20 * i, 1, 6, root=90)), x, y, z - 3, rnd.randrange(360), rnd.uniform(.9, 1.4), 0))
         for i, (x, y, z, nz) in enumerate(list(spots(int(420 * k), -46, 60, 84, "fern", .4, wet=False))):
             put.append((get("fern", i % 4, lambda i: fernlite(i), lambda i: fernlite(i, True), "cover"), x, y, z - 2, rnd.randrange(360), rnd.uniform(.8, 1.5), nz))
         for i, (x, y, z, nz) in enumerate(list(spots(int(150 * k), -400, -50, 190, "fern2", .8, wet=False))):
@@ -546,8 +546,16 @@ class Wild(Big):
             src, x, y, z, yaw, k, _ = q
             lo, hi = src[0].bounds()
             c, s = math.cos(math.radians(yaw)) * k, math.sin(math.radians(yaw)) * k
+            if src[2] == "in":                                                # just outside its box: the origin is often inside the thing's own unseen body, in a wall, or above the ceiling (lab/unseen.py checks)
+                e = 5 / k
+                x0, x1, y0, y1 = lo[0] - e, hi[0] + e, lo[1] - e, hi[1] + e
+                xm, ym, h = (x0 + x1) / 2, (y0 + y1) / 2, hi[2] - lo[2]
+                uvw = [(u, v, lo[2] + h * t) for u, v in ((x0, y0), (xm, y0), (x1, y0), (x0, ym), (x1, ym), (x0, y1), (xm, y1), (x1, y1)) for t in ((.12, .5, .9) if h * k > 60 else (.5,))] + [(xm, ym, hi[2] + e), (xm, ym, lo[2] - e)]
+                return [(round(x + u * c - v * s, 1), round(y + u * s + v * c, 1), round(z + w * k, 1)) for u, v, w in uvw]
             long = max(hi[0] - lo[0], hi[1] - lo[1]) > 200 and src[2] not in ("tree", "cover")
             uv = [(lo[0] + (hi[0] - lo[0]) * a, lo[1] + (hi[1] - lo[1]) * b) for a in (.1, .5, .9) for b in (.1, .5, .9)] if long else [(0, 0)]
+            if src[2] == "prop":                                              # a door or a sign lies flat on its wall: also the middles of its four sides
+                uv += [(lo[0] - 5, (lo[1] + hi[1]) / 2), (hi[0] + 5, (lo[1] + hi[1]) / 2), ((lo[0] + hi[0]) / 2, lo[1] - 5), ((lo[0] + hi[0]) / 2, hi[1] + 5)]
             return [(x + u * c - v * s, y + u * s + v * c, z + max(12, hi[2] * k * t)) for u, v in uv for t in ((.15, .55, .95) if hi[2] * k > 60 else (.8,))]
 
         with get_context("fork").Pool(4) as pool:
@@ -561,7 +569,7 @@ class Wild(Big):
                     pts = [p for q in sectors[key] if (q[0][2] == "cover") == (body == 2) or body == 1 and q[0][1] for p in points(q)]
                     at = rooms[key][body]
                     self.m.ent("cycler_sprite", model=f"models/{self.name}/{name}.mdl", origin=at, angles="0 0 0", framerate=1, body=body)      # env_sprite would forget its body
-                    plan.append({"at": at, "pts": pts, "near": lo, "far": hi, "spread": 24 if inside else 150})
+                    plan.append({"at": at, "pts": pts, "near": lo, "far": hi, "spread": 0 if inside else 150})
         reach = {"flock": 4000, "butterfly": 900, "perch": 1500}
         for i, (name, q, x, y, z, yaw, anim) in enumerate(self.moving):       # animals: each one has its own file, because its points are stored from its room
             at, new = self.hideout(), f"{name}{i}"
@@ -882,7 +890,7 @@ def lowtree(i, far=False, balls=4):
     SH.use(m, "bark2", "leaves", "leaves2", "vine2")
     h = (230, 290, 330, 260)[i]
     a = r.uniform(0, 6.28)
-    path = [(math.cos(a) * 30 * t * t, math.sin(a) * 30 * t * t, h * t - 12) for t in np.linspace(0, 1, 2 if far else 5)]
+    path = [(math.cos(a) * 30 * t * t, math.sin(a) * 30 * t * t, h * t - (120 if t == 0 else 12)) for t in np.linspace(0, 1, 2 if far else 5)]
     m.tube("bark2", path, [11, 6] if far else [13, 9, 8, 6, 4], 3 if far else 5, 1, 150)
     m.bone = 1
     for j in range(balls if far else 7):

@@ -35,3 +35,4 @@ crate 1715 371 0 -16
 crate -1395 -1939 0 -18
 crate -1382 -922 -16 0
 crate 1229 2227 gone
+plant -550 717 gone

@@ -1,0 +1,21 @@
+# kind name x y z why     (lab/world.py: explained)
+walk way -562 776 76 a post of the fish hall
+buried ladder* * * * ladder of a jetty, goes down into the water
+buried piles* * * * piles of a jetty, stand in the sea bed
+buried crest? * * * rock crest
+buried house_* 2160 1950 152 house let into the slope
+buried rock* * * * rocks at the foot of cliffs and in the harbour, seen in pictures: all stand well
+buried smack* * * * fishing boats afloat, the keel is in the water
+hovering smack 1770 -470 50 stands on her cradle in the slip yard
+buried stilt * * * post of a jetty
+buried snowslope 2155 -301 0 snow drift against the cliff
+hovering mark_floats * * * floats on a net on the wall of the fish hall
+hole bare 194 482 -5 open hatch on the deck of a fishing boat, a few pixels
+hole bare -679 -1248 -5 open hatch on the deck of a fishing boat, a few pixels
+hole bare -1444 -60 -5 open hatch on the deck of a fishing boat, a few pixels
+hole bare -665 -1129 -5 open hatch on the deck of a fishing boat, a few pixels
+hole bare -1360 -98 -5 open hatch on the deck of a fishing boat, a few pixels
+hole bare -687 -1308 -6 open hatch on the deck of a fishing boat, a few pixels
+hole bare 921 -1825 51 what stops a player at the stove in the corner of a hut
+hole bare -44 793 48 what stops a player at the bench in the fish hall, seen through the door
+hole bare -338 -410 80 what stops a player at the side of the stair in the net loft

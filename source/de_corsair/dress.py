@@ -57,13 +57,12 @@ for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(110), key=lambda f: (f[0][
 # ------------------------------------------------------------ A: the galleon
 G = Hull(w, 1400, 3240, 90, 1440, 232, -176, 152, castle=(-420, 330), step=144)
 PORT = [(s, u - 17, u + 17, 74, 108) for s in (-1, 1) for u in (-330, -210, 150, 270, 390) if (s, u) != (-1, 150)]
-G.blind = lambda u, z: z < 10 and u < 250
 G.sides(holes=[*PORT, (1, -40, 40, 16, 118), (-1, 150, 230, 16, 118), ("stern", -46, 46, 196, 256), (-1, 250, 330, 160, 340)], cut=lambda u, z, side: side < 0 and 430 < u < 610 and z < -10, shares=(0, .2, .55, 1))
 G.keelson()
 G.floor(16, "holdwood", u1=440)
 G.floor(152, holes=[(-60, -52, 70, 52), (300, -30, 420, 30), (-560, -100, -500, -50)], beams=240)
 G.steps(290, 420, 16, 152, -26, 26)
-G.floor(290, u1=-420, beams=220)
+G.floor(290, u1=-420)             # no beams: the compiler lost a strip of the ceiling between them
 G.wall(-420, 152, 282, holes=[(-30, 30, 152, 252), (80, 130, 196, 244), (-130, -80, 196, 244)], tex="holdwood")
 G.hull([(u, v, z) for v in (-70, 70) for u, z in ((440, 16), (560, -78), (440, 6), (560, -88))], "holdwood")            # broken floor that slopes into the water
 G.steps(-300, -424, 152, 290, 130, 176)                                                                               # up to the quarterdeck
@@ -88,7 +87,6 @@ for u in (-250, 200):
 
 # ------------------------------------------------------------ the brig that broke in two
 H = Hull(w, 3280, 3480, 25, 1000, 150, -170, 96, sheer=(50, 70), bulwark=36, step=84)
-H.blind = lambda u, z: z < -30 and abs(u) > 190
 H.sides(shares=(0, .3, .62, 1), holes=[(1, -216, -144, 96, 200), (1, 262, 340, 96, 220), (-1, -350, -290, 96, 220)], cut=lambda u, z, side: -64 < u < 64 and (z > -70 or side < 0))
 H.keelson()
 HOL = [(-238, -27, -176, 27), (152, -27, 216, 27)]
@@ -101,16 +99,18 @@ at("yard_brig", lambda: R.yard(330, "torn", 170, 3), *H.place(-230, 0), 420, 115
 
 # ------------------------------------------------------------ a sloop on her keel in the east water
 K_ = Hull(w, 4330, 2080, 70, 620, 104, -150, 40, sheer=(30, 60), bulwark=26, step=104)
-K_.blind = lambda u, z: z < 36
 K_.sides(shares=(0, .3, .65, 1)), K_.keelson(), K_.floor(40, plate=True), K_.mast(60, 30, 430, 12)
 at("yard_sloop", lambda: R.yard(260, "furled", 0, 5), *K_.place(74, 0), 300, 160)
+
+# the slope of the town beach goes on to the sea bed instead of ending as a plate in the water
+m.hull([(*w.P(x, y), z) for x in (2394, 2806) for y, z in ((1016, 2), (1016, -178), (1297, -112), (1297, -178))], {"*": "sand", "top": "NULL", "bottom": "NULL"}, m.detail)
 
 # ------------------------------------------------------------ boardwalks
 pier(w, (780, 2700, 24), (850, 2780, 24), (850, 3240, 24), (1172, 3240, 24)), pier(w, (850, 3240, 24), (850, 3780, 24), (1040, 4010, 24))
 pier(w, (1960, 4010, 160), (1900, 3900, 160), (1612, 3530, 160), wide=76, posts=False)                                  # gangway from the cliff path to the deck
-pier(w, (1790, 1800, 40), (1435, 2080, 24), (1790, 2470, 24), (1790, 3440, 24), (2180, 3490, 24)), pier(w, (1790, 2900, 24), (1690, 2900, 24)), pier(w, (1790, 3430, 24), (1625, 3430, 24))
+pier(w, (1790, 1800, 40), (1435, 2080, 24), (1790, 2470, 24), (1790, 3440, 24), (2180, 3490, 24)), pier(w, (1790, 2940, 24), (1690, 2940, 24)), pier(w, (1790, 3430, 24), (1625, 3430, 24))
 x, y = G.place(-330, -236)
-ladder(w, x + 4, 2900, 24, 204, 0), G.box(-370, -236, 152, -290, -210, 156, "deckwood")
+ladder(w, x + 4, 2940, 24, 204, 0), G.box(-330, -236, 152, -250, -210, 156, "deckwood")               # clear of the slide from the lookout, which would catch who climbs up here
 pier(w, (3010, 3160, 24), (3480, 3060, 24), (3845, 3190, 24)), pier(w, (3950, 1810, 24), K_.place(-60, 110) + (40,), posts=False), pier(w, K_.place(40, -110) + (40,), (4690, 1960, 24), posts=False), pier(w, (2770, 3570, 24), (2850, 3575, 24)), pier(w, (2850, 3575, 24), (3046, 3560, 100), posts=False)
 pier(w, H.place(300, 140) + (100,), (3610, 3950, 24), wide=76, posts=False)
 pier(w, (3850, 3900, 24), (3870, 3520, 24), (3845, 3190, 24), (4290, 2590, 24), (4520, 2650, 24))
@@ -286,7 +286,7 @@ B_.box(-196, -8, -128, 196, 8, -118, "wale")
 
 # ------------------------------------------------------------ names and ways
 SHIP, CAVE, FORT = ("", "GALLEON", "A"), ("", "CAVE", "B"), ("", "FORT", "")
-for x, y, deg, z, rows in ((2560, 560, 180, 100, ((SHIP, 90),)), (2900, 560, 0, 100, ((CAVE, 0),)), (3950, 4800, 270, 250, ((SHIP, 180), (CAVE, 60))), (3600, 4750, 180, 250, ((SHIP, 180),)), (4300, 4750, 0, 250, ((CAVE, 0),)),
+for x, y, deg, z, rows in ((2560, 560, 180, 100, ((SHIP, 90),)), (2900, 560, 0, 100, ((CAVE, 0),)), (4050, 4800, 270, 250, ((SHIP, 180), (CAVE, 60))), (3600, 4750, 180, 250, ((SHIP, 180),)), (4300, 4750, 0, 250, ((CAVE, 0),)),
                            (4300, 1390, 180, 120, ((CAVE, 20),)), (4250, 700, 90, 120, ((CAVE, 30),))):
     D_.sign(R.boards, x, y, deg, z, [(*a, to) for a, to in rows], half=46, tall=23)
 w.meta["lead"] = {"GALLEON": "A", "CAVE": "B", "FORT": "CT"}
@@ -302,6 +302,9 @@ for a in w.areas2:
                     w.light(round(x), round(y), round(max(w.ground(x, y, a.z0)[0], 0) + 90), 210, (255, 208, 146) if "tunnel" in a.name else (226, 222, 206))
 _p, _a = math.radians(-w.pitch), math.radians(w.angle + 180)
 F_.skybox(w.out / "gfx" / "env", w.sky, "kloofendal_48d_partly_cloudy_puresky", (math.cos(_p) * math.cos(_a), math.cos(_p) * math.sin(_a), math.sin(_p)), light=1.0, haze=(214, 222, 226))
+import sitemarks as K  # noqa: E402
+D_.site("A", K.sailcloth, at=(-1400, 723, 180), z=38)
+D_.site("B", K.wreckwood, 0, 66, 104, 126)        # what marks the two sites
 w.marks = {}
 w.sounds = {"birds": (bed(("4-223127-A-14", "4-187769-A-14"), 61, 9, 1200, (9, 17)), True), "drip": (bed(("4-212604-A-15", "4-212604-B-15"), 23, 5, 300, (1.5, 3.5)), True)}
 for i, (wav, x, y, z, r_, v) in enumerate((("birds", 2700, 1500, 400, LARGE, 2), ("birds", 1300, 3000, 500, LARGE, 2), ("birds", 3900, 4800, 400, LARGE, 2), ("drip", 5180, 1900, 200, LARGE, 3), ("drip", 2470, 3420, 100, LARGE, 3), ("drip", 1500, 860, 60, MEDIUM, 3), ("drip", 4240, 790, 60, MEDIUM, 3))):

@@ -7,8 +7,10 @@ the distance that suits that version. Hills and houses hide things too, which th
 build/lod.json holds [{at, pts, near, far, spread}].
 """
 import ctypes
+import itertools
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -155,6 +157,32 @@ def cull(b, see, L, want, lib, whole=(), rays=int(os.environ.get('GAZE', 90000))
     return res, reach
 
 
+def ghosts(lib, text):
+    """Blocks of the .map file that stop players and are drawn by nobody stand where models stand. The compiler takes them for walls; sight goes through them."""
+    rx = re.compile(r"\( (\S+) (\S+) (\S+) \) " * 3 + r"(\S+)")
+    plane, first, box = [], [0], []
+    for ent in re.findall(r'"classname" "func_detail"\n(.*?)\n\}\n\}', text, re.S):
+        for block in ent.split("{")[1:]:
+            q = [m.groups() for m in map(rx.match, block.strip().splitlines()) if m]
+            if len(q) < 4 or any(f[9] != "NULL" for f in q):
+                continue
+            v = np.array([f[:9] for f in q], float).reshape(-1, 3, 3)
+            u = np.cross(v[:, 2] - v[:, 0], v[:, 1] - v[:, 0])
+            u /= np.linalg.norm(u, axis=1)[:, None]
+            d = (u * v[:, 0]).sum(1)
+            k = np.array(list(itertools.combinations(range(len(u)), 3)))        # the corners: where three sides meet and no other cuts them off
+            k = k[abs(np.linalg.det(u[k])) > 1e-4]
+            c = np.linalg.solve(u[k], d[k][..., None])[..., 0]
+            c = c[(c @ u.T <= d + .1).all(1)]
+            if len(c) < 4:
+                continue
+            plane += np.c_[u, d].tolist()
+            first.append(len(plane)), box.append((*c.min(0), *c.max(0)))
+    a = [np.array(plane, np.float32).reshape(-1, 4), np.array(first, np.int32), np.array(box, np.float32).reshape(-1, 6)]
+    lib.ghosts(*(q.ctypes.data_as(ctypes.c_void_p) for q in a), len(box))
+    print(f"{len(box)} blocks that are solid but not drawn: sight goes through them")
+
+
 def main(bsp, plan):
     b, plan = Bsp(bsp), json.loads(plan.read_text())
     n = b.models[0][13]
@@ -179,7 +207,8 @@ def main(bsp, plan):
     subprocess.run(["cc", "-O3", "-march=native", "-shared", "-fPIC", "-o", lib, Path(__file__).with_name("see.c"), "-lpthread", "-lm"], check=True)
     so = ctypes.CDLL(str(lib.resolve()))
     see_c = so.look
-    reach = open_
+    ghosts(so, bsp.with_suffix(".map").read_text())
+    reach, every = open_, see.copy()                                     # what the compiler thinks can be seen, before cull() takes away what nobody saw
     if not os.environ.get("NOCULL"):
         see, reach = cull(b, see, L, open_ & ~hidden & (np.arange(n + 1) > 0), so, json.loads((bsp.parent / "whole.json").read_text()) if (bsp.parent / "whole.json").exists() else ())
     planes = np.array([b.planes[q[0]][:4] for q in b.nodes], np.float32)
@@ -193,17 +222,20 @@ def main(bsp, plan):
     def seen(q):
         """(leaves that see it, their distance), the same for all leaves of a group."""
         P, w = np.array(q["pts"], float), q["spread"]
-        around = np.concatenate([P + (dx, dy, 0) for dx in (-w, 0, w) for dy in (-w, 0, w)])
+        around = np.concatenate([P + (dx, dy, 0) for dx in (-w, 0, w) for dy in (-w, 0, w)]) if w else P
         around = around[~b.solid(around)]
+        if not len(around):
+            print("warning: a thing that nobody can see at", [round(v) for v in P[0]])
+            return np.zeros(n + 1, bool), np.zeros(n + 1)
         near = {v for v in (b.leaf(p) for p in around) if 0 < v <= n}
         d = np.min([np.hypot(np.maximum(np.maximum(L[:, 0] - x, x - L[:, 3]), 0), np.maximum(np.maximum(L[:, 1] - y, y - L[:, 4]), 0)) for x, y in {(p[0], p[1]) for p in q["pts"]}], axis=0)
         least = np.full(len(group) + 1, 1e9)
         np.minimum.at(least, gid, d)
         d = least[gid]
-        may = see[:, sorted(near)].any(1) & open_ & ~hidden & (d < q["limit"])
+        may = every[:, sorted(near)].any(1) & open_ & ~hidden & (d < q["limit"])
         may[0] = False
         T, out = np.ascontiguousarray(rng.permutation(around).astype(np.float32)), (may & reach).astype(np.uint8)
-        see_c(P_(planes), P_(kids), P_(full), P_(box), P_(T), len(T), P_(out), n + 1, int(os.environ.get("RAYS", 480)), 4)
+        see_c(P_(planes), P_(kids), P_(full), P_(box), P_(T), len(T), P_(out), n + 1, max(int(os.environ.get("RAYS", 2500)), 3 * len(T)), 4)
         got = out.astype(bool) | may & ~reach
         all_ = got.copy()                                                # a corner that the test missed: ask the neighbours
         for i in np.flatnonzero(may & ~got):

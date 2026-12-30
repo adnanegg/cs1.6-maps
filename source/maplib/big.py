@@ -174,7 +174,7 @@ class Big(Gear, Props):
                     if up in ("south", "west"):
                         p, q = hi + lo - q, hi + lo - p
                     box = (a, p, z0, c, q, z0 + 16 * (i + 1)) if up in ("north", "south") else (p, b, z0, q, d, z0 + 16 * (i + 1))
-                    m.box(*box, {"*": f, "bottom": "NULL", up: "NULL"}, m.detail)
+                    m.box(*box, {"*": f, "bottom": "NULL", up: "NULL" if i < n - 1 else f}, m.detail)       # the back of the last step can be open to a hall
                 return
             axis, lo, hi, s, e = ("x", a, c, b, d) if up in ("north", "south") else ("y", b, d, a, c)
             tri = [(s, z0), (e, z0), (e, z1)] if up in ("north", "east") else [(s, z0), (e, z0), (s, z1)]
@@ -375,13 +375,13 @@ class Big(Gear, Props):
             for y in (y0 + 2, y1 - 8):
                 self.m.box(x, y, z, x + 6, y + 6, z + h - 6, {"*": tex, "top": "NULL", **NB}, self.m.small)
 
-    def sign(self, side, x, y, z, lines, bg=(238, 232, 214), fg=(30, 40, 70), w=128, h=64, size=None, frame=True):
+    def sign(self, side, x, y, z, lines, bg=(238, 232, 214), fg=(30, 40, 70), w=128, h=64, size=None, frame=True, back="NULL"):
         """Text on a wall. `lines` is one or two strings."""
         lines = [lines] if isinstance(lines, str) else lines
         n = f"sg{len([t for t in self.tex if t.startswith('sg')])}"
         ys = {1: [32], 2: [20, 46], 3: [14, 33, 51]}[len(lines)]
         self.add(n, label(128, 64, bg, [(s, 20 if i == 0 else 13, y) for i, (s, y) in enumerate(zip(lines, ys))], fg, fg if frame else None))
-        self.m.sign(side, self.X(x), self.Y(y), z, w, h, n)
+        self.m.sign(side, self.X(x), self.Y(y), z, w, h, n, back)
         self.wall_spots.append((side, self.X(x), self.Y(y)))
 
     def lamp_at(self, x, y, z, v=170, rgb=None):

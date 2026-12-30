@@ -1,0 +1,9 @@
+# kind name x y z why     (lab/world.py: explained)
+ladder dome -1152 -1549 61 the climbing dome of the playground, it has no floor at its top
+hole bare -834 -518 137 inside of the benches on the gallery of the pool
+hole bare -691 -518 136 inside of the benches on the gallery of the pool
+hole bare -936 -518 134 inside of the benches on the gallery of the pool
+hole bare -1915 443 61 underside of the red car
+hovering buoy * * * lies on the line across the pool
+unseen litter1 86 -1346 0 crumbs on a floor, missing only from outside through a far window
+hovering mark_poolmosaic * * * mosaic letter in the tiles of the pool wall

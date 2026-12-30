@@ -1,0 +1,7 @@
+# kind name x y z why     (lab/world.py: explained)
+hovering bulb * * * bulb on its cord
+inside bulb * * * bulb on its cord
+hovering seam? * * * opal seam, a plate on the rock
+hovering mark_bentrail * * * letter bent from mine rail, hangs on the wall
+buried saltbush2 1562 -2509 0 bush that grows at the foot of a rock
+buried saltbush1 2586 1408 0 inside a rock, cannot be seen from anywhere

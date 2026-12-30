@@ -1,0 +1,3 @@
+# kind name x y z why     (lab/world.py: explained)
+buried sign_* * * * street plate, fixed to the wall, legible
+hovering silk_* * * * silk lamp on its wire

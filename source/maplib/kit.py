@@ -168,7 +168,7 @@ class Kit:
         w = self.w
         q = lambda k=300: A.fit("dead_tree_trunk_02", k, ln, at=(-ln / 2, -ln * .12, 0))  # noqa: E731
         w.middle["deadtree"] = w.simple["deadtree"] = q(110)
-        self.thing("deadtree", q, x, y, yaw, [cube(-ln * .47, -24, -10, ln * .30, 24, 46)], (0, 0, 120), 120, -6, 60, "earth")
+        self.thing("deadtree", q, x, y, yaw, [cube(-ln * .47, -24, 16, ln * .30, 24, 46)], (0, 0, 120), 120, -6, 60, "earth")
 
     def hut(self, x, y, z, a, b, doors, wall, roof, shut, rails=(), h=132, rise=70, wood="timber", inside=None, lamp=190, top=420):
         """House on stilts, open to walk in: a x b, floor at z. Every one has its own walls, roof and shutters."""

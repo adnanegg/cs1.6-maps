@@ -234,7 +234,7 @@ at("hides2", lambda: M.hides(130, 3, 2), 4240, 1860, 144, 0, (64, 8, 78))
 # ------------------------------------------------------------ B: the funduq
 at("bales1", lambda: M.bales(1), 2800, 2540, 128, 20, (50, 30, 54)), at("bales2", lambda: M.bales(2), 3080, 2700, 128, 100, (50, 30, 54)), at("bales3", lambda: M.bales(3), 2830, 2760, 128, 350, (50, 30, 54))
 w.crate(*w.P(3010, 2440), 64, 64, 128), w.crate(*w.P(2960, 2756), 48, 48, 128), w.crate(*w.P(2700, 2560), 64, 64, 128)
-at("cat", M.cat, 3042, 2472, 192, 200), at("rug0170", lambda: M.carpet(0, 170, False), 2930, 2640, 128, 25)
+at("cat", M.cat, 3042, 2472, 192, 200)
 at("bales3", lambda: M.bales(3), 2600, 2620, 272, 90, (50, 30, 54)), at("goods2", lambda: M.goods(2, 3), 2750, 2930, 272, 0, (42, 16, 30)), at("jars1", lambda: M.jars(1), 3040, 2930, 272, 0, (26, 26, 40))
 for (x0, y0), (x1, y1) in (((2684, 2446), (2671, 2836)), ((2676, 2842), (2958, 2883)), ((2962, 2883), (3078, 2852))):          # railing of the gallery
     d = math.dist((x0, y0), (x1, y1))
@@ -342,6 +342,12 @@ at("jars1", lambda: M.jars(1), 2330, 1720, -160, 0, (26, 26, 40)), w.crate(*w.P(
 bulb(2600, 2660, 252, 110, hang=False), bulb(2870, 2900, 252, 110, hang=False)
 
 m.hull([(*w.P(x, y), z) for x, y in ((2392, 1622), (2448, 1622), (2448, 1678), (2392, 1678)) for z in (-160, -16)], "drain", m.detail)
+import sitemarks as K  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+from streets import site  # noqa: E402
+D_ = SimpleNamespace(w=w, taken=taken, clear=clear)
+site(D_, "A", K.dyed_cloth, 0, 62, 96, 110)
+site(D_, "B", K.zellij, at=(*w.meta["sites"]["B"]["spot"][:2], 0), z=w.meta["sites"]["B"]["spot"][2] + .8)        # what marks the two sites
 w.marks = {}
 
 # ------------------------------------------------------------ sound: a few birds, a little water. No wind, no drone, no one-off noises

@@ -25,6 +25,7 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 - **No poster jokes.** Pictures with a drawn icon and a slogan (`w.marks`, `marks.py`) look machine made: do not use them in new maps. Bombsites are recognised by what they are (`w.site(..., floor=False)`) plus a street plate. A joke has to be something that could really stand there: one slipper too many in the row, a slate that says credit is given tomorrow.
 - **Quiet, natural sound.** No wind, hum, creaking, scraping or other one-off noises; nothing synthetic that can be heard as such. A few cleaned bird calls and a little water with silence between are enough (`medina.bed`, `medina.clean`).
 - **One or two things per street,** not a row of props. Few doors (de_medina went from 89 to 26). Nothing where it does not belong, such as cars in a medina.
+- **Every bombsite has its own mark, made of something that belongs there** (`maplib/sitemarks.py`, put up with `Dress.site`): a dyed cloth in the tannery, floats on a net in the fish hall, the letter bent from mine rail. Not a panel, never the same thing in two maps, no jokes on boards. A new map gets two new ones.
 - **People must find their way:** a few plates with arrows at the forks (`medina.signs`). Test every arrow against the shortest walk.
 - **What looks climbable has to be climbable:** stall roofs, ledges, wells. Prove it with `lab/drive.sh`.
 - **Rooms are furnished**, there are roofs, ladders, ropes, sewers, shortcuts, big shapes. No vast empty places. Fighting comes first: nothing may block fair movement or hide a player unfairly.
@@ -78,6 +79,14 @@ The first build downloads scans and photos (Poly Haven, CC0) into `assets/`. Tha
 9. After changing shared code, generate two other maps and compare their `.map` files (ignore the wad path) with the old ones: they must not change by accident.
 
 If only models or skins changed and the `.map` is identical, keep the compile: regenerate, compare, `pack.sh`.
+
+## The tests, in one line
+
+`maplib/lab/test.sh <map> full`, then look at every picture of `maplib/lab/tour.py <map> <folder> rooms`. `publish.sh` takes only a map that passed. What is right although a test complains goes into `<map>/looked.txt`, after its picture was seen (see `maplib/lab/README.md`).
+
+Two faults of the shared code that hid in all maps until December 2026, so that nobody builds them in again:
+- `Town.prism`: a straight wall made of several parts got no picture when only a part *before* the first one is visible (you looked through the house). `lab/holes.py` finds it.
+- `harvest.points` / `lod.py`: a model is sent to a player when he can see its test points. They must lie outside its box. At its origin they were inside its own unseen body or behind the wall, and about 65 shelves, racks, tables and lamps stood there solid but undrawn. `lab/unseen.py` finds it.
 
 ## What the owner found by playing (test for these before every release)
 
@@ -151,6 +160,11 @@ Tuning: `harvest(size, near, far, cover)` in `wild.py`, share `.34` and `GAZE` i
 - `Town.flow = True` lets the picture of a cliff run on round its corners.
 - Things that a shot sets off: in `lab/drive.sh` use `give weapon_9mmAR`, `+attack`. Its weapons do no damage until `sk_plr_9mmAR_bullet1 8` (also 2 and 3) and `restart`; `AUTO="name:seconds"` sets an entity off by a clock instead.
 - To change only models of a released map, generate it with the code of its own commit; when the `.map` is identical, compile and tests still hold.
+- **The compiler can drop a drawn face without an error** where thin detail blocks touch in one plane (a shed without a roof underside, a gap in a cabin ceiling). Change a height by a few units or leave the touching beam out. `lab/holes.py` finds it.
+- Unseen blocks that stop players at models (`ghost`, `ghosthull`: detail blocks with only `NULL`) count as walls for the compiler. The game draws past them, so `lod.py ghosts()` lets sight through. A new kind of unseen block has to be detail with only `NULL` to be found.
+- Such a block also cuts away the ground face it stands in. Where the model bends up like a bridge (`kit.deadtree`), let the block begin above the ground.
+- Never leave out a face because "nobody looks there": the back of the last step, the back of a sign on a balcony. If in doubt draw it; the compiler drops what is inside something.
+- Trunks of trees on slopes need a root: a mesh that goes on 90 to 150 units below the ground.
 - `lab/publish.sh <map> <pictures.jpg>` copies a tested map to `../cstrike` and makes the zip.
 
 ## Where things stand (December 2026)

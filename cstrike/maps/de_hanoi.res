@@ -76,6 +76,7 @@ models/de_hanoi/house_9_9_1.mdl
 models/de_hanoi/plant_b.mdl
 models/de_hanoi/wood_10_4.mdl
 models/de_hanoi/wood_10_5.mdl
+models/de_hanoi/wood_10_6.mdl
 models/de_hanoi/wood_10_7.mdl
 models/de_hanoi/wood_2_3.mdl
 models/de_hanoi/wood_2_4.mdl

@@ -1,0 +1,10 @@
+# kind name x y z why     (lab/world.py: explained)
+ladder slide -1210 188 292 the rope slide from the lookout, only downwards
+buried ladder* * * * ladder of a jetty, goes down into the water
+buried piles* * * * piles of a jetty, stand in the sea bed
+hole bare -1576 736 65 edge of a broken gun port in the galleon, seen in a picture
+hovering yard_torn* * * * torn yard, hangs on the mast
+hovering shroud * * * rigging, tied to the mast and to the ship's side
+floating ladder176 -1160 240 28 pilot ladder, hangs down the ship's side to the platform
+hovering mark_sailcloth * * * letter on sailcloth, hangs from a beam in front of the mast
+buried post -985 -23 -176 post of the platform, stands in the sea bed

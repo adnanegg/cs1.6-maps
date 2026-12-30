@@ -1,0 +1,10 @@
+# kind name x y z why     (lab/world.py: explained)
+buried crenel* * * * battlements, let into the top of the wall
+hovering awn_* * * * awning, fixed to the wall
+hovering carpet? * * * carpet over a line or a rail
+hovering eaves* * * * eaves, fixed to the wall
+hovering hanglamp * * * hangs on its chain
+hovering lantern * * * on its bracket at the wall
+hovering skein* * * * wool on a line
+hole bare 1895 -1440 -42 body of a rack with drying cloth, seen in a picture: nothing open
+hole bare 2116 -1167 -43 body of a rack with drying cloth, seen in a picture: nothing open

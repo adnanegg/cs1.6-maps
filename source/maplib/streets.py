@@ -138,3 +138,25 @@ class Dress:
         b = []
         w.m.hull(q(-wide / 2, 0, z0, wide / 2, 10, z1 + 2), "AAATRIGGER", b)
         w.m.ent("func_ladder", b)
+
+
+def site(self, letter, make, deg=None, z=60, wide=90, tall=100, at=None, eye=(0, 0)):
+    """Mark of a bombsite (sitemarks.py), its lowest point z above the floor there. deg: direction in which one sees its wall from the bomb spot (+ eye).
+    at = (x, y, yaw) in the world: put there instead, z then counts from zero; it faces yaw + 90."""
+    x, y, z0 = self.w.meta["sites"][letter]["spot"]
+    mesh, name = make(), "mark_" + make.__name__
+    low = mesh.bounds()[0][2]
+    if at:
+        self.w.model(name, mesh, at[0], at[1], z - low, at[2])
+    else:
+        x, y = np.array((x, y)) - self.w.P(0, 0) + eye
+        deg = self.clear(x, y, deg, z0 + z, wide / 2, tall)
+        X, Y, n = self.w.wall_at(x, y, z0 + z + 6, deg, 900)
+        self.taken.append((X, Y, wide / 2, z0 + z - 4, z0 + z + tall))
+        self.w.model(name, mesh, X, Y, z0 + z - low, math.degrees(math.atan2(n[1], n[0])) - 90)
+        at = (X, Y)
+    self.w.meta.setdefault("marks", {})[letter] = (name, float(at[0]), float(at[1]), z0 + z)
+    print("mark", letter, name, "at", [round(v) for v in at], "seen towards", deg)
+
+
+Dress.site = site

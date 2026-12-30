@@ -4,6 +4,7 @@ Uses the reading of the compiled map in ladders.py; also writes <map>/build/desc
 import contextlib, io, json, math, pathlib, re, runpy, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+import world
 LAB = pathlib.Path(__file__).resolve().parent
 name = sys.argv[1]
 with contextlib.redirect_stdout(io.StringIO()):
@@ -26,12 +27,12 @@ for i, e in enumerate(ladders):
 
 
 def run(part):
-    out = []
+    out = ["r_norefresh 1"]
     for n, (_, p, yaw, lo, top) in part:
         out += [f"body {p[0]} {p[1]} {p[2]} 0 {yaw}", "pause 16", f"look 60 {yaw}", f"where a{n}", "+forward", "pause 40", f"where b{n}", f"pause {int((top - lo) / 90 * 60) + 40}", f"where c{n}", "-forward", "pause 30", f"where d{n}"]
     t = pathlib.Path(tempfile.mkdtemp())
     (t / "s").write_text("\n".join(out) + "\n")
-    r = subprocess.run([str(LAB / "drive.sh"), name, str(t / "o.jpg"), str(t / "s")], capture_output=True, text=True, env={**__import__("os").environ, "LIM": "100"})
+    r = subprocess.run([str(LAB / "drive.sh"), name, str(t / "o.jpg"), str(t / "s")], capture_output=True, text=True, env={**__import__("os").environ, "LIM": "100", "FPS": "1000", "SIZE": "-width 320 -height 200"})
     return {q[1]: (float(q[2]), float(q[3]), float(q[4]), float(q[5])) for q in re.finditer(r"WHERE (\w+) (\S+) (\S+) (\S+) hp (\S+)", r.stdout)}
 
 
@@ -56,6 +57,8 @@ for i, e in enumerate(ladders):
     m = models[int(e["model"][1:])]
     r = by.get(i, [])
     if all(s in ("good", "walks past") for _, s in r) and r:
+        continue
+    if any(k == "ladder" and world.same(q, (m["lo"] + m["hi"]) / 2, 12) for k, _, q in world.explained(name)):
         continue
     bad += not any(s == "good" for _, s in r)
     print(f"ladder {[round(float(v)) for v in (m['lo'] + m['hi']) / 2]} from {m['lo'][2]:.0f} to {m['hi'][2]:.0f}:", "; ".join(f"walking {y}: {s}" for y, s in r) or "no place to stand at its top")

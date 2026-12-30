@@ -114,7 +114,12 @@ def jungletree(seed=1, h=330, r=30, crown=190, n=14, leaves=3, far=False, last=F
         c, base = at(t), r * (1 - .34 * t)
         flare = max(0, 1 - t / .24) ** 2.2
         rows.append([(c[0] + math.cos(a) * q, c[1] + math.sin(a) * q, c[2] - (6 if t == 0 else 0)) for a in np.arange(n) * TAU / n for q in [base * (1 + .05 * math.sin(3 * a + t * 9)) * (1 + flare * (.45 + 1.25 * max(0, math.cos((a * nroot + ph))) ** 1.5))]])
-    m.grid("bark", rows, np.linspace(0, 3, n + 1), [2 * (1 - t) * 1.0 for t in ts])
+    down = [(x, y, z - 150) for x, y, z in rows[0]]              # on a slope the lower side of the trunk must still end in the ground
+    if far or last:
+        rows[0] = down
+    else:
+        rows.insert(0, down)
+    m.grid("bark", rows, np.linspace(0, 3, n + 1), [2 * (1 - t) * 1.0 for t in ts] if far or last else [2.6, *(2 * (1 - t) for t in ts)])
     m.frames, m.fps = 40, 7
     top = at(1.0)
     tips = []
@@ -150,11 +155,11 @@ def jungletree(seed=1, h=330, r=30, crown=190, n=14, leaves=3, far=False, last=F
     return m
 
 
-def palmtree(seed=1, h=215, lite=False, far=False, seg=2):
+def palmtree(seed=1, h=215, lite=False, far=False, seg=2, root=5):
     m, rnd = Mesh(), random.Random(seed)
     use(m, "bark2", "frond", "frondd", "clay")
     a0, bend = rnd.uniform(0, TAU), rnd.uniform(22, 46)
-    path = [(math.cos(a0) * bend * t ** 1.9, math.sin(a0) * bend * t ** 1.9, h * t - (5 if t == 0 else 0)) for t in np.linspace(0, 1, 8)]
+    path = [(math.cos(a0) * bend * t ** 1.9, math.sin(a0) * bend * t ** 1.9, h * t - (root if t == 0 else 0)) for t in np.linspace(0, 1, 8)]
     m.tube("bark2", path[::3] + path[-1:] if far else path[::2] + path[-1:] if lite else path, [15, 10, 9, 8.4][:len(path[::3]) + 1] if far else [15, 10, 9, 8.4, 9] if lite else [15, 11.5, 10, 9.4, 9, 8.6, 8.4, 10], 3 if far else 6 if lite else 9, 2, 90)
     top = np.array(path[-1])
     m.frames, m.fps = 40, 8
@@ -172,12 +177,12 @@ def palmtree(seed=1, h=215, lite=False, far=False, seg=2):
     return m
 
 
-def bananaplant(seed=1, h=120, seg=4, n=9):
+def bananaplant(seed=1, h=120, seg=4, n=9, root=3):
     m, rnd = Mesh(), random.Random(seed)
     use(m, "vine2", "banana", "grass", "bark2")
     m.frames, m.fps = 40, 8
     k = [m.joint(f"l{i}", 0, (0, 0, h * .3), sway(2, i * 2.2)) for i in range(3)]
-    m.tube("bark2", [(0, 0, -3), (2, 0, h * .3), (0, 3, h * .55)], (9, 7, 4), 7 if seg > 3 else 4)
+    m.tube("bark2", [(0, 0, -root), (2, 0, h * .3), (0, 3, h * .55)], (9, 7, 4), 7 if seg > 3 else 4)
     for i in range(n):
         m.bone = k[i % 3]
         leafcard(m, "banana", (0, 0, h * rnd.uniform(.3, .55)), i * 2.4 + rnd.uniform(-.2, .2), rnd.uniform(70, 96), 36, rnd.uniform(60, 92), rnd.uniform(56, 92), seg)

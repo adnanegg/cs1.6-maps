@@ -110,9 +110,9 @@ for x, y, yaw, gap in ((19, 9.55, 270, True), (19, 23.55, 270, False), (22, 13.0
 
 # ------------------------------------------------------------ street plates
 XU, CH, HA = ("XƯỞNG TÀU", "WORKSHOP", "A"), ("CHỢ", "MARKET", "B"), ("CẦU ĐI BỘ", "FOOTBRIDGE", "")
-for x, y, deg, rows in ((11, 3, 90, ((XU, 90),)), (12.4, 8.2, 90, ((XU, 165),)), (20.5, 12.6, 180, ((XU, 180),)), (20.5, 16.2, 0, ((CH, 0),)), (20.5, 19.8, 180, ((XU, 180),)), (20.5, 23, 0, ((CH, 0),)), (20.5, 26.4, 180, ((XU, 180),)), (30.6, 3.8, 90, ((CH, 90),)), (28.8, 15.8, 0, ((CH, 60),)),
-                        (28.8, 22, 270, ((CH, 280),)), (29.2, 31, 270, ((CH, 270),)), (11.6, 32.4, 270, ((XU, 270),)), (12.8, 24.2, 270, ((XU, 260),)), (10, 35.5, 180, ((XU, 260),)), (30.4, 35.5, 0, ((CH, 280),)), (20.5, 10.2, 0, ((CH, 0),))):
-    D_.sign(H.signs, c_(x), c_(y), deg, 116, [(*a, to) for a, to in rows], 44, 28)
+for x, y, deg, rows in ((11, 3, 90, ((XU, 90),)), (11.6, 8.2, 90, ((XU, 165),)), (20.5, 12.6, 180, ((XU, 180),)), (20.5, 16.2, 0, ((CH, 0),)), (20.5, 19.8, 180, ((XU, 180),)), (20.5, 23, 0, ((CH, 0),)), (20.5, 26.4, 180, ((XU, 180),)), (30.6, 3.8, 90, ((CH, 90),)), (28.8, 15.8, 0, ((CH, 60),)),
+                        (28.8, 22.25, 290, ((CH, 280),)), (29.2, 31, 270, ((CH, 270),)), (11.6, 32.4, 270, ((XU, 270),)), (12.8, 24.2, 270, ((XU, 260),)), (10, 35.5, 180, ((XU, 260),)), (30.4, 35.5, 0, ((CH, 280),)), (20.5, 10.2, 0, ((CH, 0),))):
+    D_.sign(H.signs, c_(x), c_(y), deg, 146 if (x, y) == (28.8, 22.25) else 116, [(*a, to) for a, to in rows], 44, 28)
 for x, y, deg, z, t, s, col in ((20.3, 10, 180, 122, "CÀ PHÊ", "từ 1962", "green"), (20.3, 17.6, 180, 122, "NHÀ MAY", "áo dài - áo sơ mi", "blue"), (20.3, 22.6, 180, 122, "THUỐC NAM", "", "yellow"), (20.7, 12, 0, 122, "PHỞ BÒ", "số 24", "red"), (20.7, 19, 0, 128, "SỬA XE MÁY", "", "blue"), (20.7, 26.2, 0, 122, "TRÀ ĐÁ", "", "green"), (34.4, 11.8, 90, 190, "CHỢ", "", "red"), (6.2, 11, 90, 190, "XƯỞNG TÀU", "", "blue")):
     d_ = D_.clear(c_(x), c_(y), deg, z, 62, 32)
     wall("board" + s[:2] + str(len(t)) + col, lambda: H.board(t, s, col), x, y, d_, z, 124, 34)
@@ -184,7 +184,7 @@ for x, y, yaw, k in ((12.7, 13.6, 0, 1), (12.7, 24.4, 0, 2), (11.8, 29.6, 20, 3)
 # ------------------------------------------------------------ on the ground
 stool = H.stool
 barrel = lambda: A.fit("Barrel_01", -12, 34, 34, 48, at=(-17, -17, 0), size=128)  # noqa: E731
-plant = lambda: A.thing("potted_plant_02", 420, 58)  # noqa: E731
+from wild import potted as plant  # noqa: E402
 fruit = lambda: A.fit("sk_fruitbox", 220, 44, 32, 24, at=(-22, -16, 0), size=128)  # noqa: E731
 tyres = lambda: A.join(A.fit("old_tyre", 90, 38, 38, 12, at=(-19, -19, 0), size=128), A.fit("old_tyre", 90, 38, 38, 12, at=(-17, -20, 12), size=128), A.fit("old_tyre", 90, 38, 38, 12, at=(-20, -18, 24), size=128))  # noqa: E731
 boxes = lambda: A.join(A.fit("cardboard_box_01", 60, 44, 40, 34, at=(-40, -20, 0), size=128), A.fit("cardboard_box_01", 60, 40, 36, 30, at=(6, -14, 0), size=128, turn=90))  # noqa: E731
@@ -329,6 +329,9 @@ for a in w.areas2:
 w.indoor = False
 
 # ------------------------------------------------------------ sound: birds of the gardens behind the houses. The train is the loud one here
+import sitemarks as K  # noqa: E402
+D_.site("A", K.castplate, 90, 116, 108, 66)
+D_.site("B", K.silkpair, 0, 136, 96, 80)        # what marks the two sites
 w.marks = {}
 w.meta["lead"] = {"FOOTBRIDGE": "tailor flat"}
 w.sounds["birds"] = (bed(("4-187769-A-14", "4-223127-A-14", "3-181132-A-14") if (A.STORE / "sound" / "3-181132-A-14.wav").exists() else ("4-187769-A-14", "4-223127-A-14"), 46, 9, 1200, (4, 8)), True)

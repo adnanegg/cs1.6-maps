@@ -1,0 +1,8 @@
+# kind name x y z why     (lab/world.py: explained)
+buried pole? * * * mooring poles, their feet stand in the bed of the canal
+hovering cornice* * * * cornice under the eaves, fixed to the wall
+hovering bare* * * 26 gondola on trestles
+hovering bare* * * 30 gondola on trestles
+hovering wash* * * * washing line between two walls
+buried sign_* * * * street plate, fixed to the wall, legible
+hole bare -92 321 -6 hairline cracks in the side of a small rowboat, a few pixels, seen in a picture

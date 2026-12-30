@@ -286,11 +286,11 @@ for x in np.arange(X0 - 40, X1 + 80, 110):
         w.ban(x, y, 95)
 
 # ------------------------------------------------------------ rules
-w.marks = {"A": ("watermelon", "LUNCH FLOATED AWAY", (90, 160, 80)), "B": ("cheese", "AIRLINE FOOD", (230, 190, 90))}
+w.marks = {}
 w.team("T", C(2800), C(2840), C(3240), C(3220), 90, yaw=215)
 w.team("CT", C(-2580), C(-2990), C(-2220), C(-2690), 60, yaw=60)
-w.site("A", "DROWNED VILLAGE", C(-2060), C(1660), C(-1640), C(2050), -66, (C(-1850), C(1850)), [-2, 9])
-w.site("B", "PLANE WRECK", C(1700), C(-1960), C(2420), C(-1420), 10, tuple(C(v) for v in local(-20, 0)), [-2, 9])
+w.site("A", "DROWNED VILLAGE", C(-2060), C(1660), C(-1640), C(2050), -66, (C(-1850), C(1850)), [-2, 9], floor=False)
+w.site("B", "PLANE WRECK", C(1700), C(-1960), C(2420), C(-1420), 10, tuple(C(v) for v in local(-20, 0)), [-2, 9], floor=False)
 w.rescue(C(-2760), C(-3040), C(-2240), C(-2640), 60)
 for x, y in ((-2400, -2850), (3000, 3000)):
     w.ban(x, y, 330)
@@ -298,9 +298,12 @@ w.ban(-1850, 1850, 200), w.ban(2050, -1650, 190)
 w.meta.update(rotate=34, contact=5, allowed=6000, near=False, water=LEVEL)
 for n, (x, y) in {"bridge": (700, 160), "fallen giant": (-1500, -260), "west ford": (-2950, -330), "east ford": (2750, 60), "hill path": (1680, 1330), "cave": (-440, 3440), "waterfall": (-3250, 2700), "south path": (-400, -2950), "crossroads": (-300, -1160), "lodge yard": (560, 1760)}.items():
     w.place(n, C(x), C(y), {"bridge": 24, "fallen giant": 52, "cave": 10}.get(n, round(H(x, y))))
-w.sign("south", C(480), C(Y0 - 93), 196, ["RIVER LODGE", "MOSQUITOES INCLUDED"], bg=(120, 88, 56), fg=(250, 244, 210), w=176, h=64)
-for side, x, y, z in (("east", -2240 + 121, 1987, 44), ("north", -1420, 1736, 40)):
-    w.board("A", side, C(x), C(y), z, 80)
+import sitemarks as K  # noqa: E402
+w.sign("south", C(480), C(Y0 - 93), 196, ["RIVER LODGE"], bg=(120, 88, 56), fg=(250, 244, 210), w=176, h=64, back="wood")
+for side, x, y, z in (("east", -2240 + 121, 1987, 44), ("north", -1420, 1742, 22)):
+    w.model("mark_wovenmat", K.wovenmat, x, y, z - 40, {"east": -90, "north": 0}[side])
+qx, qy = local(-16, 136)                                                                       # leans on the hull beside the wing
+w.model("mark_planeskin", K.planeskin, qx, qy, H(qx, qy) + 6, PA)
 
 # ------------------------------------------------------------ waterfall at the end of the west valley
 w.add("scrollfall", W.curtain(), 1)
@@ -318,7 +321,7 @@ w.hum("falls", C(-3260), C(2740), LEVEL + 80, LARGE, 7), w.hum("falls", C(-3260)
 # ------------------------------------------------------------ big trees where they matter, then everything else grows by itself
 for i, (x, y) in enumerate(((-2320, 2330), (1540, -90), (-60, 480), (-2230, 60), (-1150, 1960), (-2560, 1900), (-1560, 1200), (420, 820), (1330, 560), (90, -520), (1000, -420), (-1220, -760), (-2020, 640), (-1250, 420), (1500, -1960), (2520, -1960), (1330, -1050), (2560, -1300), (-3240, -120), (-2620, -820), (2450, 420), (3120, 500), (3180, -120), (-2100, -3330), (-2990, -3260), (-1750, -2500), (2380, 3260), (3480, 2620), (1450, 1900), (-420, 1700), (-520, 3150), (1500, 3100), (-760, -820), (-150, -1500), (150, 1000), (-500, 900), (1400, 1620), (2450, 2350), (3480, 1900), (2550, 1250), (-1800, -1350), (-2350, -2250), (-3230, -1850), (-700, -3150), (0, -2350), (620, -3050), (1150, -2050), (3260, -1250))):
     w.giant(x, y, i + 100)
-for x, y in ((-1420, 3080), (-1500, 2940), (120, 3200), (200, 3130)):
+for x, y in ((-1420, 3080), (-1500, 2940), (120, 3200), (200, 3130), (-3370, 2740), (-3480, 2740), (-3600, 2740), (-3700, 2740)):       # the last four: nothing grows in the waterfall
     w.ban(x, y, 130)
 w.grow()
 

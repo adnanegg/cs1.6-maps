@@ -116,7 +116,7 @@ m.box(X - 12, Y - 16, 22, X + 12, Y + 16, 48, "NULL", b), m.ent("func_button", b
 
 # ------------------------------------------------------------ names of the streets
 SQ, VE, FO, TR = ("SQUERO", "GONDOLAS", "A"), ("VETRERIA", "GLASS", "B"), ("FORNO", "BAKERY", ""), ("CAMPO DEL POZZO", "", "")
-for x, y, deg, z, rows in ((11.2, 5.5, 0, 110, ((SQ, 90), (VE, 0))), (16, 5.6, 45, 110, ((VE, 0), (TR, 90))), (24.6, 9, 90, 110, ((VE, 270),)), (18, 17, 90, 110, ((SQ, 120), (VE, 0))), (16.9, 22.3, 45, 110, ((SQ, 90),)), (34, 32, 200, 110, ((SQ, 180), (VE, 270))), (34, 24.4, 200, 110, ((VE, 270), (SQ, 180))),
+for x, y, deg, z, rows in ((11.2, 5.5, 0, 110, ((SQ, 90), (VE, 0))), (16, 5.6, 45, 110, ((VE, 0), (TR, 90))), (24.6, 9, 90, 110, ((VE, 270),)), (18, 17, 90, 110, ((SQ, 120), (VE, 0))), (16.85, 23, 45, 110, ((SQ, 90),)), (34, 32, 200, 110, ((SQ, 180), (VE, 270))), (34, 24.4, 200, 110, ((VE, 270), (SQ, 180))),
                            (28.8, 28.6, 0, 110, ((SQ, 180), (VE, 270))), (35, 17.7, 90, 110, ((VE, 250),)), (24, 34.8, 100, 110, ((SQ, 180),)), (9, 35.4, 250, 110, ((SQ, 250),)), (28.6, 11.6, 0, 110, ((VE, 270),)), (8, 20.3, 90, 110, ((SQ, 150),)), (13, 28.2, 90, 110, ((SQ, 180), (VE, 0)))):
     D_.sign(N.signs, c_(x), c_(y), deg, z, [(*a, to) for a, to in rows], 44, 28)
 
@@ -281,6 +281,9 @@ for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(150), key=lambda f: (f[0][
         w.model("chimney", N.chimney, *p, hi - 8)
 
 # ------------------------------------------------------------ sound: a few birds, water against the stones
+import sitemarks as K  # noqa: E402
+D_.site("A", K.mooringposts, 90, 0, 112, 150)
+D_.site("B", K.roundel, 180, 76, 102, 102)        # what marks the two sites
 w.marks = {}
 w.meta["lead"] = {"BAKERY": "bakery", "": "campo del pozzo"}
 w.sounds = {"birds": (bed(("4-223127-A-14", "4-187769-A-14", "4-182795-A-14"), 48, 5, 1200, (4, 8)), True), "drip": (bed(("4-212604-A-15", "4-212604-B-15"), 23, 5, 300, (1.5, 3.5)), True)}

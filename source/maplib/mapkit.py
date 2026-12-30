@@ -277,12 +277,12 @@ class Map:
         self.hull(pts, lambda u: ("{ladder1", ("across",)) if abs(u[0] * out[0] + u[1] * out[1]) > .8 else "NULL", b)
         self.ent("func_illusionary", b, rendermode=4, renderamt=255)
 
-    def sign(self, side, x, y, z, w, h, tex):
-        """Thin picture on a wall, one polygon. (x, y, z) is the middle of its back."""
+    def sign(self, side, x, y, z, w, h, tex, back="NULL"):
+        """Thin picture on a wall, one polygon. (x, y, z) is the middle of its back. back: texture of the other side, for one that does not hang on a wall."""
         a, b = w // 2, h // 2
         box = {"south": (x - a, y - 3, x + a, y), "north": (x - a, y, x + a, y + 3),
                "west": (x - 3, y - a, x, y + a), "east": (x, y - a, x + 3, y + a)}[side]
-        self.box(box[0], box[1], z - b, box[2], box[3], z + b, {side: (tex, "fit"), "*": "NULL"}, self.small)
+        self.box(box[0], box[1], z - b, box[2], box[3], z + b, {side: (tex, "fit"), "*": back}, self.small)
 
     def zone(self, cls, box, **kv):
         b = []

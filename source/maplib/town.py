@@ -359,12 +359,11 @@ class Town(Wild):
             done.add(line)
             tex, e = sides.get((a, b), "NULL"), (a, b)
             if tex == "NULL":
-                for j in range(1, n):
+                for j in range(1, n):                                            # another part of the same straight side, before or behind this one, may be the one that is seen
                     u, v = P[(i + j) % n], P[(i + j + 1) % n]
-                    if d[0] * (v[1] - a[1]) - d[1] * (v[0] - a[0]) != 0 or d[0] * (u[1] - a[1]) - d[1] * (u[0] - a[0]) != 0:
-                        break
-                    if (u, v) in sides:
+                    if (u, v) in sides and all(d[0] * (q[1] - a[1]) == d[1] * (q[0] - a[0]) for q in (u, v)):
                         tex, e = sides[u, v], (u, v)
+                        break
             ln = math.hypot(*d)
             s = (d[0] / ln, d[1] / ln, 0)
             face([(*a, z0), (*a, z1), (*b, z1)] if False else [(*b, z0), (*a, z0), (*a, z1)], "sky" if top == bottom == "sky" else tex, s, (0, 0, -1),

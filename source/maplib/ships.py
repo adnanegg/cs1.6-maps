@@ -282,11 +282,11 @@ class Hull:
     def keelson(self):
         """Stem post and keel."""
         L2 = self.L / 2
-        P = [(L2 * t, self.bottom(L2 * t)) for t in (.62, .75, .87, .95, 1)]
+        P = [(u, self.bottom(u)) for u in self.us]                                            # from rib to rib like the planks: a rounder keel leaves slits
+        P = [q for k, q in enumerate(P) if k in (0, len(P) - 1) or abs(P[k - 1][1] - 2 * q[1] + P[k + 1][1]) > .5]
         for (a, p), (b, q) in zip(P, P[1:]):
-            self.hull([(u, v, z + d) for u, z in ((a, p), (b, q)) for v in (-7, 7) for d in (-12, 6)], self.trim)
+            self.hull([(u, v, z + d) for u, z in ((a - (6 if a == -L2 else 0), p), (b, q)) for v in (-7, 7) for d in (-12, 7)], self.trim)
         self.hull([(u, v, z) for v in (-7, 7) for u, z in ((L2 - 4, self.bottom(L2) - 8), (L2 + 10, self.bottom(L2)), (L2 - 4, self.rail(L2) + 6), (L2 + 16, self.rail(L2) + 14))], self.trim)
-        self.box(-L2 - 6, -7, self.keel - 12, L2 * .62, 7, self.keel + 4, self.trim)
 
     def mast(self, u, z0, top, r=17, tex="mastwood", v=0):
         x, y, _ = self.T(u, v, 0)

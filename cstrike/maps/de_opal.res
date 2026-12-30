@@ -77,7 +77,6 @@ models/de_opal/wood_7_5.mdl
 models/de_opal/wood_7_6.mdl
 models/de_opal/wood_7_7.mdl
 models/de_opal/wood_7_8.mdl
-models/de_opal/wood_7_9.mdl
 models/de_opal/wood_8_2.mdl
 models/de_opal/wood_8_4.mdl
 models/de_opal/wood_8_5.mdl

@@ -17,7 +17,7 @@ Terrorists: blow up the hold of the old galleon (A) or the smugglers' cave (B).
 Counter-Terrorists: you hold the sea fort above the lagoon.
 Four storeys: under water, on the piers, on the decks, and up on the masts.
 The loaded cannon opens the boarded store. It fires once, and everybody hears it.
-""", (2800, 2700), top=900, bottom=-320, wall="cliff", floor="sand", roof="cliff", sky="corsair", sun=(255, 236, 200, 150), amb=(176, 200, 226, 420), angle=305, pitch=-48, lamp=(255, 206, 140), longest=3750, budget=1750)
+""", (2800, 2700), top=900, bottom=-320, wall="cliff", floor="sand", roof="cliff", sky="corsair", sun=(255, 236, 200, 150), amb=(176, 200, 226, 420), angle=305, pitch=-48, lamp=(255, 206, 140), longest=3750, budget=1850)
 m, kit = w.m, Kit(w)
 add = kit.surface
 w.add("cliff", F_.blend(F_.dyed("cliff_side", (154, 139, 117), 512, 512, keep=.25, contrast=1.0), F_.dyed("rock_face_03", (146, 134, 114), 512, 512, keep=.3, contrast=1.3), 3, .45, .3), 1.2)

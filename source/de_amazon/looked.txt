@@ -1,0 +1,11 @@
+# kind name x y z why     (lab/world.py: explained)
+walk way -1099 -2562 55 a rock stands beside the tree, one walks round it
+walk way -512 526 -89 leads into the river, the current carries him off
+walk way -25 2510 179 the sofa of the lodge
+buried planenose 2484 -1623 -6 nose of the crashed plane, half in the ground
+buried wing* * * * wing of the crashed plane, stuck in the slope; the visible end carries the B
+buried stone* * * * stones in the river bed and at the waterfall
+buried deadtree 2330 1740 23 grows out of a slope
+buried lodge 480 2480 48 the model is only the roof and the gables, the walls are blocks
+hovering mark_wovenmat * * * mat with the letter, hangs on the wall of the boat house
+walk trap -2408 2008 -88 open water beside a rock, one swims away; the test only jumps

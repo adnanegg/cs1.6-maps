@@ -74,9 +74,9 @@ w.ghosthull([(round(X + 34 * math.cos(a)), round(Y + 34 * math.sin(a)), z) for a
 wall("name_pool", lambda: V.letters("БАССЕЙН"), 11.6, 11, 90, 138, 250, 46), wall("name_shop", lambda: V.letters("ГАСТРОНОМ", 30), 36, 13, 90, 128, 250, 46), wall("name_school", lambda: V.letters("ШКОЛА № 3", 26, (60, 92, 116)), 21.4, 12.8, 90, 118, 200, 40)
 wall("name_post", lambda: V.letters("ПОШТА", 28, (60, 92, 116)), 20, 35.375, 0, 128 + 112, 150, 40), wall("name_house", lambda: V.letters("ЭНЕРГЕТИК", 44), 29, 14, 90, 270, 330, 60)
 POOL, FAIR, SCH, BUS = ("БАСЕЙН", "POOL", "A"), ("ПАРК", "FUNFAIR", "B"), ("ШКОЛА", "SCHOOL", ""), ("АВТОСТАНЦІЯ", "BUS STATION", "")
-for x, y, deg, z, rows in ((29.9, 5.4, 60, 120, ((POOL, 180), (FAIR, 90))), (15, 7, 100, 110, ((POOL, 150),)), (26.8, 13.4, 90, 110, ((POOL, 180), (FAIR, 45))), (5.75, 19, 0, 110, ((POOL, 270),)), (31.6, 19.5, 0, 110, ((FAIR, 90),)), (36, 11, 0, 110, ((FAIR, 90), (POOL, 170))),
-                           (16.6, 32, 180, 240, ((POOL, 270),)), (21.5, 32, 0, 240, ((FAIR, 0), (POOL, 250))), (5.4, 25, 180, 110, ((POOL, 270),)), (28, 27, 180, 240, ((POOL, 210),)), (14, 22, 270, 110, ((POOL, 250), (SCH, 0))), (25, 26.7, 90, 220, ((FAIR, 0),))):
-    D_.sign(V.signs, x * 128, y * 128, deg, z, [(*a, to) for a, to in rows])
+for x, y, deg, z, rows in ((29.9, 5.4, 60, 120, ((POOL, 180), (FAIR, 90))), (15, 7, 100, 110, ((POOL, 150),)), (26.8, 13.4, 90, 110, ((POOL, 180), (FAIR, 45))), (5.75, 19, 0, 110, ((POOL, 270),)), (31.6, 19.5, 0, 110, ((FAIR, 90),)), (36, 12, 0, 110, ((FAIR, 90), (POOL, 170))),
+                           (16.6, 32, 180, 240, ((POOL, 270),)), (21.5, 32, 0, 240, ((FAIR, 0), (POOL, 250))), (5.4, 25, 180, 110, ((POOL, 270),)), (28, 27, 180, 240, ((POOL, 210),)), (14, 22, 270, 110, ((POOL, 250), (SCH, 0))), (27.6, 25.4, 90, 220, ((FAIR, 0),))):
+    D_.sign(V.signs, x * 128, y * 128, deg, z if (x, y) in ((14, 22), (27.6, 25.4)) else z + 21, [(*a, to) for a, to in rows])
 
 # ------------------------------------------------------------ house fronts: roof edges, balconies, entrances
 count = [0, 0, 0]
@@ -211,6 +211,7 @@ for a in w.areas2:
             x, y = x0 + (x1 - x0) * (i + .5) / nx, y0 + (y1 - y0) * (j + .5) / ny
             z = w.ground(x, y, a.z0)[0] if a.base else a.z0
             w.light(round(x), round(y), round(z + (110 if a.z1 - a.z0 > 200 and not a.base else 58)), 270 if a.z1 - a.z0 > 200 and not a.base else 165, (216, 222, 222))
+
             if not a.base and a.z0 > -20 and r_.random() < .6 and min(x1 - x0, y1 - y0) > 170:
                 k = r_.randrange(4)
                 w.model(f"litter{k}", lambda: V.litter(k, 66, "paper" if k % 2 else "plaster"), x + r_.uniform(-26, 26), y + r_.uniform(-20, 20), a.z0, r_.randrange(360))
@@ -282,6 +283,9 @@ for i, (x0, x1) in enumerate(((17.6, 21.2), (21.2, 24.9))):
     w.sound(f"dosimeter{i}", "ticks", (*w.P(c_((x0 + x1) / 2), c_(24.4)), 50), LARGE | 32, 8)
 
 # ------------------------------------------------------------ sound: a few birds far away, drops in the ducts
+import sitemarks as K  # noqa: E402
+D_.site("A", K.poolmosaic, 0, 18, 106, 104)
+D_.site("B", K.funfair, at=(*(np.array(w.P(RX * 128, RY * 128)) + (61, 184)), 0), z=200)        # what marks the two sites
 w.marks = {}
 w.sounds = {"birds": (bed(("4-223127-A-14", "4-187769-A-14", "4-182795-A-14", "3-181132-A-14"), 48, 9, 1200, (3, 7)), True), "drip": (bed(("4-212604-A-15", "4-212604-B-15"), 23, 5, 300, (1.5, 3.5)), True), "ticks": (V.ticks(), False)}
 for i, (wav, x, y, z, r_, v) in enumerate((("birds", 21, 25, 300, LARGE, 3), ("birds", 13, 6, 300, LARGE, 3), ("birds", 33, 32, 400, LARGE, 3), ("birds", 5, 30, 300, LARGE, 2), ("drip", 14, 17, -60, LARGE, 3), ("drip", 21.6, 9.5, -80, MEDIUM, 4), ("drip", 21.6, 22, -80, MEDIUM, 4))):

@@ -421,7 +421,12 @@ def buoys(n=6, seed=1, R=13, far=False):
 
 def boat(L=520, tris=1750):
     """Fishing smack: hull, wheelhouse, two masts. Bow along +y, keel at z = 0."""
-    return A.fit("sk_trawl2", tris, D=L, turn=180, size=256, at=(-L * .177, -L / 2, 0))
+    m, k = A.fit("sk_trawl2", tris, D=L, turn=180, size=256, at=(-L * .177, -L / 2, 0)), L / 520
+    if "smackroof" not in m.skins:                                                              # the scan has an open frame for a roof
+        m.skin("smackroof", F_.dyed("weathered_planks", (196, 84, 38), 64, 64, keep=.2, contrast=.6))
+        P = [(x * k, y * k, 135 * k) for x, y in ((-36, -160), (36, -160), (36, -42), (-36, -42))]
+        m.quad("smackroof", *P, (0, 0, 1, 1.5)), m.quad("smackroof", *P[::-1], (0, 0, 1, 1.5))
+    return m
 
 
 def rowboat(far=False):
