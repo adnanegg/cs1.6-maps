@@ -10,6 +10,8 @@ from medina import bed
 rnd = random.Random(21)
 D_ = Dress(w)
 w.loose = []
+w.chop(400)
+w.lod_near, w.lod_inner, w.lod_rooms, w.sector_size = 300, 240, 640, 440
 w.add("crate", M.pic("crate"), 1)
 
 TIDE = tide.Tide(w, LOW, HIGH, G)
@@ -45,14 +47,15 @@ def gon(x, y, r, z0, z1, tex, r2=None, n=8):
 LX, LY = 14.45, 21.8
 w.add("whitewash", F_.dyed("white_rough_plaster", (228, 224, 214), 256, 256, keep=.1, contrast=.4), 1.5), w.add("redwash", F_.dyed("white_rough_plaster", (168, 56, 42), 256, 256, keep=.1, contrast=.5), 1.5)
 w.add("lampglass", F_.dyed("blue_metal_plate", (250, 226, 160), 64, 64, contrast=.2), 1), w.add("iron", F_.dyed("rusty_painted_metal", (60, 66, 70), 64, 64, contrast=.6), 1)
-gon(LX, LY, 90, 0, 60, "whitewash", 85), gon(LX, LY, 85, 60, 104, "redwash", 81), gon(LX, LY, 81, 104, 144, "whitewash", 78)
-gon(LX, LY, 130, 144, 152, {"*": "iron", "top": "flags"}), gon(LX, LY, 62, 152, 214, "whitewash", 58), gon(LX, LY, 66, 214, 220, "iron"), gon(LX, LY, 48, 220, 256, "lampglass"), gon(LX, LY, 58, 256, 282, "redwash", 6)
-X, Y = w.P(LX * 128, LY * 128)
-P = [(X + 127 * math.cos((i + .5) * math.tau / 8), Y + 127 * math.sin((i + .5) * math.tau / 8)) for i in range(9)]
-for i, (a, b) in enumerate(zip(P, P[1:])):
-    if i not in (1, 2):                                                          # open to the north, where the ladder comes up
-        m.hull([(round(p[0] + s_ * (a[1] - b[1]) / 97 * 2), round(p[1] + s_ * (b[0] - a[0]) / 97 * 2), z) for p in (a, b) for s_ in (-1, 1) for z in (180, 184)], "iron", m.detail)
-    m.box(round(a[0]) - 2, round(a[1]) - 2, 152, round(a[0]) + 2, round(a[1]) + 2, 184, "iron", m.detail)
+with w.drawn("lighthouse"):
+    gon(LX, LY, 90, 0, 60, "whitewash", 85), gon(LX, LY, 85, 60, 104, "redwash", 81), gon(LX, LY, 81, 104, 144, "whitewash", 78)
+    gon(LX, LY, 130, 144, 152, {"*": "iron", "top": "flags"}), gon(LX, LY, 62, 152, 214, "whitewash", 58), gon(LX, LY, 66, 214, 220, "iron"), gon(LX, LY, 48, 220, 256, "lampglass"), gon(LX, LY, 58, 256, 282, "redwash", 6)
+    X, Y = w.P(LX * 128, LY * 128)
+    P = [(X + 127 * math.cos((i + .5) * math.tau / 8), Y + 127 * math.sin((i + .5) * math.tau / 8)) for i in range(9)]
+    for i, (a, b) in enumerate(zip(P, P[1:])):
+        if i not in (1, 2):                                                          # open to the north, where the ladder comes up
+            m.hull([(round(p[0] + s_ * (a[1] - b[1]) / 97 * 2), round(p[1] + s_ * (b[0] - a[0]) / 97 * 2), z) for p in (a, b) for s_ in (-1, 1) for z in (180, 184)], "iron", m.detail)
+        m.box(round(a[0]) - 2, round(a[1]) - 2, 152, round(a[0]) + 2, round(a[1]) + 2, 184, "iron", m.detail)
 D_.freeladder(LX * 128, LY * 128 + 132, 0, 152, 90)
 D_.freeladder(21.2 * 128 - 1, 5.01 * 128 - 5, 48, 176, 254.4), D_.freeladder(17.4 * 128, 32.91 * 128 - 5, 0, 152, 270)                    # the two roofs
 
@@ -84,13 +87,15 @@ w.rungs(WX * 128, WY * 128, 90, G + 4, 24, 40)
 wheel = lambda: A.thing("sk_millwheel", 520, 236, size=256, squash=(1, .42, 1))  # noqa: E731
 at("millwheel", wheel, 33.5, 11.72, -146, 0, (-112, -26, 62, 112, 26, 170), more=[(-72, -26, 4, 72, 26, 62), (-72, -26, 170, 72, 26, 232)])
 w.rungs(34.3 * 128, 9.9 * 128, 270, G + 4, 0, 44)
-for x, y in ((37, 12.9), (37, 10.3)):
-    gon(x, y, 62, 0, 28, {"*": "seawall", "top": "flags"}), gon(x, y, 46, 28, 50, "flags"), gon(x, y, 5, 50, 216, "timber")
+with w.drawn("millstones"):
+    for x, y in ((37, 12.9), (37, 10.3)):
+        gon(x, y, 62, 0, 28, {"*": "seawall", "top": "flags"}), gon(x, y, 46, 28, 50, "flags"), gon(x, y, 5, 50, 216, "timber")
 B(32.85, 12.6, 0, 33.2, 13.4, 216, "seawall")                                      # the pier that carries the axle; also ends the view through the sea door
 B(35.7, 8, 116, 38.4, 9.4, 124, {"*": "timber", "top": "planks"}), B(35.7, 9.36, 124, 37.5, 9.4, 156, "timber"), B(35.68, 9.3, 0, 35.78, 9.4, 116, "timber")
 D_.freeladder(37.95 * 128, 9.4 * 128 + 4, 0, 124, 90)
-for x0, y0, x1, y1 in ((32.2, 12.4, 35.06, 12.46), (35, 10.6, 35.06, 12.4)):
-    B(x0, y0, 26, x1, y1, 34, "timber"), B(x0, y0, 0, x0 + .06, y0 + .06, 26, "timber"), B(x1 - .06, y1 - .06, 0, x1, y1, 26, "timber")
+with w.drawn("millrail"):
+    for x0, y0, x1, y1 in ((32.2, 12.4, 35.06, 12.46), (35, 10.6, 35.06, 12.4)):
+        B(x0, y0, 26, x1, y1, 34, "timber"), B(x0, y0, 0, x0 + .06, y0 + .06, 26, "timber"), B(x1 - .06, y1 - .06, 0, x1, y1, 26, "timber")
 for x, y, s_, z in ((35.2, 13.3, 64, 0), (35.7, 13.3, 48, 0), (34.4, 13.9, 48, 0), (38, 11.6, 48, 0), (36.2, 8.4, 64, 124), (35.3, 8.6, 64, 0), (33.6, 8.4, 64, 0), (36.8, 8.7, 48, 0)):
     crate(x, y, s_, z)
 crate(35.2, 13.3, 48, 64)
@@ -149,7 +154,8 @@ for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(70), key=lambda f: (f[0][0
         continue
     L, d = math.dist(a, b), (b - a) / math.dist(a, b)
     if hi == q_.z1 and 200 < hi - max(q_.z0, 0) < 360 and not q_.base and q_.rank:                      # eaves
-        m.hull([(*(p + n * o).round().astype(int), h) for p in (a + d * 2, b - d * 2) for o, h in ((0, hi - 20), (0, hi), (24, hi - 24), (24, hi - 18))], {"*": "slate"}, m.detail)
+        with w.drawn("eaves"):
+            m.hull([(*(p + n * o).round().astype(int), h) for p in (a + d * 2, b - d * 2) for o, h in ((0, hi - 20), (0, hi), (24, hi - 24), (24, hi - 18))], {"*": "slate"}, m.detail)
     yaw = math.degrees(math.atan2(n[1], n[0])) - 90
     k = int(L // 200)
     for i in range(k):
