@@ -15,13 +15,13 @@ git fetch origin && git checkout to-test && cd source
 
 ## Where it stopped
 
-14 maps are released and in `cstrike/`. All passed `lab/test.sh` as far as it existed when they were built; nothing is half done. The running job is **"finished buildings"**: the owner said that entrances and doors look boxy and machine made, windows sit at random places and closed doors look unfinished. Everything on a wall must have a reason, and what is only decoration must look good. `de_tidemark` and `de_medina` are done, eight maps are left.
+14 maps are released and in `cstrike/`. All passed `lab/test.sh` as far as it existed when they were built; nothing is half done. The running job is **"finished buildings"**: the owner said that entrances and doors look boxy and machine made, windows sit at random places and closed doors look unfinished. Everything on a wall must have a reason, and what is only decoration must look good. The table says which maps are done.
 
 Slowest 1 % of the frames at the heaviest view, 10 bots. "Measured" is the original game, "calculated" is `lab/heavy.py` on 31 December. Where a map was rebuilt after its measurement, the old number says nothing about the file of now.
 
 | Map | Finished buildings | Calculated | Measured | Remark |
 |---|---|---|---|---|
-| `de_tidemark` | done | 101 | never | |
+| `de_tidemark` | done, corners and strays too | 109 | never | first map with one lid of sky (see below) |
 | `de_medina` | done | 104 | 98, before the rebuild | |
 | `de_venezia` | open, skipped for now by the owner | 98 | 60, before the rebuild | most house fronts, most to gain |
 | `de_hanoi` | done, corners and strays too | 101 | 81, before the rebuild | |
@@ -42,7 +42,7 @@ The formula can be off by a third for a single view (Pripyat is better than calc
 
 1. **Look for new results**: `git log origin/main -- testing/real_game`. Another agent of the owner measures in the original game and commits there. Trim every view below 100 before going on.
 2. **The next open map** of the table, one at a time, by the recipe below. The owner picks the order and has skipped Venezia for now; `de_pripyat` (blocks of flats) gains more than `de_corsair` (huts and ships); do not reuse the pieces of Condemned there, give it panel houses of its own.
-3. **Sharp corners and stray objects** (wish of the owner, 31 December): done in Yesterday and Hanoi. Tidemark, Medina and Updraft were finished before; rebuild them with `w.blunt()` and the finds of `props.py` ("poking"). Then their chimneys get their new places too.
+3. **Sharp corners and stray objects** (wish of the owner, 31 December): done in Yesterday, Hanoi, Condemned and Tidemark. Medina and Updraft were finished before; rebuild them with `w.blunt()` and the finds of `props.py` ("poking"). Then their chimneys get their new places too.
 4. Known and open, small:
    - `finish.py` and `town.py` changed with Hanoi (openings are joined, inner frames belong to the rooms, the painted foot of a room goes on below its windows). The released Tidemark and Medina were built before that; look at their gates again when they are rebuilt.
    - Defenders reach a site less than 5 s before the attackers (`lab/flow.py`): Pripyat 2.1, Opal 2.9, Medina 3.8, Updraft 3.8, Hanoi 4.2, Venezia 4.5. Moving a start is cheap when a map is rebuilt anyway; bots, walks and flow must run again after it.
@@ -91,6 +91,10 @@ What went wrong on the first maps, so that it does not happen again:
 | The back room of the bakery in Yesterday stood out into the street, a hole in the house front | `corners.py` names such rooms |
 | Slabs and balconies vanished some 300 units away: `Dress.front` shows a flat picture from `w.lod_near` on | put what stands out far into `w.middle` and `w.simple` yourself first (`deep()` in `de_condemned/dress.py`) |
 | The edge of a high roof hung in the sky, seen from a lower street behind it | `roofs(..., under=False)` for houses that are higher than their neighbours |
+| A quarter of all polygons in wide views were sky: every cell of the plan had its own lid | `carve_town()` makes one lid for all streets of one height (`w.one_sky = False` for the old way). Tidemark went from 98 to 109 fps calculated; every other town map gets it at its next rebuild |
+| An edge of a street moved after areas had been added elsewhere: two places of equal rank overlap, and the winner hung on the order inside the search tree | the later one wins now, as the docs always said. After a rebuild compare the floors with `lab/floordiff.py old.bsp new.bsp`: only cut corners and moved crates may show |
+| `heavy.py` missed the heaviest spot: it looks at about 110 of them, drawn anew for every plan | 2 to 3 fps of doubt; compare the same spots of both builds with `lab/cost.py` |
+| `blunt()` leaves a sharp corner because its two sides differ in height | `w.blunt(also=((x, y, floor), ...))`: name the corner as `lab/corners.py` lists it and say which floor goes on round it. Run `heavy.py` afterwards: a cut corner can open a view |
 | A cut corner between a low street and a high yard stood up as a spike | `blunt()` takes the lower of the two heights |
 
 ## Publishing
