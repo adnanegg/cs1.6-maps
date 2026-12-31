@@ -66,7 +66,7 @@ Every line is the last full run on the released file. "Slowest views" come from 
 | Map | Bots: kills / rounds | Walks that arrive | Ladders | Slowest views (fps) |
 |---|---|---|---|---|
 | `de_opal` | 30 / 5 | 450 of 450 | 9 of 9 | all above 140 |
-| `de_medina` | 17 / 4 | 294 of 294 | 5 of 5 | 112 gallery |
+| `de_medina` | 17 / 4 | 291 of 291 | 5 of 5 | 112 gallery |
 | `de_pripyat` | 27 / 6 | 535 of 535 | 11 of 11 | 102 pool roof |
 | `de_hanoi` | 31 / 6 | 502 of 502 | 5 of 5 | 97 street south |
 | `de_venezia` | 15 / 4 | 402 of 402 | none | 98 at 862 1300, the others 110 or more (`lab/heavy.py`, slowest 1 %) |
