@@ -94,7 +94,7 @@ def mid(x):
 
 DOORS = {"bakery": (10.625, 4.5625), "watchmaker": (20.375, 5.125), "porter": (29.625, 4.4375), "post": (11.375, -5.375), "tailor": (23.375, -4.875)}                # x, middle of the wall from OY
 SHOPS = {                                                                        # the houses round the doorways: x0, x1, y0, y1 from OY
-    "bakery": (9.2, 12.4, 2.75, 6.6), "watchmaker": (18.9, 21.4, 3.5, 7), "porter": (28.2, 31.2, 2.6, 6.3), "post": (9.8, 13, -7.1, -3.9), "tailor": (21.9, 24.8, -6.7, -3.2)}
+    "bakery": (9.2, 12.4, 2.75, 6.2), "watchmaker": (18.9, 21.4, 3.5, 7), "porter": (28.2, 31.2, 2.6, 6.3), "post": (9.8, 13, -7.1, -3.9), "tailor": (21.9, 24.8, -6.7, -3.2)}
 
 
 def town(e):
@@ -151,10 +151,10 @@ def town(e):
     # ---------------- the houses with the time doors: a room to the quay, a room to the street, the doorway between them
     for n, (x0, x1, y0, y1) in SHOPS.items():
         x, y = DOORS[n]
-        room(n, x0, x1, y0, y - .5, wall="white"), room(n + " back", x0, x1, y + .5, y1, wall="paper")
+        room(n, x0, x1, y0, y - .5, wall="white"), room(n + " back", x0 + .4 * (n == "bakery"), x1, y + .5, y1, wall="paper")          # the street runs aslant behind the bakery
         w.inside(N_ + "timedoor", L([(x - .375, y - .5), (x + .375, y - .5), (x + .375, y + .5), (x - .375, y + .5)]), 0, 112, T("frames"), T("flags"), T("frames"), rank=.9)
     # house doors: a little beside the time door, so that nobody shoots straight through a house
-    gap(9.6, 10.35, 1.8, 2.9), gap(11.3, 12.05, 6.4, 7.6), gap(19.3, 20.05, 3, 3.6), gap(20.4, 21.15, 6.9, 7.6), gap(30.1, 30.85, 2.2, 2.8), gap(28.5, 29.25, 6.2, 6.9)
+    gap(9.6, 10.35, 1.8, 2.9), gap(11.3, 12.05, 6.1, 7.6), gap(19.3, 20.05, 3, 3.6), gap(20.4, 21.15, 6.9, 7.6), gap(30.1, 30.85, 2.2, 2.8), gap(28.5, 29.25, 6.2, 6.9)
     gap(12, 12.75, -4, -3), gap(10.2, 10.95, -7.7, -7), gap(22.2, 22.95, -3.3, -2.4), gap(23.8, 24.55, -7.4, -6.6)
     # ---------------- ways between street and quay that keep the time
     if e == 0:
@@ -212,6 +212,7 @@ C = lambda v: (v + HALF) / 80  # noqa: E731
 for k, n, p, (dx, dy) in (("A", "SILK MILL", (27, 11 + OY[0]), (3.2, 2.4)), ("B", "MARKET HALL", (27, -11.5 + OY[1]), (3.4, 2.4))):
     a, b = (C(v) for v in w.P(p[0] * 128, p[1] * 128))
     w.site(k, n, a - dx, b - dy, a + dx, b + dy, 0, (a, b), [-4, 14], floor=False)
+w.blunt(square=26)                                                                # no razor edges where streets part
 w.carve_town()
 exec(compile((w.out.parent / "dress.py").read_text(), "dress.py", "exec"))
 if "plan" in sys.argv:

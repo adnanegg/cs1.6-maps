@@ -231,3 +231,104 @@ def anchormark(letter="B", h=112):
     for z in (h * .12, h * .5, h * .88):
         m.tube(k, [(h * .31, 0, z), (h * .31, 14, z)], [6, 6], 6, 1, 20, k)
     return m
+
+
+# ------------------------------------------------------------ finished houses, in 1920 and a hundred years later (finish.py)
+def shards(seed=0, cols=2, rows=3):
+    """What is left of the glass."""
+    r, W, H = random.Random(seed), 32 * cols, 32 * rows
+    im = Image.new("RGB", (W, H), (26, 30, 28))
+    g = ImageDraw.Draw(im)
+    for i in range(cols):
+        for j in range(rows):
+            x, y = i * 32, j * 32
+            if r.random() < .7:
+                a = r.choice(((x, y), (x + 32, y), (x, y + 32), (x + 32, y + 32)))
+                g.polygon([a, (x + r.randint(8, 24), y + r.randint(6, 26)), (x + (32 if a[0] == x else 0), a[1])], fill=(122, 134, 126))
+    for i in range(cols + 1):
+        g.rectangle((min(i * 32, W - 3), 0, min(i * 32, W - 3) + 2, H), fill=(112, 104, 88))
+    for j in range(rows + 1):
+        g.rectangle((0, min(j * 32, H - 3), W, min(j * 32, H - 3) + 2), fill=(112, 104, 88))
+    return im
+
+
+def nailed(m, w, h, seed=0, n=3, y=6.5):
+    """Boards across an opening that nobody needs any more, each with its own tilt."""
+    r = random.Random(seed)
+    d = m.skin("oldboard", timber(True))
+    for i in range(n):
+        z, t = h * (i + .6) / (n + .2) + r.uniform(-3, 3), r.uniform(-.12, .12)
+        x = w / 2 + 8
+        m.quad(d, (x, y, z - x * t), (-x, y, z + x * t), (-x, y, z + 11 + x * t), (x, y, z + 11 - x * t), (0, .3 * i, 2, .3 * i + .3))
+        m.quad(d, (x, y, z + 11 - x * t), (-x, y, z + 11 + x * t), (-x, 0, z + 11 + x * t), (x, 0, z + 11 - x * t), (0, .3 * i, 2, .3 * i + .06))
+
+
+def oldwindow(st, rgb, state, seed=0, box=False):
+    """The same window a hundred years later: broken glass, the paint gone; state "nailed": shut with boards."""
+    import finish
+    grey = tuple(round(v * .45 + 58) for v in rgb)
+    m = finish.window(st, grey, state="half" if state == "half" else "open", seed=seed)
+    m.skins[f"panes{seed % 3}"] = shards(seed)
+    if state == "nailed":
+        nailed(m, 40, 62, seed)
+    return m
+
+
+def millwindow(st, old=False, seed=0, w=78, h=112):
+    """Tall window of a factory: a grid of iron, a shallow arch of dressed stone."""
+    import finish
+    m = Mesh()
+    if old:
+        im = shards(seed + 9, 4, 6)
+    else:
+        im = Image.new("RGB", (128, 192), (52, 62, 68))
+        g, r = ImageDraw.Draw(im), random.Random(seed)
+        for i in range(4):
+            for j in range(6):
+                k = r.randint(-9, 12)
+                g.rectangle((i * 32, j * 32, i * 32 + 31, j * 32 + 31), fill=(58 + k, 70 + k, 78 + k))
+                g.polygon([(i * 32, j * 32), (i * 32 + 22, j * 32), (i * 32, j * 32 + 26)], fill=(78 + k, 92 + k, 100 + k))
+        for i in range(5):
+            g.rectangle((min(i * 32, 124), 0, min(i * 32, 124) + 3, 192), fill=(44, 50, 48))
+        for j in range(7):
+            g.rectangle((0, min(j * 32, 188), 128, min(j * 32, 188) + 3), fill=(44, 50, 48))
+    A = finish.arch(w, h, 12, 4)
+    k = m.skin(f"millpane{int(old)}{seed}", im)
+    P = [(w / 2, 0), *A, (-w / 2, 0)]
+    c = (0, 0)
+    for a, b in zip(P, P[1:]):
+        if abs(a[0] * b[1] - a[1] * b[0]) > .5:
+            m.strip(k, [((x, .8, z), (0, 1, 0), .5 - x / w, 1 - z / h) for x, z in (c, b, a)])
+    s = m.skin("dressed", st.stone)
+    for q in (-1, 1):
+        x0, x1 = sorted((q * w / 2, q * (w / 2 + 8)))
+        finish.block(m, s, finish.rect(x0, 0, x1, h - 12), 4, 1.4, seed=q)
+    for i, (a, b) in enumerate(zip(A, A[1:])):
+        o = lambda p: (p[0] * (w / 2 + 8) / (w / 2), p[1] + 11)  # noqa: E731
+        finish.block(m, s, [a, o(a), o(b), b], 5 + 1.5 * (i in (1, 2)), 1.3, seed=i + 5)
+    finish.block(m, s, finish.rect(-w / 2 - 13, -7, w / 2 + 13, 0), 9, 1.5)
+    if old and seed % 2:
+        nailed(m, w, h * .6, seed, 4)
+    return m
+
+
+def olddoor(st, rgb, seed=0):
+    import finish
+    m = finish.closeddoor(st, tuple(round(v * .4 + 52) for v in rgb))
+    nailed(m, 54, 92, seed, 2, 7.5)
+    return m
+
+
+def timeframe(st, w, h, year):
+    """The doorways through time look the same in both towns: dark walnut, and over them a brass plate with the year behind the veil."""
+    import finish
+    dark = finish.Style(st.stone, F_.dyed("rough_wood", (74, 46, 32), 64, 128, keep=.1, contrast=.8), st.tiles)
+    m = finish.timberframe(dark, w, h, None, 10, False)
+    im = Image.new("RGB", (128, 32), (168, 132, 66))
+    g = ImageDraw.Draw(im)
+    g.rectangle((2, 2, 125, 29), outline=(96, 70, 34), width=2)
+    g.text((64, 16), " ".join(str(year)), fill=(44, 30, 18), font_size=24, anchor="mm")
+    k = m.skin(f"year{year}", im)
+    m.quad(k, (24, 6.4, h - 2), (-24, 6.4, h - 2), (-24, 6.4, h + 9), (24, 6.4, h + 9), (0, 0, 1, 1))
+    m.sun = .5
+    return m

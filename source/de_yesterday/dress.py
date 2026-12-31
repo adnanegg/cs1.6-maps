@@ -120,20 +120,20 @@ for i, (x, y) in enumerate(((6.6, -2.4), (37.7, -3.7), (34.2, -3.4), (2.4, -.6))
     at(0, "youngtree", lambda: V.birchtree(1, 190, "green"), x, y, 0, i * 70, (5, 5, 90)), at(1, f"oldtree{i % 2}", lambda: V.birchtree(2 + i % 2, 420, "green"), x, y, 0, i * 70, (12, 12, 120))  # noqa: B023
 for i, (x, y) in enumerate(((20.4, 11.8), (27.6, 11.2), (26.6, -11.4), (19.2, -11.9), (12.4, mid(12.4) + .4), (21.4, mid(21.4) - .3))):
     at(1, f"oldtree{i % 2}", lambda: V.birchtree(2 + i % 2, 420, "green"), x, y, gz(x, y), i * 50, (12, 12, 120))  # noqa: B023
-SH = [(5.4, -5), (8, 1.4), (12.6, 7.2), (15.2, 6.7), (21.6, 8.7), (24.4, 6.9), (33.2, 7.7), (36.6, 2.6), (34.6, -4), (30, -8.8), (25.9, -8.5), (18.7, -8.9), (13.4, -7.7), (8.4, -7.4), (10.8, 1.9), (19, 2.9), (13.6, -2.8), (21.5, -2.35), (27.6, 2), (31.4, -2.8), (19.2, 9.7), (18.9, -9.9), (26, 10.4), (28.6, 12), (25.4, -12.2),
+SH = [(5.4, -5), (8, 1.4), (12.6, 7.2), (15.2, 6.7), (21.6, 8.7), (24.4, 6.9), (33.2, 7.7), (36.6, 2.6), (34.6, -4), (30, -8.8), (25.9, -8.5), (19.7, -8.95), (13.4, -7.7), (8.4, -7.4), (10.8, 1.9), (19, 2.9), (13.6, -2.8), (21.5, -2.35), (27.6, 2), (31.4, -2.8), (19.2, 9.7), (18.9, -9.9), (26, 10.4), (28.6, 12), (25.4, -12.2),
       (11, mid(11)), (14.8, mid(14.8) + .6), (19.4, mid(19.4) + .5), (22.6, mid(22.6) - .5), (26.8, mid(26.8) - .4), (31.2, mid(31.2) + .5), (3, -1.6), (4.8, .4)]
 for i, (x, y) in enumerate(SH):
     at(1, f"shrub{i % 3}", lambda: V.shrub(1 + i % 3, "green", 34), x, y, gz(x, y), i * 77)  # noqa: B023
-for i, (x, y) in enumerate(((14.4, 3.2), (14.6, 6.4), (16.9, mid(16.6) + 1.7), (16.2, mid(16.6) - 1.8), (26.8, 3.4), (25.6, 6.2), (28.1, -3.5), (28.8, -6.7), (19.2, -2.7), (26.4, 10.5), (28.2, 11.6), (26.2, -10.8), (28.2, -12.3), (30.3, 7), (12.2, 8.4), (33.6, -7))):
+for i, (x, y) in enumerate(((16.9, mid(16.6) + 1.7), (16.2, mid(16.6) - 1.8), (26.8, 3.4), (25.6, 6.2), (28.1, -3.5), (28.8, -6.7), (26.4, 10.5), (28.2, 11.6), (26.2, -10.8), (28.2, -12.3), (30.3, 7), (12.2, 8.4), (33.6, -7))):
     at(1, f"stones{i % 3}", lambda: Z.stones(1 + i % 3), x, y, gz(x, y), i * 61)  # noqa: B023
 
 # ------------------------------------------------------------ cover: crates, barrels, the usual
 CR = {0: [(6.6, 1.2, 64), (6.9, .7, 64), (2.2, -3.2, 64), (9, 8.3, 64), (12.8, 6.9, 64), (13.3, 6.9, 48), (17.3, 8.5, 48), (20.6, 7.5, 64), (24.3, 8, 64), (24.8, 8, 48), (31.6, 7.1, 64), (33.8, 5.8, 64), (34.8, -5.2, 64), (33.8, -1.2, 64), (33.8, -.7, 48), (30.4, -7.7, 64), (24, -7.7, 64), (18.2, -7.8, 64), (15, -8.2, 48),
-          (9.4, -7.7, 64), (7, -7.2, 64), (13.2, 2.55, 64), (19.2, 2.8, 64), (22.7, 2, 48), (27.4, 2.35, 64), (31.9, 2, 64), (14, -2.9, 64), (20.6, -1.7, 64), (21.1, -1.7, 48), (28.6, -2.75, 64), (31.6, -1.6, 64),
+          (9.4, -7.7, 64), (7, -7.2, 64), (13.2, 1.6, 64), (19.2, 2.8, 64), (22.7, 2, 48), (27.4, 2.35, 64), (31.9, 2, 64), (14, -2.9, 64), (20.6, -1.7, 64), (21.1, -1.7, 48), (28.6, -2.75, 64), (31.6, -1.6, 64),
           (19, 12, 64), (19.5, 12, 64), (21, 9.4, 64), (18.9, -12.4, 64), (20.8, -10, 64), 
           (22.8, 12.4, 64), (23.3, 12.4, 64), (30.8, 12.3, 64), (30.8, 11.8, 48), (27.6, 9.5, 64), (25.3, 11.1, 64), (22.6, -12.9, 64), (30.2, -10, 64), (24.6, -10.2, 64), (28, -12.6, 64)],
       1: [(6.8, 1.3, 64), (2.3, -2.8, 64), (9.4, 8.2, 64), (13.6, 6.9, 64), (17.2, 7.4, 64), (20.2, 8.8, 64), (20.7, 8.8, 48), (24.2, 7.7, 64), (31.8, 8, 64), (33.6, 6, 64), (34.6, -5.6, 64), (33.6, -1.4, 64), (33.6, 1.4, 64), (30.2, -7.6, 64), (24.4, -8.4, 64), (24.9, -8.4, 48), (18.4, -8.8, 64), (14.6, -7.2, 64),
-          (9.8, -8.9, 64), (7.2, -8, 64), (12.4, 2.5, 64), (20.6, 2.9, 64), (23, 1.5, 48), (28.6, 2.3, 64), (31.8, 1, 64), (12.8, -2.8, 64), (18.4, -2.3, 64), (22.2, -1.7, 64), (27, -2.3, 64), (31.8, -2.8, 64), (20, mid(20) + .7, 64), 
+          (9.8, -8.9, 64), (7.2, -8, 64), (12.4, 1.65, 64), (20.6, 2.9, 64), (23, 1.5, 48), (28.6, 2.3, 64), (31.8, 1, 64), (12.8, -2.8, 64), (18.4, -2.3, 64), (22.2, -1.7, 64), (27, -2.3, 64), (31.8, -2.8, 64), (20, mid(20) + .7, 64), 
           (19.2, 12.1, 64), (21.1, 11, 48), (19, -10.4, 64), (20.7, -12.2, 64), (23, 9.7, 64), (30.8, 12.2, 64), (23.3, 12, 64),
           (22.6, -9.9, 64), (22.6, -10.4, 48), (24.6, -11.8, 64), (25.1, -11.8, 64), (29.6, -11, 64), (30.3, -10, 64), (27.8, -9.9, 64), (28.8, -13, 48)]}
 for e in (0, 1):
@@ -143,7 +143,7 @@ for e, x, y in ((0, 19, 12), (0, 22.8, 12.4), (0, 6.6, 1.2), (1, 24.6, -11.8), (
     crate(e, x, y, 48, 64)
 crate(0, 24, -.9, 48, 0), crate(0, 24.8, .6, 48, 0), crate(1, 24.6, -.9, 48, 0)
 barrel = lambda: A.fit("wine_barrel_01", -10, 34, 34, 48, at=(-17, -17, 0), size=128)  # noqa: E731
-for e, x, y in ((0, 10.2, 2.35), (0, 23, 8.2), (0, 21.2, 10.1), (0, 32.4, -7.5), (0, 17.8, -2.7), (0, 34.2, 1.9), (0, 6, -7), (1, 11, 7.1), (1, 32.6, 7.6), (1, 21, -11.3), (1, 10.2, -2.9), (1, 23.2, -7.8), (1, 32.6, 2)):
+for e, x, y in ((0, 10.2, 2.35), (0, 23, 8.2), (0, 21.2, 10.1), (0, 32.4, -7.5), (0, 17.8, -2.45), (0, 34.2, 1.9), (0, 6, -7), (1, 11, 7.1), (1, 32.6, 7.6), (1, 21, -11.3), (1, 10.2, -2.9), (1, 23.2, -7.8), (1, 32.6, 2)):
     at(e, "barrel", barrel, x, y, None, 0, (15, 15, 48))
 # ------------------------------------------------------------ A: the silk mill at work, B: the market hall when nobody comes any more; and the other two of them
 for e in (0, 1):
@@ -178,6 +178,30 @@ with w.drawn("gallery"):
         B(0, x, 9.7, 0 if round((x - 24.95) / 1.08) in (2, 5) else UP - 8, x + .06, 9.76, UP + 38, "frames")
     B(0, 24.95, 9.71, UP + 32, 31.5, 9.75, UP + 38, "frames")
 
+# ------------------------------------------------------------ every way in: dressed stone to the street, oak in the half-timbered houses and between the rooms, walnut round the doorways through time (finish.py)
+import finish  # noqa: E402
+_st, _bm = F_.dyed("rustic_stone_wall", (178, 164, 138), 128, 128, keep=.25, contrast=.7), F_.dyed("rough_wood", (112, 78, 52), 64, 128, keep=.15, contrast=.8)
+_tl = F_.dyed("clay_roof_tiles", (124, 96, 84), 256, 256, keep=.3, contrast=.9)
+ERA = [finish.Style(_st, _bm, _tl, slope=.6, out=24), finish.Style(aged(_st, .18), aged(_bm, .05), aged(_tl, .42, dim=.86), slope=.6, out=24)]
+FI = finish.Finish(w, D_, ERA[0], join=True)
+
+
+def frame(tex, L, h, level, out_, back):
+    q, below, p, *_ = FI.here
+    e = int(p[1] > 0)
+    st, s = ERA[e], f"{e}_{L}x{h}{level:d}{'' if out_ else 'in'}"
+    if "timedoor" in q or "timedoor" in below:
+        return (f"timeframe{s}", lambda: Z.timeframe(st, L, h, (2020, 1920)[e])) if "timedoor" in below else False
+    if h > 150 or FI.here[4] < -40:                                                # the arch over the canal is one of masonry already
+        return False
+    if out_ and not tex.startswith("frame"):
+        gate = L > 90 or tex.startswith("b") and not tex.startswith("blush")
+        return f"portal{int(gate)}{s}", lambda: finish.stoneframe(st, L, h, bool(level), deep=4, wide=15 if gate else 11, out=6 if gate else 5)
+    return f"oak{s}", lambda: finish.timberframe(st, L, h, bool(level), 4, out_)
+
+
+FI.mouths(stone=(), make=frame, raised=True)
+
 # ------------------------------------------------------------ the rooms
 w.indoor = True
 table = lambda: A.fit("wooden_table_02", 200, 84, 50, 38, at=(-42, -25, 0), size=128)  # noqa: E731
@@ -206,7 +230,7 @@ def put(e, kind, x, y, deg, z=0, up=0):
 for e in (0, 1):
     q = lambda k, x, y, d_, z=0: put(e, k, x, y, d_, z)  # noqa: E731, B023
     # bakery
-    at(e, "counter", counter, 11.85, 3.3, 0, 0, (48, 17, 42)), q("shelf", 11.8, 3.6, 0), q("stove", 9.7, 5.6, 180), at(e, "table", table, 9.75, 6.1, 0, 90, (42, 25, 38)), q("shelf", 12, 5.8, 0)
+    at(e, "counter", counter, 11.85, 3.3, 0, 0, (48, 17, 42)), q("shelf", 11.8, 3.6, 0), q("stove", 10, 5.5, 180), at(e, "table", table, 11, 5.95, 0, 0, (42, 25, 38)), q("shelf", 12, 5.8, 0)
     # watchmaker
     at(e, "counter", counter, 21.12, 3.95, 0, 90, (48, 17, 42)), q("case", 19.4, 6.4, 180), q("shelf", 21, 6.2, 0)
     # porter
@@ -218,7 +242,7 @@ for e in (0, 1):
     # boarding house
     q("sofa", 16.4, -4.6, 0), q("case", 16.2, -5.4, 0), q("bed", 16.6, -4.2, 0, UP), q("bed", 15.4, -5.6, 270, UP), at(e, "table", table, 16.7, -5.6, UP, 90, (42, 25, 38)), q("stove", 15.4, -6, 180, UP)
     if not e:
-        at(e, "rugfloor", rug, 10.9, 5.8, 0), at(e, "rugfloor", rug, 16, -5, UP), at(e, "sacks", lambda: M.bales(0), 9.6, 3.3, 0, 90, (30, 20, 30)), at(e, "chair", chair, 16.2, -5.7, UP, 170, (11, 11, 24)), at(e, "chair", chair, 28.7, 5.05, 0, 90, (11, 11, 24)), at(e, "chair", chair, 11, -6.2, 0, 190, (11, 11, 24)), q("spool2", 24.2, 12, 90)
+        at(e, "rugfloor", rug, 10.9, 5.62, 0), at(e, "rugfloor", rug, 16, -5, UP), at(e, "sacks", lambda: M.bales(0), 9.6, 3.3, 0, 90, (30, 20, 30)), at(e, "chair", chair, 16.2, -5.7, UP, 170, (11, 11, 24)), at(e, "chair", chair, 28.7, 5.05, 0, 90, (11, 11, 24)), at(e, "chair", chair, 11, -6.2, 0, 190, (11, 11, 24)), q("spool2", 24.2, 12, 90)
     else:
         for i, (x, y, z) in enumerate(((11, 5.9, 0), (19.6, 3.9, 0), (29.4, 5.4, 0), (11.4, -6.4, 0), (23, -5.8, 0), (15.8, -4.6, 0), (15.8, -5, UP), (24.6, .3, 0), (30.2, 5.8, UP))):
             at(e, f"litter{i % 2}", lambda: V.litter(1 + i % 2, 60, "paper"), x, y, z, i * 40)  # noqa: B023
@@ -250,49 +274,68 @@ for e in (0, 1):
         except (SystemExit, AssertionError) as err:
             print("WARNING, no sign:", e, x, y, err)
 
-# ------------------------------------------------------------ house fronts
-STY = {"cream": "green", "blush": "brown", "frame": "blue", "brick": None}
-taken, count, doors_at = D_.taken, [0] * 4, []
-free = lambda p, half, z0, z1: not any(math.dist(p, t[:2]) < half + t[2] + 6 and z0 < t[4] and z1 > t[3] for t in taken)  # noqa: E731
-for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(60), key=lambda f: (f[0][0], f[0][1], f[2])):
-    key = tex if tex in STY else tex[:-1]
-    if not q_.open or key not in STY or hi - lo < 90:
-        continue
-    e = int(tex != key)
-    L, yaw, r = math.dist(a, b), math.degrees(math.atan2(n[1], n[0])) - 90, random.Random(int(a[0] * 7 + a[1] * 3))
-    d = (b - a) / L
-    if hi == q_.z1 and q_.z1 == TOP and q_.rank and L > 40 and not (e and r.random() < .3):                       # eaves; today some have come down
-        m.hull([(*(p + n * o).round().astype(int), h) for p in (a + d * 2, b - d * 2) for o, h in ((0, hi - 20), (0, hi), (24, hi - 24), (24, hi - 18))], {"*": "slate" + t_[e]}, m.detail)
-    if q_.name[2:] in ("hole in the roof", "open roof"):
-        continue
-    slots = max(1, round(L / (150 if key != "brick" else 190)))
-    base = max(0, q_.z0)
-    mid_ = (a + b) / 2
-    near = min([math.dist(mid_, p) for p in doors_at] + [9999])
-    door_ = r.randrange(slots) if lo <= 0 and L > 110 and near > 560 and key != "brick" else -1
-    for i in range(slots):
-        p = a + (b - a) * (i + .5) / slots
-        if L / slots < 74:
+# ------------------------------------------------------------ house fronts. The same windows and doors in both towns: painted in 1920, broken or nailed up today
+STY = {"cream": ((66, 96, 76), (84, 60, 42)), "blush": ((104, 72, 52), (60, 78, 66)), "frame": ((72, 92, 112), (104, 56, 44)), "brick": None}
+count, inhabited, doors_at, HOMES, Q_ = [0] * 4, {o[6] for o in FI.over}, [], {}, len(w.quarters) // 2
+free = lambda p, half, z0, z1: not any(math.dist(p, t[:2]) < half + t[2] + 6 and z0 < t[4] and z1 > t[3] for t in D_.taken)  # noqa: E731
+crates = [P.mean(0) for _, P, *_ in w.placed]
+for f in sorted(FI.pieces, key=lambda f: (f[0][0], f[0][1], f[2])):
+    key = f[4][:-1] if f[4].endswith("N") else f[4]
+    if f[5].open and not f[5].wall and key in STY and f[6] is not None and math.dist(f[0], f[1]) >= 62 and f[5].name[2:] not in ("hole in the roof", "open roof"):
+        HOMES.setdefault(f[6], []).append((key, f))
+for home, walls_ in sorted(HOMES.items()):
+    r, e, key = random.Random(home % Q_ + 11), home // Q_, walls_[0][0]
+    st, low_row = ERA[e], r.random() < .6
+    bays = []
+    for _, (a, b, lo, hi, tex, q_, _, n) in walls_:
+        L = math.dist(a, b)
+        K = max(1, int(L / 128)) if key == "frame" else max(1, round(L / (200 if key == "brick" else 165)))
+        for i in range(K):
+            t = (64 + 128 * i) / L if key == "frame" and L > 128 else (i + .5) / K                          # between two posts
+            bays.append((a + (b - a) * t, n, lo, hi, q_, L, abs(i - (K - 1) / 2)))
+    yaw_ = lambda n: math.degrees(math.atan2(n[1], n[0])) - 90  # noqa: E731
+    if home not in inhabited and key != "brick":
+        can = [y for y in bays if not y[4].base and y[4].rank and y[2] <= 0 and y[5] > 100 and y[4].z0 == 0 and free(y[0], 50, 0, 120) and not any(math.dist(c, y[0] + y[1] * 40) < 84 for c in crates) and min([math.dist(y[0], p) for p in doors_at] + [9999]) > 420]
+        if can:
+            p, n, *_ = max(can, key=lambda y: min(y[5], 420) - 60 * y[6])
+            D_.front(f"housedoor_{key}{e}", (lambda: finish.closeddoor(st, STY[key][1])) if not e else (lambda: Z.olddoor(st, STY[key][1])), *p, 0, yaw_(n), size=(128, 128))  # noqa: B023
+            t = np.array((-n[1], n[0]))
+            w.ghosthull([tuple(map(round, (*(p + t * i + n * j), h_))) for i in (-38, 38) for j in (0, 19) for h_ in (0, 8)])
+            D_.taken.append((*p, 42, 0, 126)), doors_at.append(tuple(p)), count.__setitem__(0, count[0] + 1)
+    for p, n, lo, hi, q_, L, _ in bays:
+        z0 = max(0, q_.z0)
+        t = np.array((-n[1], n[0]))
+        if any(not w.air((*(p + t * i + n * j), max(lo, z0) + 60)) for i in (-52, -44, -32, 32, 44, 52) for j in (3, 9)):                        # a neighbour's wall comes too close
             continue
-        if i == door_ and free(p, 40, 0, 126):
-            col = r.choice(("green", "brown", "blue"))
-            D_.front(f"door_{col}{e}", (lambda: N.door(col, kind="square")) if not e else (lambda: recolour(N.door(col, kind="square"), lambda q: q * .3 + q.mean(2, keepdims=True) * .4 + (12, 12, 8))), *p, 0, yaw)  # noqa: B023
-            taken.append((*p, 44, 0, 130)), doors_at.append(tuple(p)), count.__setitem__(0, count[0] + 1)
-        for fl, z in enumerate((base + 40, base + 172)):
-            if z < lo + 6 or z + 84 > hi - 22 or not free(p, 36, z - 8, z + 84) or r.random() < (.4 if fl == 0 else .12):
+        if key == "brick":
+            z = z0 + 128
+            if L < 124 or z < lo + 6 or z + 124 > hi - 10 or not free(p, 46, z - 8, z + 124):
                 continue
-            if not e:
-                look, fl_ = r.choice((0, 1, 1, 2)), int(fl and r.random() < .2)
-                D_.front(f"win_{STY[key]}{look}{fl_}", lambda: N.window("square", STY[key], 40, 72, look, bool(fl_)), *p, z, yaw)  # noqa: B023
-            else:
-                look, nailed = r.randrange(3), int(r.random() < .45)
-                D_.front(f"ruin_{look}{nailed}", lambda: Z.broken(nailed, seed=look + 3 * nailed), *p, z, yaw)  # noqa: B023
-            taken.append((*p, 36, z - 8, z + 86)), count.__setitem__(1, count[1] + 1)
-        if e and r.random() < .3:                                             # ivy
-            u = p + d * r.choice((-1, 1)) * L / slots / 2
-            if min(math.dist(u, a), math.dist(u, b)) > 74 and free(u, 34, 0, 150):
-                D_.front(f"ivy{i % 2}", lambda: Z.ivy(seed=i % 2), *u, base - 4 if lo <= 0 else lo, yaw), count.__setitem__(2, count[2] + 1)  # noqa: B023
+            s_ = r.randrange(3)
+            D_.front(f"millwindow{e}{s_}", lambda: Z.millwindow(st, bool(e), s_), *p, z, yaw_(n)), D_.taken.append((*p, 52, z - 8, z + 124)), count.__setitem__(1, count[1] + 1)  # noqa: B023
+            continue
+        if L < 104:                                                         # too narrow for shutters: a bare wall there is a chimney breast
+            continue
+        for row, z in ((1, z0 + 176), (0, z0 + 46)):
+            s_, u_ = r.randrange(3), r.random()
+            if q_.base or not row and any(math.dist(c, p + n * 24) < 76 for c in crates) or z + 74 > hi - 12 or z < lo + 8 or not row and not low_row or not free(p, 34, z - 8, z + 72):
+                continue
+            state = ("open", "open", "half", "shut")[int(u_ * 4)] if not e else ("open", "half", "nailed", "nailed")[int(u_ * 4)]
+            box = not e and row and s_ == 1 and state == "open"
+            D_.front(f"win{e}_{key}{state}{s_}{int(box)}", (lambda: finish.window(st, STY[key][0], state=state, seed=s_, box=box)) if not e else (lambda: Z.oldwindow(st, STY[key][0], state, s_)), *p, z, yaw_(n))  # noqa: B023
+            D_.taken.append((*p, 44, z - 8, z + 74)), count.__setitem__(1, count[1] + 1)
+    if e:                                                                    # ivy between two bays
+        for _, (a, b, lo, hi, tex, q_, _, n) in walls_:
+            L = math.dist(a, b)
+            u = a + (b - a) * r.uniform(.2, .8)
+            if L > 200 and lo <= 0 and q_.rank and r.random() < .45 and free(u, 30, 0, 150):
+                D_.front(f"ivy{int(L) % 2}", lambda: Z.ivy(seed=int(L) % 2), *u, -4, yaw_(n)), D_.taken.append((*u, 56, 0, 150)), count.__setitem__(2, count[2] + 1)  # noqa: B023
 print("house fronts: %d doors, %d windows, %d ivy" % tuple(count[:3]))
+for e, t in enumerate(("", "N")):
+    FI.st = ERA[e]
+    FI.roofs(tuple(k + t for k in ("cream", "blush", "frame", "brick")), low=190, high=340, deep=130, chimneys=.45)
+FI.st = ERA[0]
+FI.rooms([a + b for a in ("y ", "t ") for b in ("bakery", "bakery back", "watchmaker", "watchmaker back", "porter", "porter back", "post", "post back", "tailor", "tailor back", "hall", "upper hall", "porter's flat")], every=96, skirt=8, least=40000)
 for x, y, z, yaw, k in ((8.4, 7, 236, 90, 1), (22.8, 7.9, 230, 90, 2), (9, -8.1, 236, 90, 3), (27.6, -8, 240, 90, 4)):            # washing over the streets of 1920
     p, q = (w.wall_at(c_(x), c_(y + OY[0]), z, yaw + o, 260) for o in (0, 180))
     if p and q:

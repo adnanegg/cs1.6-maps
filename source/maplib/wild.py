@@ -329,12 +329,16 @@ class Wild(Big):
         moved = self.nudged("crate", x, y)
         if moved is None:
             return
-        x, y = round(moved[0]), round(moved[1])
+        x, y = self.unstuck(round(moved[0]), round(moved[1]), w, h, z)
         self.footprint("crate", [(x, y), (x + w, y), (x + w, y + w), (x, y + w)], z, "ground" if z - self.ground(x, y)[0] < 40 else "stack")
         if self.loose is None:
             super().crate(x, y, w, h, z, tex)
         else:
             self.loose.append((x, y, w, h, z, tex))
+
+    def unstuck(self, x, y, s, h, z):
+        """town.py: a crate that would stand partly in a wall moves out of it"""
+        return x, y
 
     def crates_done(self):
         """w.loose = []: crates under 64 and those that stand on another can be shot to pieces. What stood on one goes with it: nothing stays in the air. One that carries a model stays whole."""
@@ -553,6 +557,19 @@ class Wild(Big):
                 key = ("wood", int((q[1] + HALF) // size), int((q[2] + HALF) // size))
             sectors.setdefault(key, []).append(q)
         order = sorted(sectors)
+        self.alias, seen, same, clash = {}, {}, {}, set()                       # two pictures under one name (a thing and its recoloured old self) may meet in one file: each gets its own name
+        for q in self.plants:
+            for M in (q[0][0], q[0][1], q[0][3] if len(q[0]) > 3 else None):
+                if M is None or id(M) in seen:
+                    continue
+                seen[id(M)] = M
+                for sk, img in M.skins.items():
+                    k = same.setdefault(sk, {})
+                    self.alias[id(M), sk] = k.setdefault(hash((img.size, img.mode, img.tobytes())), sk if not k else f"{sk}~{len(k)}")
+                    if len(k) > 1:
+                        clash.add(sk)
+        if clash:
+            print(f"pictures: {len(clash)} names stand for more than one picture, told apart:", *sorted(clash)[:12])
         # The original game has 512 places for models, its own 175 and all brush models included, and crashes beyond (lab/precache.py): neighbouring sectors share a file, each with its own four bodies.
         packs = []
         for kind in ("house", "wood"):
@@ -674,7 +691,7 @@ class Wild(Big):
                 for M in out:
                     for sk, img in mesh.skins.items():
                         if sk in mesh.strips:
-                            M.skin(sk, img)
+                            M.skin(self.alias[id(mesh), sk], img)
                 baked = None
                 if hasattr(mesh, "lit"):                                 # drawn.py knows the light of every corner
                     turn_ = {}
@@ -682,7 +699,7 @@ class Wild(Big):
                         turn_.setdefault(sk, []).append(l)
                     baked = iter([l for sk in mesh.strips for l in turn_[sk]])
                 for sk, strips in mesh.strips.items():
-                    dst = out[body].strips.setdefault(sk, [])
+                    dst = out[body].strips.setdefault(self.alias[id(mesh), sk], [])
                     for s in strips:
                         own = next(baked) if baked else None
                         P = np.array([c[0] for c in s]) @ R.T * k

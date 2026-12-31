@@ -173,7 +173,7 @@ for y in (6.4, 32):
 taken, shops, count = D_.taken, [], [0, 0, 0]
 free = lambda p, half, z0, z1: not any(math.dist(p, t[:2]) < half + t[2] + 6 and z0 < t[4] and z1 > t[3] for t in taken)  # noqa: E731
 inhabited, HOMES = {o[6] for o in FI.over}, {}
-for f in sorted(w.fronts(46), key=lambda f: (f[0][0], f[0][1], f[2])):
+for f in sorted(w.fronts(24), key=lambda f: (f[0][0], f[0][1], f[2])):
     if f[5].open and (f[4] in TONE or f[4][:-1] in TONE) and f[3] - f[2] >= 100:
         HOMES.setdefault(repr(f[6]), []).append(f)
 for home, walls_ in sorted(HOMES.items()):
@@ -184,7 +184,7 @@ for home, walls_ in sorted(HOMES.items()):
     for a, b, lo, hi, tex, q_, _, n in walls_:
         L, yaw, mid = math.dist(a, b), math.degrees(math.atan2(n[1], n[0])) - 90, (a + b) / 2
         z = q_.z0 + 164
-        if L >= 64 and lo < z - 4 and hi > z + 60 and not q_.base and free(mid, 0, z, z + 8):
+        if L >= 24 and lo < z - 4 and hi > z + 60 and not q_.base and free(mid, 0, z, z + 8):
             nm = f"belt_{key}{round(L)}"
             w.middle[nm] = w.simple[nm] = H.belt(TONE[key], round(L), True)
             w.model(f"belt_{key}{round(L)}", lambda: H.belt(TONE[key], round(L)), float(mid[0]), float(mid[1]), z, yaw)
@@ -268,7 +268,7 @@ def sit(x, y, z=None, seed=1, n=3):
         at("stool", stool, x + .24 * math.cos(a), y + .22 * math.sin(a), z, r.randrange(90), (8, 8, 15))
 
 
-for x, y, yaw in ((14.8, 30.2, 80), (19.3, 12.5, 0), (21.7, 20.4, 180), (12.2, 7.6, 20), (31, 4.4, 100), (28.3, 19.9, 5), (34.2, 12.8, 250), (10.4, 36.4, 40), (26.6, 23.1, 95), (13.2, 25.4, 170)):
+for x, y, yaw in ((14.8, 30.2, 80), (19.3, 12.5, 0), (21.7, 20.4, 180), (12.2, 7.6, 20), (31, 4.4, 100), (28.45, 20.09, 2), (34.2, 12.8, 250), (10.4, 36.4, 40), (26.6, 23.1, 95), (13.2, 25.4, 170)):
     at("scooter", lambda: H.scooter(), x, y, 0, yaw, (12, 34, 40))
 at("cart", cart, 32.2, 11, 0, 200, (45, 22, 60)), at("cart", cart, 30.2, 34.4, 0, 80, (45, 22, 60))
 at("bales", lambda: M.bales(0), 15.4, 31.4, 0, 0, (50, 30, 50)), sit(19.35, 10.9, 0, 1, 2), sit(21.65, 25.9, 0, 2, 2), sit(9.4, 2.4, 0, 3), sit(31.8, 36.6, 0, 4)
@@ -284,7 +284,7 @@ w.middle["coach"] = H.onwheels(H.coach(342, 150, 700, 1.1))
 at("siderails", H.rails, 7.2, 10.6, 0, 82), at("coach", coach_, 7.2, 10.6, 5, 82, more=((-56, -170, 12, 56, 170, 150),))                                # waits on the siding for new windows
 at("tyres", tyres, 21.7, 17.9, 0, 0, (19, 19, 36)), at("tyres", tyres, 3.2, 12.6, 0, 50, (19, 19, 36))
 
-for k, (x, y) in enumerate(((9.3, 2.0), (10.6, 35.2), (32.4, 2.0), (31.6, 33.2), (18.6, 5.0), (22.4, 1.4), (17.2, 38), (23.8, 34.2), (38.2, 12.6), (33, 26.6), (4.4, 23), (3.7, 11.4), (15.2, 36.6))):
+for k, (x, y) in enumerate(((9.9, 2.45), (10.6, 35.2), (32.4, 2.0), (31.6, 33.2), (18.6, 4.65), (22.4, 1.4), (17.2, 38), (23.8, 34.2), (38.2, 12.6), (33, 26.6), (4.4, 23), (4.15, 11.4), (15.2, 36.6))):
     j = k % 3
     w.middle[f"tree{j}"] = w.simple[f"tree{j}"] = H.streettree(j + 1, 300 + 20 * j, (0, 26, 0)[j], True)
     at(f"tree{j}", lambda: H.streettree(j + 1, 300 + 20 * j, (0, 26, 0)[j]), x, y, None, rnd.randrange(360), (10, 10, 160))
@@ -315,7 +315,7 @@ put("cabinet", 17, 9.4, 270, 0), sit(16.6, 10.9, 0, 5), sit(17.9, 11.4, 0, 6, 2)
 at("table", table, 17.3, 16.9, 0, 0, (42, 25, 38)), put("glass", 16.4, 16.6, 180, 0), at("bales", lambda: M.bales(0), 18.3, 15.9, 0, 0, (50, 30, 50)), at("loom", M.loom, 16.6, 15.8, 0, 90, (44, 30, 60)), put("stove", 14.2, 15.6, 180, 0), put("cabinet", 14.2, 15.4, 270, 0)
 put("bed", 16, 17.6, 90, R1), put("drawers", 16.4, 16.2, 180, R1), at("table", table, 17.7, 15.9, R1, 0, (42, 25, 38)), at("stool", stool, 17.7, 16.2, R1, 0, (8, 8, 15))
 # herbs in a hundred drawers
-put("drawers", 17, 23, 270, 0), put("drawers", 16.6, 22.6, 180, 0), put("drawers", 17.6, 24.6, 90, 0), at("counter", lambda: A.fit("painted_wooden_cabinet", 0, 96, 34, 42, size=128, at=(-48, -17, 0)), 17.3, 22.9, 0, 90, (48, 17, 42)), at("sacks", lambda: M.bales(0), 16, 24.8, 0, 90, (50, 30, 50))
+put("drawers", 17, 23, 270, 0), put("drawers", 17.6, 24.6, 90, 0), at("counter", lambda: A.fit("painted_wooden_cabinet", 0, 96, 34, 42, size=128, at=(-48, -17, 0)), 17.3, 22.9, 0, 90, (48, 17, 42)), at("sacks", lambda: M.bales(0), 16, 24.8, 0, 90, (50, 30, 50))
 put("bed", 16.4, 24.4, 90, R1), put("glass", 17.4, 22, 270, R1), sit(17.4, 22.6, R1, 11), put("sofa", 16, 22.8, 180, R1)
 # noodle kitchen: benches, pots
 put("stove", 25.6, 12.9, 0, 0), put("cabinet", 25.8, 12.8, 90, 0), sit(23.4, 12.9, 0, 12), sit(24.5, 12.7, 0, 13, 2), put("rack", 24, 14.6, 270, 0), crate(22.6, 14.9, 48, 0), at("sacks", lambda: M.bales(0), 24.6, 14.9, 0, 0, (50, 30, 50))
@@ -369,6 +369,8 @@ B(31, 21.75, 144, 39.5, 22.75, 152, "concrete"), [B(x, 21.75, 0, x + .12, 21.87,
 D_.freeladder(c_(31.6), c_(21.75) - 12, 0, 152, 270)
 for k, (x, y, yaw) in enumerate(((32.2, 15.6, 90), (32.2, 17.6, 90), (34.6, 15.2, 0), (36.4, 15.2, 0), (38.5, 16.6, 270), (38.5, 19.2, 270), (35.2, 20.7, 180))):
     at(f"stall{k % 3}", lambda: M.stall(120, 54, ("band_red+sand", "band_indigo+white", "band_green+sand")[k % 3], k % 3 + 3), x, y, 0, yaw, more=((-60, 4, 0, 60, 54, 40),))
+for k in range(3):                                                             # seen from the other end of the hall, over the other stalls and past the pillars
+    w.shapes[f"stall{k}"].eyes = [(u, v, h) for u in (-74, 0, 74) for v in (-44, 70) for h in (50, 112)]
 for x, y, yaw in ((33.6, 17.4, 10), (36.9, 18.6, 80), (36.6, 19.2, 0), (38.9, 14.4, 30), (32.6, 21.0, 0), (34.9, 25.6, 40), (36.6, 24, 90)):
     at("rice", rice, x, y, 0, yaw, (25, 14, 30))
 for x, y, s, z in ((33.7, 18.6, 64, 0), (36.6, 17, 64, 0), (39, 21, 64, 0), (38.9, 22.2, 48, 152), (33.4, 22.4, 48, 152), (36.6, 22.3, 64, 152)):

@@ -156,6 +156,55 @@ class Town(Wild):
         """Extra line where walls and floors are divided."""
         self.cuts.append(LineString([self.P(*p) for p in pts]))
 
+    # ------------------------------------------------------------ corners
+    def blunt(self, nose=44, acute=80, square=0, upto=112):
+        """No razor edges where two streets part: the tip of every wedge of houses sharper than `acute` degrees is cut off, so that a face `nose` wide looks at the crossing.
+        square: the same with corners up to `upto` degrees, with a small face of this width (0: they stay). Call it before carve_town(). Covered ways, steps and roofs keep their corners."""
+        street = [a for a in self.areas2 if a.open and a.rank]
+        other = [a.poly for a in self.areas2 if not (a.open and a.rank)] + [q[0] for q in self.steps_at]
+        tree, others = shapely.STRtree([a.poly for a in street]), shapely.STRtree(other)
+        U = unary_union([a.poly.buffer(1, join_style=2) for a in street]).simplify(4)
+        S = U.envelope.buffer(200, join_style=2).difference(U)
+        cut, kept = [], []
+
+        def beside(p):
+            here = [street[i] for i in tree.query(Point(*p)) if street[i].poly.contains(Point(*p))]
+            return max(here, key=lambda a: a.rank, default=None)
+        for g in getattr(S, "geoms", [S]):
+            g = shapely.geometry.polygon.orient(g)
+            for ring in (g.exterior, *g.interiors):                              # the houses lie to the left
+                C = [np.array(c) for c in ring.coords[:-1]]
+                n = len(C)
+                for i in range(n):
+                    p, v, q = C[i - 1], C[i], C[(i + 1) % n]
+                    e = np.zeros(2)
+                    if math.dist(v, q) < 30:                                     # a wedge that ends in a face too small to look like one
+                        v, q, e = C[i], C[(i + 2) % n], C[(i + 1) % n] - C[i]
+                    u1, u2 = p - v, q - (v + e)
+                    l1, l2 = np.linalg.norm(u1), np.linalg.norm(u2)
+                    if min(l1, l2) < 24:
+                        continue
+                    u1, u2 = u1 / l1, u2 / l2
+                    turn, deg = u2[0] * u1[1] - u2[1] * u1[0], math.degrees(math.acos(max(-1, min(1, float(u1 @ u2)))))
+                    if turn <= 0 or deg > (upto if square else acute) or deg < 4 or e.any() and deg > acute:
+                        continue
+                    wide = nose if deg <= acute else square
+                    d = min((wide - np.linalg.norm(e)) / 2 / math.sin(math.radians(deg / 2)), .42 * l1, .42 * l2)
+                    if d < 5:
+                        continue
+                    out = -(u1 + u2) / np.linalg.norm(u1 + u2)
+                    T = MultiPoint([v + u1 * d, v + out * 3, v + e + out * 3, v + e + u2 * d]).convex_hull
+                    sides = [beside(v + u1 * l1 * .3 - 9 * np.array((u1[1], -u1[0]))), beside(v + e + u2 * l2 * .3 + 9 * np.array((u2[1], -u2[0])))]
+                    if None in sides or sides[0].z0 != sides[1].z0 or any(a.base for a in sides) or any(other[j].intersects(T.buffer(6)) for j in others.query(T.buffer(6))):
+                        kept.append((round(deg), round(v[0]), round(v[1])))
+                        continue
+                    a = sides[0]
+                    cut.append((round(deg), round(v[0]), round(v[1])))
+                    self.areas2.append(Area(a.name, T, a.z0, max(x.z1 for x in sides), a.wall, a.floor, "sky", .45, 0))
+        sharp = [c for c in kept if c[0] <= acute]
+        print(f"corners: {sum(c[0] <= acute for c in cut)} sharp and {sum(c[0] > acute for c in cut)} square ones blunted; {len(sharp)} sharp ones stay (steps, covered ways): {sharp[:12]}")
+        self.corners = cut
+
     # ------------------------------------------------------------ carving
     def divide(self):
         """Overlay of all outlines: self.cells = [(polygon, quarter, [air: (z0, z1, floor, ceil, wall, area)])]"""
@@ -431,6 +480,41 @@ class Town(Wild):
                 t = float(np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1))
                 z = z0 + (z1 - z0) * t
         return float(z), 1.0
+
+    def unstuck(self, x, y, s, h, z):
+        """Shortest way out of the wall for a crate whose corner is at x, y. What stands on a crate that has moved goes with it."""
+        if not hasattr(self, "cells"):
+            return x, y
+        went = self.__dict__.setdefault("went", [])
+        for a, b, t, u, v, up in went:
+            if z >= up - 2 and x < a + t and a < x + s and y < b + t and b < y + s:
+                return x + u, y + v
+        others = [q for q in (getattr(self, "loose", None) or []) if q[4] < z + h - 2 and z < q[4] + q[3] - 2]
+
+        def bad(x, y):
+            solid = low = 0
+            for i in range(5):
+                for j in range(5):
+                    p = x - 1 + (s + 2) * i / 4, y - 1 + (s + 2) * j / 4
+                    r = next((r for r in self.heights(*p) if r[0] <= z + 6 and r[1] >= z + h - 6), None)
+                    solid += r is None
+                    low += r is not None and r[0] < z - 8
+            return solid, low, sum(x < q[0] + q[2] and q[0] < x + s and y < q[1] + q[2] and q[1] < y + s for q in others)
+        kinds = {r[2].open for i in range(5) for j in range(5) for r in self.heights(x + s * i / 4, y + s * j / 4) if r[0] <= z + 6 and r[1] >= z + h - 6}
+        b0 = bad(x, y)
+        if not b0[0] and not (b0[2] and went):
+            return x, y
+        for r in range(2, 100, 3):
+            for k in range(24):
+                u, v = round(r * math.cos(k * math.tau / 24)), round(r * math.sin(k * math.tau / 24))
+                b = bad(x + u, y + v)
+                mid = next((r[2].open for r in self.heights(x + u + s / 2, y + v + s / 2) if r[0] <= z + 6 and r[1] >= z + h - 6), None)      # one of the street stays in the street
+                if not b[0] and b[1] <= b0[1] and not b[2] and (not kinds or mid in kinds):
+                    went.append((x, y, s, u, v, z + h))
+                    print(f"a crate stood in a wall at {x} {y} {z}, moved by {r}")
+                    return x + u, y + v
+        print("WARNING, a crate stands in a wall and finds no way out:", x, y, z)
+        return x, y
 
     def air(self, p):
         return any(z0 <= p[2] <= z1 for z0, z1, _ in self.heights(p[0], p[1]))

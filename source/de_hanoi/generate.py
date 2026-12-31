@@ -133,6 +133,7 @@ for n, x, y, z in (("train street", 20.5, 18, 0), ("street south", 20.5, 10, 0),
                    ("market front", 35, 11.6, 0), ("market back", 35, 25, 0), ("west alley", 12.9, 15.6, 0), ("east alley", 28.6, 17.6, 0), ("drain", 20.5, 15.2, DR), ("cafe", 16.6, 10.2, 0), ("balcony cafe", 17.2, 10.6, R1), ("tailor", 17, 16.2, 0), ("tailor flat", 17, 17, R1), ("herb shop", 16.8, 23.2, 0), ("herb flat", 17, 23, R1),
                    ("noodle kitchen", 24.4, 12.4, 0), ("bird flat", 24.5, 13.8, R1), ("bike shop", 24.6, 19.4, 0), ("roof flat", 24.8, 19.2, R1), ("tea house", 24.6, 26.8, 0), ("tea room", 24.2, 26.8, R1)):
     w.meta["places"][n] = (*w.P(x * 128, y * 128), z)
+w.blunt()                                                              # no corner between two streets as sharp as a knife
 w.carve_town()
 for x, y, a, z0, z1 in ((13.7, 16.2, 180, DR, 0), (26.3, 14.2, 0, DR, 0), (6.1, 19.5, 90, -72, 0)):
     w.rungs(x * 128, y * 128, a, z0, z1)

@@ -12,6 +12,7 @@ import random
 import numpy as np
 import shapely
 from shapely.geometry import Point
+from scipy import ndimage
 from PIL import Image, ImageDraw
 import photo as F_
 from mdl import Mesh, unit
@@ -455,6 +456,24 @@ class Finish:
             if q.open and tex in walls and hi == q.z1 and low < hi - max(q.z0, 0) < high and (q.rank or all_):
                 F.setdefault((home, hi), {})[tuple(a)] = (a, b, n)
         street = shapely.union_all([a.poly for a in w.areas2 if a.open and a.rank])
+        stacks, G_ = [0, 0], 16
+        x0, y0, x1, y1 = (int(v) for v in street.bounds)
+        gx, gy = np.arange(x0 - 200, x1 + 200, G_), np.arange(y0 - 200, y1 + 200, G_)
+        inn_ = shapely.contains_xy(street, *np.meshgrid(gx, gy, indexing="ij"))
+        away = ndimage.distance_transform_edt(~inn_) * G_                              # how far every spot of the plan lies from the nearest street
+        eyes_ = np.argwhere(inn_)[::37]
+        eyes_ = np.stack([gx[eyes_[:, 0]], gy[eyes_[:, 1]]], 1).astype(float)
+
+        def behind(p, z, n, hi):
+            """Roof planes are only drawn from their street side. Does somebody in another street see the foot of a chimney at p over the roofs in between?"""
+            E = eyes_[((eyes_ - p) @ n < 0) & (np.hypot(*(eyes_ - p).T) < 2600)]
+            if not len(E):
+                return False
+            t = np.linspace(.02, .985, 90)[None, :, None]
+            P = E[:, None] * (1 - t) + p * t
+            d = away[((P[..., 0] - gx[0]) / G_).astype(int).clip(0, len(gx) - 1), ((P[..., 1] - gy[0]) / G_).astype(int).clip(0, len(gy) - 1)]
+            top = np.where(d <= 0, -999, np.where(d < deep, hi - 11 + (st.out + d) * st.slope, hi))
+            return bool((top < 54 + (z + 6 - 54) * t[..., 0]).all(1).any())
         tris = 0
         for (home, hi), S in sorted(F.items(), key=lambda t: str(t[0])):
             ends = {tuple(v[1]): v for v in S.values()}
@@ -527,14 +546,23 @@ class Finish:
                     w.middle[name] = w.simple[name] = flat
                     w.model(name, m, float(mid[0]), float(mid[1]), hi)
                     tris += m.count()
-                big = max(c, key=lambda f: math.dist(f[0], f[1]))
-                if room > 44 and math.dist(big[0], big[1]) > 170 and self.rnd.random() < chimneys:
-                    p = big[0] + (big[1] - big[0]) * self.rnd.choice((.24, .76)) - big[2] * room * .62
-                    z = hi - 11 + (st.out + room * .62) * st.slope
-                    w.model(f"chimney{home}", lambda: chimney(st), float(p[0]), float(p[1]), z - 24, self.yaw(big[2]))
-                    w.simple[f"chimney{home}"] = w.shapes[f"chimney{home}"]
-                    w.shapes[f"chimney{home}"].eyes = [(0, room * .62 + 30, -90)]
-        print("roofs:", sum(len(v) for v in F.values()), "planes,", tris, "triangles")
+                j = max(range(len(c)), key=lambda i: math.dist(*c[i][:2]))
+                if room > 44 and math.dist(*c[j][:2]) > 170 and self.rnd.random() < chimneys:
+                    ts = [.24, .76] if self.rnd.random() < .5 else [.76, .24]
+                    for i, t in [(i, t) for i in sorted(range(len(c)), key=lambda i: -math.dist(*c[i][:2]))[:4] for t in (*ts, .5)]:
+                        a, b, n = c[i]
+                        in_ = .62 * (far[i] + (far[i + 1] - far[i]) * t)              # the ridge comes closer near a corner: the chimney stays on the tiles
+                        p, z = a + (b - a) * t - n * in_, hi - 11 + (st.out + in_) * st.slope
+                        if in_ < 20 or math.dist(a, b) < 130 or behind(p, z, n, hi):
+                            continue
+                        w.model(f"chimney{home}", lambda: chimney(st), float(p[0]), float(p[1]), z - 24, self.yaw(n))
+                        w.simple[f"chimney{home}"] = w.shapes[f"chimney{home}"]
+                        w.shapes[f"chimney{home}"].eyes = [(*(n * (in_ + 30)), -90)]                    # over its own street
+                        stacks[0] += 1
+                        break
+                    else:
+                        stacks[1] += 1
+        print("roofs:", sum(len(v) for v in F.values()), "planes,", tris, "triangles,", stacks[0], "chimneys,", stacks[1], "left out: seen from behind they would hang in the air")
 
     def rooms(self, names=None, every=104, beams=True, skirt=9, least=90000):
         """Skirting boards along the walls and beams across the ceiling."""
