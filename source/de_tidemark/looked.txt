@@ -7,3 +7,5 @@ inside roof_* * * * two roof planes of one house meet at a corner or a ridge
 hovering chimney* * * * stands in the roof plane, which is a model; its foot reaches 24 below the tiles
 floating chimney* * * * the same
 buried chimney* * * * its foot stands in the roof behind the wall, above the line where the sky begins
+poking mouth_stone* * * * the stones round a tunnel mouth end in the next wall where it stands close
+inside skirt* * * * skirting that ends behind the stones of a doorway

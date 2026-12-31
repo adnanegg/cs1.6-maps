@@ -142,6 +142,7 @@ for n, x, y, z in (("dunes", 7, 7, 0), ("west street", 4, 13.4, 0), ("jetty", 8.
                    ("south lane", 14.6, 3.2, 0), ("lane hill", 24, 4, 48), ("boat shed", 22, 8, 0), ("salt store", 28, 7.6, 0), ("west flat", 13, 19, F), ("south flat", 24.6, 14.6, F), ("east flat", 29, 21, F), ("north basin", 18, 27.4, F), ("gully", 17.4, 12.7, G), ("wheel pit", 33.4, 11, G),
                    ("net loft", 25.6, 33.4, 0), ("rampart", 21.5, 15.8, WALL), ("fort drain", 20.6, 17.6, G)):
     w.meta["places"][n] = (*w.P(x * 128, y * 128), z)
+w.blunt(square=26, also=((-1502, 272, 0), (497, 1397, 0), (1476, 478, F)))
 w.carve_town()
 exec(compile((w.out.parent / "dress.py").read_text(), "dress.py", "exec"))
 if "plan" in sys.argv:

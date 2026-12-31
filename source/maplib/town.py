@@ -157,9 +157,10 @@ class Town(Wild):
         self.cuts.append(LineString([self.P(*p) for p in pts]))
 
     # ------------------------------------------------------------ corners
-    def blunt(self, nose=44, acute=80, square=0, upto=112):
+    def blunt(self, nose=44, acute=80, square=0, upto=112, also=()):
         """No razor edges where two streets part: the tip of every wedge of houses sharper than `acute` degrees is cut off, so that a face `nose` wide looks at the crossing.
-        square: the same with corners up to `upto` degrees, with a small face of this width (0: they stay). Call it before carve_town(). Covered ways, steps and roofs keep their corners."""
+        square: the same with corners up to `upto` degrees, with a small face of this width (0: they stay). Call it before carve_town(). Covered ways, steps and roofs keep their corners, and so do those between two heights,
+        unless `also` names them: (x, y, floor) of a corner that lab/corners.py lists as staying, with the height of the floor that is to go on round it."""
         street = [a for a in self.areas2 if a.open and a.rank]
         other = [a.poly for a in self.areas2 if not (a.open and a.rank)] + [q[0] for q in self.steps_at]
         tree, others = shapely.STRtree([a.poly for a in street]), shapely.STRtree(other)
@@ -168,7 +169,7 @@ class Town(Wild):
         cut, kept = [], []
 
         def beside(p):
-            here = [street[i] for i in tree.query(Point(*p)) if street[i].poly.contains(Point(*p))]
+            here = [street[i] for i in sorted(tree.query(Point(*p)), reverse=True) if street[i].poly.contains(Point(*p))]
             return max(here, key=lambda a: a.rank, default=None)
         for g in getattr(S, "geoms", [S]):
             g = shapely.geometry.polygon.orient(g)
@@ -195,6 +196,12 @@ class Town(Wild):
                     out = -(u1 + u2) / np.linalg.norm(u1 + u2)
                     T = MultiPoint([v + u1 * d, v + out * 3, v + e + out * 3, v + e + u2 * d]).convex_hull
                     sides = [beside(v + u1 * l1 * .3 - 9 * np.array((u1[1], -u1[0]))), beside(v + e + u2 * l2 * .3 + 9 * np.array((u2[1], -u2[0])))]
+                    floor = next((f for x, y, f in also if math.dist((x, y), v) < 12), None)
+                    if floor is not None and None not in sides:
+                        a = next((x for x in sides if x.z0 + (x.base or 0) == floor), sides[0])
+                        cut.append((round(deg), round(v[0]), round(v[1])))
+                        self.areas2.append(Area(a.name, T, floor, min(x.z1 for x in sides), a.wall, a.floor, "sky", .45, 0))
+                        continue
                     if None in sides or sides[0].z0 != sides[1].z0 or any(a.base for a in sides) or any(other[j].intersects(T.buffer(6)) for j in others.query(T.buffer(6))):
                         kept.append((round(deg), round(v[0]), round(v[1])))
                         continue
@@ -223,7 +230,7 @@ class Town(Wild):
         self.cells = []
         for f in faces:
             p = f.representative_point()
-            here = [self.areas2[i] for i in tree.query(p) if self.areas2[i].poly.contains(p)]
+            here = [self.areas2[i] for i in sorted(tree.query(p), reverse=True) if self.areas2[i].poly.contains(p)]      # of equal rank the later one wins; the order of the tree itself changes with every new area
             home = int(np.argmin(np.hypot(*(seeds - (p.x, p.y)).T))) if len(seeds) else None
             self.cells.append((f, home, self.stack(here)))
         grid = shapely.STRtree([c[0] for c in self.cells])
@@ -288,7 +295,7 @@ class Town(Wild):
                     side.setdefault(frozenset(((int(a[0]), int(a[1])), (int(b[0]), int(b[1])))), []).append(i)
         if self.flow:
             self.unroll(side)
-        count = 0
+        count, lids = 0, {}
         for i, (f, home, air) in enumerate(self.cells):
             runs, z, under = [], self.bottom, "NULL"
             for z0, z1, a in air:
@@ -298,6 +305,11 @@ class Town(Wild):
             if z < self.sky_z:
                 runs.append((z, self.sky_z, under == "sky", "NULL", under))
             pieces = self.divided(merged(triangles(f)), i, home, side)
+            if getattr(self, "one_sky", True):                                   # the sky over all streets of one height is one lid: a lid for every cell was a quarter of all polygons in wide views
+                for r in runs:
+                    if r[2]:
+                        lids.setdefault(r[:2], []).append(f)
+                runs = [r for r in runs if not r[2]]
             for z0, z1, sky, floor, ceil in runs:
                 for P in pieces:
                     E = list(zip(P, P[1:] + P[:1]))
@@ -343,6 +355,11 @@ class Town(Wild):
                         for q in {id(x[3]): x[3] for x in v}.values():
                             z = [x for x in v if x[3] is q]
                             self.edges.append((a, b, min(x[0] for x in z), max(x[1] for x in z), z[-1][2], q, home))
+        for (z0, z1), F in lids.items():
+            U = unary_union(F).simplify(0)
+            for g in getattr(U, "geoms", [U]):
+                for P in merged(triangles(g)):
+                    self.prism(P, z0, z1, "sky", "sky", {})
         rim = [int(v) for v in self.box.bounds]
         for b in ((rim[0] - 32, rim[1] - 32, self.bottom - 32, rim[2] + 32, rim[3] + 32, self.bottom), (rim[0] - 32, rim[1] - 32, self.sky_z, rim[2] + 32, rim[3] + 32, self.sky_z + 32)):
             m.box(*b, "NULL" if b[2] < 0 else "sky", m.world)

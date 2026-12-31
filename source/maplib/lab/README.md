@@ -36,6 +36,7 @@ First run `maplib/lab/setup_engine.sh` once (10 to 15 minutes, needs network and
 | `lab/play.sh <map> <seconds> <port>` | bots play; the log lands in `srv/play/<map>.log` |
 | `lab/descend.py <map>` | walks at every ladder from all sides with W held: good, stuck or fell. `POOL=1`: one engine at a time |
 | `lab/props.py <map>` | things that float, are buried or stand in each other (reads `build/placed.npz`) |
+| `lab/floordiff.py <old.bsp> <new.bsp>` | where the floor stands at another height than before: what a change of the plan did that nobody meant (test builds, not released files) |
 | `lab/hollow.py <map>` | models one can see through from a side |
 | `lab/blank.py <map>` | sides of blocks without a picture that a player may see; many false alarms |
 | `lab/classic.py in.bsp out.bsp` | ladder and crates by name from the player's own game; `pack.sh` calls it |
