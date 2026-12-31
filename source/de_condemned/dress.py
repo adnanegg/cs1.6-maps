@@ -140,6 +140,50 @@ for i, x, y, yaw in ((1, 14.1, 16.3, 20), (2, 15.4, 25.9, -60)):
     m.box(X - 14, Y - 14, 0, X + 14, Y + 14, 40, "NULL", b)
     m.ent("func_button", b, target=f"horn{i}", wait=3, speed=50, lip=0, sounds=0, spawnflags=1, angles="-90 0 0")
 
+# ------------------------------------------------------------ every way in: cast concrete with a slab over the entrances, steel angles in the boiler house and the cellars, painted wood in the flats (finish.py)
+import finish  # noqa: E402
+ST = finish.Style(D("concrete_wall_006", (206, 200, 186), 128, 128, keep=.22, contrast=.8), D("painted_plaster_wall", (116, 96, 78), 64, 128, keep=.12, contrast=.6), D("concrete_wall_006", (186, 182, 170), 256, 256, keep=.25, contrast=.7), slope=.12, out=10)
+STEEL = D("rusty_painted_metal", (104, 88, 74), 64, 128, keep=.25, contrast=.7)
+FI = finish.Finish(w, D_, ST, join=True)
+blast = list(taken)                                                               # walls that fall keep their bare edges
+
+
+def deep(name, mesh):
+    """what stands out far from its wall keeps its shape in the distance: a flat picture of it would jump"""
+    if name not in w.middle:
+        w.middle[name] = w.simple[name] = mesh()
+    return name, mesh
+
+
+def frame(tex, L, h, level, out_, back):
+    q, below, p, _, z0 = FI.here
+    if any(math.dist(p, t[:2]) < t[2] * .8 and z0 < t[4] and z0 + h > t[3] for t in blast):
+        return False
+    if h < 40 or h < 90 and L > 130:                                              # the side of a flight of stairs
+        return False
+    s = f"{L}x{h}{int(level)}{'' if out_ else 'in'}"
+    if {q, below} & {"boiler hall", "coal store", "duct", "cellar steps", "boiler steps"} and not out_ or z0 < -20:
+        return f"angle{s}", lambda: E.castframe(ST, L, h, level, 6, wide=7, out=4, outdoors=False, pic=STEEL)
+    if level == 2 or h < 90:                                                      # a window without its window
+        return f"hatch{s}", lambda: E.castframe(ST, L, h, 0, 8, wide=8, out=4, outdoors=out_, sill=True)
+    if out_:
+        return deep(f"entry{s}", lambda: E.castframe(ST, L, h, level, 10, canopy=36 if z0 == 0 and L < 130 and h < 125 else 0))
+    if "gutted hall" in (q, below):                                               # the wood went with the flats
+        return f"bare{s}", lambda: E.castframe(ST, L, h, level, 6, wide=8, out=3.5, outdoors=False)
+    return f"wood{s}", lambda: finish.timberframe(ST, L, h, bool(level), 6, False)
+
+
+FI.mouths(stone=(), make=frame, raised=True)
+
+
+def loose(name, mesh, x, y, s, yaw=0, box=None):
+    """something that stands about: never half in a wall"""
+    X, Y = W(x, y)
+    z = round(w.ground(X, Y)[0])
+    X, Y = w.unstuck(round(X - s / 2), round(Y - s / 2), s, 48, z)
+    return D_.at(name, mesh, X + s / 2 + w.middle_at[0], Y + s / 2 + w.middle_at[1], z, yaw, box)
+
+
 # ------------------------------------------------------------ the yards
 digger = lambda: A.thing("sk_excavb", 2600, 430, size=256)  # noqa: E731
 at("digger", digger, 13.4, 19.2, 0, 60, (60, 62, 100), more=((60, -30, 90, 150, 30, 150),))
@@ -150,7 +194,7 @@ for x, y, a in ((29.9, 18.7, 270), (29.9, 19.2, 270), (3, 23, 180), (38.2, 24, 1
     at("loo", loo, x, y, 0, a, (24, 24, 100))
 barrel = lambda: A.fit("Barrel_01", 160, 34, 34, 48, at=(-17, -17, 0), size=128)  # noqa: E731
 for x, y in ((10.8, 25.4), (25.4, 15.6), (24.9, 22), (13.9, 11.9), (21.7, 8), (29.1, 4), (35.6, 33.2), (12.6, 30.2), (12, 9), (24.4, .7), (8.4, 6)):
-    at("barrel", barrel, x, y, None, 0, (15, 15, 48))
+    loose("barrel", barrel, x, y, 36, 0, (15, 15, 48))
 
 
 def barrier(x, y, deg, L=128):
@@ -166,19 +210,19 @@ for q in ((6.6, 20.2, 60), (11.6, 23.4, 100), (25.6, 20.9, 90), (29.6, 20.6, 100
     barrier(*q)
 for x, y, s in ((3.6, 16.2, 64), (4.1, 16.2, 48), (4.4, 22, 64), (2, 27, 64), (5.6, 32.6, 48), (11.4, 34.9, 64), (9.6, 38, 64), (12.9, 34.5, 64), (15.4, 40, 64), (18, 42.4, 64), (18.5, 42.4, 64), (23.6, 41.6, 64), (26, 39.2, 64), (21, 39.1, 48), (28.8, 40.9, 64), (34, 35.6, 64), (36.8, 30.4, 64), (31.6, 33.4, 64),
                 (34.4, 16.4, 64), (34.9, 16.4, 48), (34.6, 23.6, 64), (38.4, 17, 64), (35.2, 9.2, 64), (32.2, 8.3, 64), (32.7, 8.3, 48), (6.2, 8, 64), (9.6, 5.9, 64), (12.8, 6.4, 64), (18.4, 5.6, 64), (15.2, 3.4, 64), (19, 1.8, 64), (11.6, 10.4, 64), (12.6, 13.2, 48),
-                (10.8, 17, 64), (15.4, 18, 64), (15.4, 17.5, 64), (12, 24.2, 64), (10.9, 21.8, 48), (15.4, 21, 64), (25.2, 19.3, 64), (28, 23.6, 64), (28.5, 23.6, 64), (27.4, 18.2, 64), (30, 16.4, 64), (24.9, 23, 64), (14, 15.2, 64), (16.2, 12, 64), (24.6, 15.8, 64), (27.4, 14.4, 64), (23, 24.8, 48), (16.2, 24.8, 64), (23.6, 24.7, 64),
+                (10.8, 17, 64), (15.4, 18, 64), (15.4, 17.5, 64), (12, 24.2, 64), (10.9, 21.8, 48), (15.4, 21, 64), (25.2, 19.3, 64), (28, 23.6, 64), (28.5, 23.6, 64), (27.4, 18.2, 64), (30, 16.4, 64), (24.9, 23, 64), (14, 15.2, 64), (16.2, 12, 64), (24.6, 15.8, 64), (27.4, 14.4, 64), (22.4, 25.6, 48), (16.2, 24.8, 64), (23.2, 24.95, 64),
                 (19, 28.4, 64), (19.5, 28.4, 64), (23.6, 31.4, 64), (19.2, 33.4, 64), (22.4, 33.9, 64), (21.6, 29.4, 64), (21.6, 29.9, 48), (18.9, 35.9, 48), (21.4, 37.1, 64), (17.4, 30, 64),
                 (22.2, 9.2, 64), (22.2, 4, 64), (22.7, 4, 48), (28.4, 7, 64), (28.9, 4.7, 64), (24.6, 7.4, 64), (25.4, 8.4, 64), (23.6, 2, 64), (17, 23, 64), (18.8, 20, 48), (20.2, 20.7, 64), (23.4, 18.1, 64)):
     crate(x, y, s)
 for x, y in ((19, 28.4), (28, 23.6), (15.4, 18), (18, 42.4), (34.4, 16.4), (3.6, 16.2), (22.2, 4)):
     crate(x, y, 48, 64)
 for i, (x, y) in enumerate(((16.6, 16.2), (20.2, 16.4), (23, 12), (23.4, 25.9), (24.3, 16.2), (12.6, 15.8), (10.8, 19.2), (27.2, 21), (20, 11.9), (18.8, 31.2), (22, 27.4), (23.4, 28.6), (26.2, 25.8), (3.7, 28.6), (7, 34.4), (3.6, 13), (12, 12), (36, 32), (34.4, 8.6), (25, 17.8))):
-    at(f"stones{i % 3}", lambda: Z.stones(1 + i % 3), x, y, None if y < 27 else 0, i * 61)  # noqa: B023
+    loose(f"stones{i % 3}", lambda: Z.stones(1 + i % 3), x, y, 60, i * 61)  # noqa: B023
 hat = lambda: A.thing("sk_hardhat", 150, 15, size=64)  # noqa: E731
 for i, (x, y, z) in enumerate(((14.4, 16.5, 0), (15.2, 25.5, 0), (21.6, 29.4, 64), (25.4, 8.4, 64))):
     at("hat", hat, x, y, z, i * 80)
-for i, (x, y) in enumerate(((14.4, 42.2), (21.4, 42.6), (26.6, 42.2), (30, 40.9), (10, 37), (38.4, 24.3 - 8.4))):
-    at(f"tree{i % 2}", lambda: V.birchtree(2 + i % 2, 420, "green"), x, y, None, i * 70, (12, 12, 120))  # noqa: B023
+for i, (x, y) in enumerate(((14.4, 42.2), (21.4, 42.6), (26.6, 42.2), (30, 40.35), (10, 37), (38.4, 24.3 - 8.4))):
+    loose(f"tree{i % 2}", lambda: V.birchtree(2 + i % 2, 420, "green"), x, y, 120, i * 70, (12, 12, 120))  # noqa: B023
 for i, (x, y) in enumerate(((13.9, 39), (16.8, 42.6), (24.6, 38.9), (9.4, 36.4), (32, 40), (4.8, 21), (39 - .4, 21), (28.6, 38.9 + .8), (3.2, 34 - 5))):
     at(f"shrub{i % 3}", lambda: V.shrub(1 + i % 3, "green", 34), x, y, None, i * 77)  # noqa: B023
 for x, y in ((17, 39.6), (23, 39.8)):                                             # posts of the washing lines
@@ -223,7 +267,7 @@ for i, x in enumerate((23.8, 25.4, 27)):
 for z in (196, 222):
     for x in (23.55, 27.45):
         at("mainpipe", lambda: V.pipe(499, 10), x, 10.6, z, 0)
-at("ductpipe", lambda: V.pipe(700, 12), 25.6, 13.05, G + 80, -11.7), at("ductpipe", lambda: V.pipe(700, 12), 25.6, 13.05, G + 50, -11.7)
+at("ductpipe", lambda: V.pipe(700, 12), 25.6, 13.17, G + 80, -11.7), at("ductpipe", lambda: V.pipe(700, 12), 25.6, 13.17, G + 50, -11.7)
 with w.drawn("deck"):
     B(21.45, 7.3, UP - 8, 22.35, 10.75, UP, {"*": "steelwork", "top": "steelwork"})
     for y in (7.36, 9, 10.66):
@@ -282,34 +326,60 @@ for x, y, deg, rows in ((4, 19, 0, ((AA, 45), (BB, 270))), (4.6, 32.4, 60, ((AA,
     except (SystemExit, AssertionError) as err:
         print("WARNING, no sign:", x, y, err)
 
-# ------------------------------------------------------------ house fronts
-count, doors_at = [0] * 3, []
+# ------------------------------------------------------------ house fronts. The families have left: the council bolted steel over the ground floors, upstairs the curtains stayed.
+# The blocks round the yards are next: boards from their own floors below, the glass out above, and tape on every pane near a charge
+TONES = {"redbrick": ((62, 84, 74), (168, 146, 84)), "render": ((112, 58, 46), (126, 74, 56)), "bluewall": ((74, 70, 62), (196, 190, 172)), "brick": ((0, 0, 0), (98, 118, 122))}
+count, doors_at, HOMES, inhabited = [0] * 3, [], {}, {o[6] for o in FI.over}
 free = lambda p, half, z0, z1: not any(math.dist(p, t[:2]) < half + t[2] + 6 and z0 < t[4] and z1 > t[3] for t in taken)  # noqa: E731
-for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(60), key=lambda f: (f[0][0], f[0][1], f[2])):
-    if not q_.open or tex not in ("brick", "redbrick", "render", "bluewall") or hi - lo < 90:
-        continue
-    L, yaw, r = math.dist(a, b), math.degrees(math.atan2(n[1], n[0])) - 90, random.Random(int(a[0] * 7 + a[1] * 3))
-    d = (b - a) / L
-    if hi == q_.z1 and hi != HIGH and L > 40:                                                  # edge of the flat roof; not on the blocks round the yard, one would see it over the lower houses
-        m.hull([(*(p + n * o).round().astype(int), h) for p in (a + d * 2, b - d * 2) for o, h in ((0, hi - 12), (0, hi), (9, hi - 12), (9, hi))], {"*": "frames"}, m.detail)
-    slots = max(1, round(L / 168))
-    if L / slots < 100:
-        continue
-    near = min([math.dist((a + b) / 2, p) for p in doors_at] + [9999])
-    door_ = r.randrange(slots) if lo <= 0 and L > 160 and near > 700 and tex != "brick" else -1
-    for i in range(slots):
-        p = a + (b - a) * (i + .5) / slots
-        if i == door_ and free(p, 40, 0, 126):
-            col = r.choice(("green", "brown", "blue"))
-            D_.front(f"door_{col}", lambda: N.door(col, kind="square"), *p, 0, yaw)  # noqa: B023
-            taken.append((*p, 44, 0, 130)), doors_at.append(tuple(p)), count.__setitem__(0, count[0] + 1)
-        for z in range(44, int(hi) - 100, 144):
-            if z < lo + 6 or not free(p, 46, z - 8, z + 84) or r.random() < (.35 if z < 100 else .1):
+crates = [P.mean(0) for _, P, *_ in w.placed]
+charges = [W(18.1, 16.6), W(20.5, 26.8), W(17.2, 24.4), W(22.8, 11.4)]
+for f in sorted(FI.pieces, key=lambda f: (f[0][0], f[0][1], f[2])):
+    if f[5].open and f[4] in TONES and f[3] - f[2] >= 90 and math.dist(f[0], f[1]) >= 90:
+        HOMES.setdefault(repr(f[6]), []).append(f)
+for home, walls_ in sorted(HOMES.items()):
+    r, key = random.Random(home), walls_[0][4]
+    paint, sheet = TONES[key]
+    below, bays = ("boards" if key == "brick" or r.random() < .3 else "screen"), []
+    for a, b, lo, hi, tex, q_, _, n in walls_:
+        L = math.dist(a, b)
+        K = max(1, round(L / 164))
+        for i in range(K):
+            bays.append((a + (b - a) * (i + .5) / K, n, lo, hi, q_, L, i, K))
+    yaw_ = lambda n: math.degrees(math.atan2(n[1], n[0])) - 90  # noqa: E731
+    if key != "brick" and not any(repr(h) == home for h in inhabited):
+        can = [y for y in bays if y[2] <= 0 and not y[4].base and y[4].z0 == 0 and y[4].rank and y[5] > 150 and free(y[0], 66, 0, 134) and not any(math.dist(c, y[0] + y[1] * 40) < 96 for c in crates) and min([math.dist(y[0], p) for p in doors_at] + [9999]) > 480]
+        if can:
+            p, n, *_ = max(can, key=lambda y: min(y[5], 420) - 60 * abs(y[6] - (y[7] - 1) / 2))
+            D_.front(*deep(f"blockdoor_{key}", lambda: E.blockdoor(ST, paint)), *p, 0, yaw_(n), size=(128, 128))  # noqa: B023
+            t = np.array((-n[1], n[0]))
+            w.ghosthull([tuple(map(round, (*(p + t * i + n * o), h_))) for i in (-45, 45) for o in (0, 21) for h_ in (0, 8)])
+            taken.append((*p, 62, 0, 140)), doors_at.append(tuple(p)), count.__setitem__(0, count[0] + 1)
+    for p, n, lo, hi, q_, L, i, K in bays:
+        t = np.array((-n[1], n[0]))
+        z0 = max(0, q_.z0)
+        if any(not w.air((*(p + t * u + n * o), max(lo, z0) + 60)) for u in (-48, -36, 36, 48) for o in (3, 9)):
+            continue
+        near = min(math.dist(p, c) for c in charges)
+        up = "taped" if near < 760 else "gone" if key == "brick" else "lived"
+        col = K >= 3 and i == K // 2 and L > 420                                                             # one stack of balconies on a long front
+        for z in range(44, int(hi) - 84, 144):
+            if z < lo + 8 or z < z0 + 30:
                 continue
-            st = r.choice(("dark", "dark", "nailed", "cross") if tex == "brick" else ("pane", "pane", "dark", "nailed")) if z > 100 else r.choice(("nailed", "nailed", "dark"))
-            D_.front(f"cas_{st}{r.randrange(2)}", lambda: E.casement(st, seed=1), *p, z, yaw)  # noqa: B023
-            taken.append((*p, 46, z - 8, z + 86)), count.__setitem__(1, count[1] + 1)
-print("house fronts: %d doors, %d windows" % tuple(count[:2]))
+            s_ = r.randrange(3)
+            if col and z > 100 and z < hi - 120 and free(p, 60, z - 56, z + 74):
+                D_.front(*deep(f"balcony_{key}{up}{s_ % 2}", lambda: E.balcony(ST, sheet, up, s_ % 2)), *p, z - 44, yaw_(n), size=(128, 128))  # noqa: B023
+                taken.append((*p, 60, z - 56, z + 74)), count.__setitem__(2, count[2] + 1)
+            elif free(p, 42, z - 8, z + 84):
+                st = below if z < 100 else up
+                s_ = 0 if st == "screen" else s_
+                D_.front(f"bay_{st}{s_}", lambda: E.flatwindow(ST, st, s_), *p, z, yaw_(n))  # noqa: B023
+                taken.append((*p, 44, z - 8, z + 86)), count.__setitem__(1, count[1] + 1)
+print("house fronts: %d doors, %d windows, %d balconies" % tuple(count), "doors at", [tuple(map(round, p)) for p in doors_at])
+FI.roofs(tuple(TONES), low=90, high=400, deep=16, chimneys=0, all_=True, rafters=False)
+FI.st = finish.Style(ST.stone, ST.beam, ST.tiles, slope=.12, out=5)                # the blocks round the yards rise over the streets behind them
+FI.roofs(tuple(TONES), low=400, high=900, deep=16, chimneys=0, all_=True, rafters=False, under=False)
+FI.st = ST
+FI.rooms(("lobby", "east hall", "stairwell", "flat 1", "flat 2", "flat 3", "flat 4", "flat 5", "flat 6", "flat 7", "west entrance", "kitchen"), beams=False, skirt=7, least=20000)
 
 w.marks, w.meta["lead"] = {}, {}
 w.sounds = {"birds": (bed(("4-223127-A-14", "4-187769-A-14", "4-182795-A-14"), 48, 5, 1200, (5, 10)), True), "drip": (bed(("4-212604-A-15", "4-212604-B-15"), 23, 5, 300, (1.5, 3.5)), True), "horn": (blasts.horn(), False), "fall": (blasts.thud(), False)}

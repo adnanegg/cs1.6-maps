@@ -2,3 +2,11 @@ hovering ductpipe * * * two heating pipes on brackets along the wall of the duct
 hovering flue * * * the flue lies on top of the three boilers
 hovering sign_* * * * a shovel on two nails, it hangs on the wall of a house
 hole bare -704 -334 13 what keeps a player out of the tracks of the digger; the ground is drawn
+buried roof_* * * * tiled roof planes lie above the line where the sky begins, behind the wall they rise from (finish.py)
+inside roof_* * * * two roof planes of one house meet at a corner or a ridge
+buried coping* * * * slate on the edge of a high wall, at the line where the sky begins
+hovering coping* * * * the same
+inside skirt* * * * skirting behind a cupboard
+poking stones* * * * rubble lies against the foot of a wall
+poking bay_screen0 118 -2484 44 the end of the sill touches the next wall at a corner
+hovering angle* * * * steel frame at the head of the cellar steps, its foot on the first step

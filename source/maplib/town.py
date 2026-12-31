@@ -200,7 +200,7 @@ class Town(Wild):
                         continue
                     a = sides[0]
                     cut.append((round(deg), round(v[0]), round(v[1])))
-                    self.areas2.append(Area(a.name, T, a.z0, max(x.z1 for x in sides), a.wall, a.floor, "sky", .45, 0))
+                    self.areas2.append(Area(a.name, T, a.z0, min(x.z1 for x in sides), a.wall, a.floor, "sky", .45, 0))
         sharp = [c for c in kept if c[0] <= acute]
         print(f"corners: {sum(c[0] <= acute for c in cut)} sharp and {sum(c[0] > acute for c in cut)} square ones blunted; {len(sharp)} sharp ones stay (steps, covered ways): {sharp[:12]}")
         self.corners = cut

@@ -311,7 +311,7 @@ class Finish:
             p = (a + b) / 2
             if lo - q.z0 < 74:
                 continue
-            under = [r for r in w.heights(*(p - n * 4)) if abs(r[1] - lo) < 3 and 60 < lo - r[0] < 200]
+            under = [r for r in w.heights(*(p - n * 4)) if abs(r[1] - lo) < 3 and 55 < lo - r[0] < 200]
             if under:
                 self.over.append((p, n, math.dist(a, b), max(under[0][0], q.z0), lo, q, home, tex, under[0][2]))
 
@@ -448,8 +448,8 @@ class Finish:
         self.put(f"win_{shut[0]}{state}{s}{'b' if box else ''}", lambda: window(self.st, shut, state=state, seed=s, box=box), p, z, n)
         self.D.taken.append((*p, 46, z - 6, z + 72))
 
-    def roofs(self, walls, low=180, high=380, deep=120, chimneys=.5, all_=False, rafters=True):
-        """Roof planes behind every wall that ends at the sky. A small `deep` gives a coping of tiles for flat roofs; all_: also around the roofs one walks on. rafters=False: no rafter ends, for eaves far above everybody."""
+    def roofs(self, walls, low=180, high=380, deep=120, chimneys=.5, all_=False, rafters=True, under=True):
+        """Roof planes behind every wall that ends at the sky. A small `deep` gives a coping of tiles for flat roofs; all_: also around the roofs one walks on. rafters=False: no rafter ends, for eaves far above everybody. under=False: no underside, for houses that rise over lower streets: from there one would see it hang in the sky."""
         w, st = self.w, self.st
         F = {}
         for a, b, lo, hi, tex, q, home, n in w.fronts(1):
@@ -529,7 +529,8 @@ class Finish:
                     m.strip(s, q)
                     L = math.dist(a, b)
                     side(m, s, at(b, off[i + 1], o, ze - 5), at(a, off[i], o, ze - 5), at(a, off[i], o, ze), at(b, off[i + 1], o, ze), (0, 0, L / 300, .03), (*n, 0))
-                    side(m, u_, at(a, off[i], 0, ze - 4), at(a, off[i], o, ze - 5), at(b, off[i + 1], o, ze - 5), at(b, off[i + 1], 0, ze - 4), (0, 0, .25, L / 64), (*(n * .3), -.9))
+                    if under:
+                        side(m, u_, at(a, off[i], 0, ze - 4), at(a, off[i], o, ze - 5), at(b, off[i + 1], o, ze - 5), at(b, off[i + 1], 0, ze - 4), (0, 0, .25, L / 64), (*(n * .3), -.9))
                     run += L
                     for x in range(1, int(L // 56) if rafters else 0):                             # rafter ends under the eaves
                         p = a + d * L * x / int(L // 56)

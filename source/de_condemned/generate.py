@@ -214,6 +214,7 @@ C = lambda v: (v + HALF) / 80  # noqa: E731
 for k, n, p, (dx, dy) in (("A", "GUTTED FLATS", (21.3, 31.2), (3.2, 3.4)), ("B", "BOILER HOUSE", (25.4, 6.4), (4.2, 3.2))):
     a, b = (C(v) for v in w.P(p[0] * 128, p[1] * 128))
     w.site(k, n, a - dx, b - dy, a + dx, b + dy, 0, (a, b), [-4, 14], floor=False)
+w.blunt(square=26)                                                              # no corner between two ways as sharp as a knife
 w.carve_town()
 exec(compile((w.out.parent / "dress.py").read_text(), "dress.py", "exec"))
 if "plan" in sys.argv:
