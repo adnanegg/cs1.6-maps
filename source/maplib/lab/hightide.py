@@ -1,4 +1,4 @@
-"""hightide.py <in.bsp> <out.bsp> [share]: the same map with the tide in and its clock stopped (or every glass tunnel flooded, deep.py), for pictures and walks. share: how far it is in, 1 = high water."""
+"""hightide.py <in.bsp> <out.bsp> [share]: the same map with the tide in and its clock stopped (or every glass tunnel flooded, deep.py, or every charge gone off, blasts.py), for pictures and walks. share: how far it is in, 1 = high water."""
 import re
 import struct
 import sys
@@ -13,6 +13,10 @@ def up(e):
     d = dict(re.findall(r'"([^"]*)" "([^"]*)"', e))
     if d.get("classname") == "trigger_auto" and d.get("target", "").endswith("clock"):
         return e.replace(d["target"], "nothing")
+    if d.get("targetname", "").startswith("boom") and d.get("classname") in ("func_breakable", "func_door_rotating"):      # blasts.py: everything has come down
+        return ""
+    if d.get("targetname", "").startswith("land") and d.get("classname") == "func_door":
+        return e.replace('"spawnflags" "257"', '"spawnflags" "256"')
     if d.get("targetname", "").startswith(("tide", "flood")) and d.get("model", "")[:1] == "*":
         v = struct.unpack_from("<6f", b, mo + 64 * int(d["model"][1:]))
         lift = (v[5] - v[2] - 2 - float(d["lip"])) * share                        # the compiler gives a box one unit more on every side; the engine counts the same way

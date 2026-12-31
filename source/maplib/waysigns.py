@@ -372,8 +372,19 @@ def clockhand(m, letter, arrow, v0):
     p.letter("hand" + letter, painted(letter, (36, 32, 34), .19, 5), -31, 24, 7.3)
 
 
+def shovel(m, letter, arrow, v0):
+    """Condemned: a shovel of the demolition crew on two nails, its blade the way to go, the letter in white paint on the blade"""
+    p = Pen(m, arrow, v0)
+    k, e = m.skin("shovelsteel", F_.dyed("rusty_painted_metal", (72, 76, 80), 64, 64, keep=.3, contrast=.8)), m.skin("shoveledge", F_.dyed("rusty_painted_metal", (138, 140, 140), 32, 32, contrast=.5))
+    h = m.skin("shovelwood", F_.dyed("weathered_brown_planks", (176, 128, 78), 64, 32, keep=.25))
+    p.plate(k, e, [(8, -17), (36, -17), (46, -11), (54, 0), (46, 11), (36, 17), (8, 17), (4, 6), (4, -6)], 2, 4.5, 90)
+    p.plate(h, h, [(-46, -2.6), (10, -2.6), (10, 2.6), (-46, 2.6)], 2, 7, 70)
+    p.plate(h, h, [(-54, -11), (-48, -11), (-48, 11), (-54, 11)], 2, 7, 40)
+    p.letter("shovel" + letter, painted(letter, (236, 234, 222), .2, 6), 28, 29, 5)
+
+
 # map: the thing, how long it is, how wide, whether it needs its length in height when it points up
-KIND = {"yesterday": (clockhand, 108, 42, 1), "fathom": (fin, 106, 40, 1), "tidemark": (rope, 106, 36, 1), "moonbase": (tape, 104, 36, 1), "venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0), "updraft": (vane, 98, 38, 1)}
+KIND = {"condemned": (shovel, 108, 36, 1), "yesterday": (clockhand, 108, 42, 1), "fathom": (fin, 106, 40, 1), "tidemark": (rope, 106, 36, 1), "moonbase": (tape, 104, 36, 1), "venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0), "updraft": (vane, 98, 38, 1)}
 
 
 def make(name):

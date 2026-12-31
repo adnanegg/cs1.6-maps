@@ -1,0 +1,15 @@
+de_condemned: work by others
+
+Models, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/) unless noted, simplified and recoloured:
+- "Excavator" by RhymOne, CC-BY-4.0, https://sketchfab.com/3d-models/excavator-84cd8adb9d104010b10f3fa89e5f6a70 (simplified)
+- "Blue Plastic Portable Site Toilet" by KABURA KURIA, CC-BY-4.0, https://sketchfab.com/3d-models/blue-plastic-portable-site-toilet-dc16474b54474a468583f65822f2594f (simplified)
+- "Hard hat" by naira001, CC-BY-4.0, https://sketchfab.com/3d-models/hard-hat-a1328e74b0f44b4284af05eb2aa5cfb6 (simplified)
+- "Old Industrial Boiler" by CatgirlNotLive, CC-BY-4.0, https://sketchfab.com/3d-models/old-industrial-boiler-82d77b2f4fe346f3b662929d763f1cdc (simplified)
+
+Textures, crates, furniture and sky: Poly Haven (https://polyhaven.com), CC0.
+
+Sounds: clips marked CC0 in ESC-50 by K. J. Piczak (https://github.com/karolpiczak/ESC-50), made from:
+- general birdsong.wav (http://www.freesound.org/people/keweldog/sounds/223127/) by keweldog [CC0]
+- binaural-birds-06-05-2013.flac (http://www.freesound.org/people/dwareing/sounds/187769/) by dwareing [CC0]
+- bird chirps4.wav (http://www.freesound.org/people/keweldog/sounds/182795/) by keweldog [CC0]
+- Water droplets (http://www.freesound.org/people/l3ardoc/sounds/212604/) by l3ardoc [CC0]

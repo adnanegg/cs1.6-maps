@@ -25,8 +25,16 @@ def veils(path):
             q = e.replace(b'"func_illusionary"', b'"func_wall"' + b" " * 7).replace(b'"timeveil"', b'"timewall"')
             b[at:at + len(e)], n = q, n + 1
     if n:
-        Path(path).write_bytes(b)
         print(n, "veils are walls while the bots learn")
+    k = 0
+    for at, e in entities(b)[1]:                                                 # blasts.py: the clock stands, and what will shut a way does so already
+        q = e.replace(b'"roundclock"', b'"roundclocx"') if value(e, "targetname") == "roundclock" else e.replace(b'"func_door"', b'"func_wall"') if value(e, "closer") else e
+        if q != e:
+            b[at:at + len(e)], k = q, k + 1
+    if k:
+        print(k, "parts of the blasts stand still while the bots learn")
+    if n or k:
+        Path(path).write_bytes(b)
 
 
 def doors(path):

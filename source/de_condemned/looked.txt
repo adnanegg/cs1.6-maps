@@ -1,0 +1,4 @@
+hovering ductpipe * * * two heating pipes on brackets along the wall of the duct
+hovering flue * * * the flue lies on top of the three boilers
+hovering sign_* * * * a shovel on two nails, it hangs on the wall of a house
+hole bare -704 -334 13 what keeps a player out of the tracks of the digger; the ground is drawn
