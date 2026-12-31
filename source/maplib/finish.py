@@ -297,11 +297,15 @@ class Finish:
         self.w, self.D, self.st, self.rnd = w, D, style, random.Random(seed)
         self.pieces = [f for f in w.fronts(14)]
         self.over = []                                                           # openings: (middle, normal, wide, floor, top, area, home)
-        P_ = [f for f in self.pieces if f[2] - f[5].z0 >= 74]
-        for f in list(P_):                                                       # one opening under the walls of two houses
-            g = next((g for g in P_ if g is not f and tuple(g[0]) == tuple(f[1]) and g[2] == f[2] and g[5] is f[5] and g[7] @ f[7] > .999), None)
-            if g is not None and any(x is f for x in P_):
-                P_ = [x for x in P_ if x is not f and x is not g] + [(f[0], g[1], *(f if math.dist(f[0], f[1]) > math.dist(g[0], g[1]) else g)[2:])]
+        P_, grown = [f for f in (self.pieces if join else w.fronts(1)) if f[2] - f[5].z0 >= 74], True
+        while grown:                                                             # one opening under the walls of several houses, or under a wall that windows upstairs cut into pieces
+            grown = False
+            for f in P_:
+                g = next((g for g in P_ if g is not f and tuple(g[0]) == tuple(f[1]) and g[2] == f[2] and g[5].name == f[5].name and g[7] @ f[7] > .999), None)
+                if g is not None:
+                    P_ = [x for x in P_ if x is not f and x is not g] + [(f[0], g[1], *(f if math.dist(f[0], f[1]) > math.dist(g[0], g[1]) else g)[2:])]
+                    grown = True
+                    break
         for a, b, lo, hi, tex, q, home, n in P_:
             p = (a + b) / 2
             if lo - q.z0 < 74:
@@ -355,8 +359,8 @@ class Finish:
     def put(self, name, mesh, p, z, n):
         self.D.front(name, mesh, float(p[0]), float(p[1]), z, self.yaw(n), size=(128, 128))
 
-    def mouths(self, stone=("fort",), skip=(), none=(), make=None):
-        """stone: walls whose openings get dressed stone; all others get timber, or what make(wall, wide, high, level, outdoors) -> (name, mesh function) says (None: the usual). none: names of areas whose mouths stay as they are."""
+    def mouths(self, stone=("fort",), skip=(), none=(), make=None, raised=False):
+        """stone: walls whose openings get dressed stone; all others get timber, or what make(wall, wide, high, level, outdoors) -> (name, mesh function) says (None: the usual, False: nothing). raised: windows and doors on to balconies get their frame where they begin, with level = 2. none: names of areas whose mouths stay as they are."""
         c = {}
         for p, n, L, z0, z1, q, home, tex, below in self.over:
             if q.name in none or below.name in none or L < 50:
@@ -367,14 +371,21 @@ class Finish:
                     t += 1
                 p, n = p + n * t, -n
             g = self.w.ground(*(p + n * 6), near=z0)[0]
+            up = raised and z0 - g > 20                                                 # a window, or a door on to a balcony: it begins above the ground of whoever stands before it
+            g = z0 if up else g
             h, kind = round(z1 - g), "stone" if tex in stone else "timber"
-            level = abs(self.w.ground(*(p - n * 8), near=z0)[0] - g) < 1.5       # no slab across a stair
+            level = 2 if up else abs(self.w.ground(*(p - n * 8), near=z0)[0] - g) < 1.5       # no slab across a stair
+            self.here = q.name, below.name, p, L, z0                                       # for make(): from which area into which
             name = f"mouth_{kind}{round(L)}x{h}" + ("" if q.open else "in") + ("" if level else "s")
             f = stoneframe if kind == "stone" else timberframe
             own = make and make(tex, round(L), h, level, q.open, round((self.back or {}).get(tuple(p.round().astype(int)), 0)))
+            if own is False:
+                continue
             if own:
                 name, kind = own[0], "own"
+            was, self.w.indoor = getattr(self.w, "indoor", False), not q.open     # what is in a room is not drawn for those who stand in the street
             self.put(name, own[1] if own else lambda: f(self.st, round(L), h, level, outdoors=q.open), p, g, n)  # noqa: B023
+            self.w.indoor = was
             self.D.taken.append((*p, L / 2 + 14, g, z1 + 12))
             c[kind] = c.get(kind, 0) + 1
         print("mouths:", c)
@@ -436,8 +447,8 @@ class Finish:
         self.put(f"win_{shut[0]}{state}{s}{'b' if box else ''}", lambda: window(self.st, shut, state=state, seed=s, box=box), p, z, n)
         self.D.taken.append((*p, 46, z - 6, z + 72))
 
-    def roofs(self, walls, low=180, high=380, deep=120, chimneys=.5, all_=False):
-        """Roof planes behind every wall that ends at the sky. A small `deep` gives a coping of tiles for flat roofs; all_: also around the roofs one walks on."""
+    def roofs(self, walls, low=180, high=380, deep=120, chimneys=.5, all_=False, rafters=True):
+        """Roof planes behind every wall that ends at the sky. A small `deep` gives a coping of tiles for flat roofs; all_: also around the roofs one walks on. rafters=False: no rafter ends, for eaves far above everybody."""
         w, st = self.w, self.st
         F = {}
         for a, b, lo, hi, tex, q, home, n in w.fronts(1):
@@ -501,7 +512,7 @@ class Finish:
                     side(m, s, at(b, off[i + 1], o, ze - 5), at(a, off[i], o, ze - 5), at(a, off[i], o, ze), at(b, off[i + 1], o, ze), (0, 0, L / 300, .03), (*n, 0))
                     side(m, u_, at(a, off[i], 0, ze - 4), at(a, off[i], o, ze - 5), at(b, off[i + 1], o, ze - 5), at(b, off[i + 1], 0, ze - 4), (0, 0, .25, L / 64), (*(n * .3), -.9))
                     run += L
-                    for x in range(1, int(L // 56)):                             # rafter ends under the eaves
+                    for x in range(1, int(L // 56) if rafters else 0):                             # rafter ends under the eaves
                         p = a + d * L * x / int(L // 56)
                         P = [p + d * j + n * k - mid for j in (-3, 3) for k in (0, o - 4)]
                         z0, z1 = ze - 12 - hi, ze - 4 - hi
@@ -528,22 +539,28 @@ class Finish:
     def rooms(self, names=None, every=104, beams=True, skirt=9, least=90000):
         """Skirting boards along the walls and beams across the ceiling."""
         w, st, n_ = self.w, self.st, [0, 0]
+        was, w.indoor = getattr(w, "indoor", False), True
         for a, b, lo, hi, tex, q, home, n in self.pieces:
             if not skirt or q.open or lo > q.z0 + 1 or names and q.name not in names or math.dist(a, b) < 14:
                 continue
             L = round(math.dist(a, b))
             p = (a + b) / 2
-            if L < 60 and any(math.dist(p, o[0]) < o[2] / 2 + L / 2 + 14 and abs(o[3] - q.z0) < 20 for o in self.over):
+            if L < 22 and any(math.dist(p, o[0]) < o[2] / 2 + L / 2 + 14 and abs(o[3] - q.z0) < 20 for o in self.over):
                 continue                                                         # the door frame stands there
+
+            k = math.ceil(L / 250)                                               # long walls in lengths, each belongs to its own part of the room
+            L = round(L / k)
 
             def mesh(L=L):
                 m = Mesh()
                 block(m, m.skin("beam", st.beam.rotate(90, expand=True)), rect(-L / 2, 0, L / 2, skirt), 2.2, 1, 96)
                 m.sun = .34
-                m.eyes = [(L * t, 20, 20) for t in (-.4, 0, .4)]
+                m.eyes = [(L * t, 20, 20) for t in np.linspace(-.45, .45, max(3, L // 90))]
                 return m
-            w.model(f"skirt{L}", mesh, float(p[0]), float(p[1]), q.z0, self.yaw(n))
-            n_[0] += 1
+            for i in range(k):
+                p = a + (b - a) * (i + .5) / k
+                w.model(f"skirt{L}", mesh, float(p[0]), float(p[1]), q.z0, self.yaw(n))
+                n_[0] += 1
         for r in w.areas2:
             if r.open or not beams or names and r.name not in names or r.poly.area < least:
                 continue
@@ -560,8 +577,21 @@ class Finish:
                 return m
             for i in range(1, k):
                 c = (x0 + (x1 - x0) * i / k, (y0 + y1) / 2) if ax == 0 else ((x0 + x1) / 2, y0 + (y1 - y0) * i / k)
-                w.model(f"beam{W}", mesh, *c, r.z1, 90 if ax == 0 else 0)
+                d, best, run = np.array((0, 1) if ax == 0 else (1, 0)), (0, 0), None
+                for t in [*range(-W // 2 + 2, W // 2 - 1, 4), None]:             # only under the ceiling of this room: a stair leaves a hole in it
+                    if t is not None and any(h[2] is r for h in w.heights(*(np.array(c) + d * t))[:9]) and not any(h[2] is not r and h[0] < r.z1 - 20 < h[1] for h in w.heights(*(np.array(c) + d * t))):
+                        run = t if run is None else run
+                    elif run is not None:
+                        best, run = max(best, (run, (t if t is not None else W // 2 + 2) - 4), key=lambda v: v[1] - v[0]), None
+                W_ = round(best[1] - best[0]) + 4
+                if W_ < 100:
+                    continue
+                if W_ > W - 12:
+                    W_, best = W, (0, 0)
+                c = np.array(c) + d * (best[0] + best[1]) / 2
+                w.model(f"beam{W_}", lambda: mesh(W_), float(c[0]), float(c[1]), r.z1, 90 if ax == 0 else 0)  # noqa: B023
                 n_[1] += 1
+        w.indoor = was
         print("skirtings:", n_[0], "beams:", n_[1])
 
 

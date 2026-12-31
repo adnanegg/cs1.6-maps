@@ -10,7 +10,7 @@ from medina import bed
 rnd = random.Random(1945)
 D_, G = Dress(w, dict(sign=60, lantern=34, lowtable0=34, lowtable1=34, lowtable2=34, table=70, tyres=70, signal=20, wallrack=110, rack=108, cart=400, stall0=140, stall1=140, stall2=140, sofa=90)), Gadgets(m, w.name)
 D_.frail = {"barrel": (2, 60), "boxes": (1, 20), "plant": (4, 10), "rice": (4, 20)}
-w.lod_near, w.lod_inner, w.lod_rooms, w.sector_size = 220, 180, 480, 440
+w.lod_near, w.lod_inner, w.lod_rooms, w.lod_far, w.sector_size = 150, 150, 360, 800, 340
 w.loose = []                                                                          # small crates break
 w.add("crate", M.pic("crate"), 1)
 c_ = lambda v: v * 128  # noqa: E731
@@ -37,7 +37,7 @@ def B(x0, y0, z0, x1, y1, z1, tex, to=None):
 MID = 20.5
 Y0, Y1 = w.P(0, 5.4 * 128)[1], w.P(0, 33 * 128)[1]
 XT = w.P(MID * 128, 0)[0]
-w.middle["track"] = w.simple["track"] = H.track(256, step=64)
+w.middle["track"], w.simple["track"] = H.track(256, step=64), H.track(256, step=128)
 for i in range(13):
     w.model("track", lambda: H.track(256), XT, Y0 + 60 + i * 256, 0, 0)
 for y in range(int(Y0) + 40, int(Y1) - 8, 64):
@@ -113,17 +113,50 @@ for x, y, yaw, gap in ((19, 9.55, 270, True), (19, 23.55, 270, False), (22, 13.0
     at("balconygap" if gap else "balcony", lambda: H.balcony(gap=gap), x, y, R1, yaw, more=((-64, 0, -8, 64, 44, 0), (-64, 40, 0, e, 44, 38), (-64, 0, 0, -60, 44, 38), (60, 0, 0, 64, 44, 38)))
     D_.taken.append((*w.P(c_(x), c_(y)), 66, R1 - 14, R1 + 110))
 
+# ------------------------------------------------------------ every way in, every window: moulded plaster in the tone of the house, dark wood on the inside, steel at the workshop and the market (finish.py)
+import finish  # noqa: E402
+TONE = {k: H.stucco(v[1]) for k, v in WASH.items()}
+STY = {"yellow": ("green", "roll"), "ochre": ("teal", "wood"), "mint": ("brown", "wood"), "azure": ("blue", "roll"), "rose": ("green", "wood"), "grey": ("grey", "roll")}
+tone = lambda t: t if t in TONE else t[:-1] if t[:-1] in TONE else "grey"  # noqa: E731
+FI = finish.Finish(w, D_, finish.Style(F_.surface("concrete_wall_006", 128, 128, .8), F_.dyed("rough_wood", (92, 62, 42), 64, 128, keep=.2, contrast=.7), F_.surface("clay_roof_tiles", 256, 256, 1.1, (1.05, .92, .84), .8), slope=.5, out=12))
+
+
+def frame(tex, L, h, level, out_, back):
+    q, below, p, L_, z0 = FI.here
+    k = tone(tex)
+    if "tunnel" in q and below == "train street" or below in ("pit",) or q in ("gap", "pit", "drain", "drain west", "drain east") or q.startswith(("drain shaft", "skylight", "market light")) or below.startswith("drain"):
+        return False
+    if h < 60 or not level and h < 100 or not out_ and ("stairs" in below or "stairs" in q):                                  # the open side of a stair is no door
+        return False
+    if "tunnel" in below:
+        return f"portal{L}x{h}", lambda: finish.stoneframe(FI.st, L, h, False, deep=4, wide=18, rise=4)
+    s = f"{L}x{h}{'' if level else 's'}"
+    if h >= 118 and out_ or q in ("workshop", "market hall") or tex == "brick":
+        return f"gate{s}{'' if out_ else 'in'}", lambda: H.girders(L, h, outdoors=out_)
+    if not out_:
+        return f"lining{s}{'w' if h < 100 else ''}{'t' if 'tunnel' in q else ''}", lambda: H.lining(L, h, level == 1, col="grey" if "tunnel" in q else "brown", window=h < 100)
+    if h < 100:
+        near = min([math.dist(p, o[0]) - o[2] / 2 for o in FI.over if o[0] is not p and abs(o[3] - z0) < 60 and o[5].open] + [999]) - L / 2
+        lv = L <= 100 and near > L * .44 + 22
+        return f"casement_{k}{s}{'l' if lv else ''}", lambda: H.casement(TONE[k], L, h, STY[k][0], lv)
+    return f"doorway_{k}{s}{'u' if level == 2 else ''}", lambda: H.doorway(TONE[k], L, h, level == 1)
+
+
+FI.mouths(stone=(), make=frame, raised=True)
+
 # ------------------------------------------------------------ the way to the sites
 import waysigns  # noqa: E402
 XU, CH, HA = ("XƯỞNG TÀU", "WORKSHOP", "A"), ("CHỢ", "MARKET", "B"), ("CẦU ĐI BỘ", "FOOTBRIDGE", "")
 for x, y, deg, rows in ((11, 3, 90, ((XU, 90),)), (11.6, 8.2, 90, ((XU, 165),)), (20.5, 12.6, 180, ((XU, 180),)), (20.5, 16.2, 0, ((CH, 0),)), (20.5, 19.8, 180, ((XU, 180),)), (20.5, 23, 0, ((CH, 0),)), (20.5, 26.4, 180, ((XU, 180),)), (30.6, 3.8, 90, ((CH, 90),)), (28.8, 15.8, 0, ((CH, 60),)),
                         (28.8, 22.25, 290, ((CH, 280),)), (29.2, 31, 270, ((CH, 270),)), (11.6, 32.4, 270, ((XU, 270),)), (12.8, 24.2, 270, ((XU, 260),)), (10, 35.5, 180, ((XU, 260),)), (30.4, 35.5, 0, ((CH, 280),)), (20.5, 10.2, 0, ((CH, 0),))):
     D_.sign(waysigns.make("hanoi"), c_(x), c_(y), deg, 146 if (x, y) == (28.8, 22.25) else 116, [(*a, to) for a, to in rows])
-for x, y, deg, z, t, s, col in ((20.3, 10, 180, 122, "CÀ PHÊ", "từ 1962", "green"), (20.3, 17.6, 180, 122, "NHÀ MAY", "áo dài - áo sơ mi", "blue"), (20.3, 22.6, 180, 122, "THUỐC NAM", "", "yellow"), (20.7, 12, 0, 122, "PHỞ BÒ", "số 24", "red"), (20.7, 19, 0, 128, "SỬA XE MÁY", "", "blue"), (20.7, 26.2, 0, 122, "TRÀ ĐÁ", "", "green"), (34.4, 11.8, 90, 190, "CHỢ", "", "red"), (6.2, 11, 90, 190, "XƯỞNG TÀU", "", "blue")):
+for x, y, deg, z, t, s, col in ((20.3, 10, 180, 129, "CÀ PHÊ", "từ 1962", "green"), (20.3, 17.6, 180, 129, "NHÀ MAY", "áo dài - áo sơ mi", "blue"), (20.3, 22.6, 180, 129, "THUỐC NAM", "", "yellow"), (20.7, 12, 0, 129, "PHỞ BÒ", "số 24", "red"), (20.7, 19, 0, 128, "SỬA XE MÁY", "", "blue"), (20.7, 26.2, 0, 129, "TRÀ ĐÁ", "", "green"), (34.4, 11.8, 90, 190, "CHỢ", "", "red"), (6.2, 11, 90, 190, "XƯỞNG TÀU", "", "blue")):
     d_ = D_.clear(c_(x), c_(y), deg, z, 62, 32)
     wall("board" + s[:2] + str(len(t)) + col, lambda: H.board(t, s, col), x, y, d_, z, 124, 34)
 
 # ------------------------------------------------------------ lamps
+D_.simpler = (lambda f: lambda name, mesh: None if name == "lantern" else f(name, mesh))(D_.simpler)
+w.middle["lantern"] = w.simple["lantern"] = H.brasslamp(44)
 for x, y, deg in ((16, 29.6, 180), (17.6, 29.2, 270), (20.5, 11.2, 180), (20.5, 15.6, 0), (20.5, 20, 0), (20.5, 25.4, 180), (20.5, 29.6, 0), (12.2, 9, 0), (13, 16, 0), (12.8, 21, 180), (12.6, 26, 180), (11.6, 31, 0), (10, 3.4, 180), (9.8, 35, 90), (6, 11, 270), (6, 24, 90), (4.4, 7, 0), (30, 8, 0), (28.7, 14.4, 180), (28.7, 21, 180), (28.8, 26, 180), (29, 30, 0), (31.4, 3.6, 0), (31, 35, 0), (35, 11.4, 270), (35, 25.4, 90), (36.8, 7, 0), (34.6, 29, 0),
                   (24, 10.2, 270), (24, 16.7, 90), (25, 23, 90), (15.6, 13, 270), (15.6, 19.5, 90), (15.6, 26.8, 90)):
     try:
@@ -136,39 +169,54 @@ for x, y, deg in ((16, 29.6, 180), (17.6, 29.2, 270), (20.5, 11.2, 180), (20.5, 
 for y in (6.4, 32):
     w.light(round(XT), round(w.P(0, y * 128)[1]), 130, 90, (255, 206, 140))
 
-# ------------------------------------------------------------ house fronts
-STY = {"yellow": ("green", "roll"), "ochre": ("teal", "wood"), "mint": ("brown", "wood"), "azure": ("blue", "roll"), "rose": ("green", "wood"), "grey": ("grey", "roll")}
-taken, shops = D_.taken, []
-count = [0, 0, 0]
+# ------------------------------------------------------------ house fronts: one family, one house. Its windows stand in columns and rows, one shop below, a moulding between the shop and the flats, tiles on the edge of the roof
+taken, shops, count = D_.taken, [], [0, 0, 0]
 free = lambda p, half, z0, z1: not any(math.dist(p, t[:2]) < half + t[2] + 6 and z0 < t[4] and z1 > t[3] for t in taken)  # noqa: E731
-for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(46), key=lambda f: (f[0][0], f[0][1], f[2])):
-    key = tex if tex in STY else tex[:-1]
-    L, yaw, mid = math.dist(a, b), math.degrees(math.atan2(n[1], n[0])) - 90, (a + b) / 2
-    if not q_.open or key not in STY or L < 80 or hi - lo < 100:
-        continue
-    r = random.Random(int(a[0] * 7 + a[1] * 3))
-    base, (col, kind) = q_.z0, STY[key]
-    slots = max(1, round(L / 132))
-    for i in range(slots):
-        p = a + (b - a) * (i + .5) / slots
-        if lo <= base + 4 and hi > base + 130 and L / slots > 116 and r.random() < .55 and free(p, 60, base, base + 122):
-            near = min([math.dist(p, s[:2]) for s in shops] + [9999])
-            if near > 250:
-                D_.front(f"shop_{kind}{col}", lambda: H.shopfront(kind, col), *p, base, yaw)
-                taken.append((*p, 62, base, base + 124)), shops.append(tuple(p)), count.__setitem__(0, count[0] + 1)
-                if r.random() < .5 and free(p, 60, base + 126, base + 160):
-                    t = r.choice(("tin", "tin", "tarp_red", "tarp_blue"))
-                    D_.front("awn_" + t, lambda: H.awning(kind=t), *p, base + 160, yaw)
-                    taken.append((*p, 62, base + 126, base + 166))
-        for fl, z in enumerate((base + 46, base + 206, base + 350, base + 490)):
-            if z < lo + 4 or z + 92 > hi - 10 or fl == 0 and r.random() < .7 or r.random() < .22 or not free(p, 46, z - 10, z + 84):
+inhabited, HOMES = {o[6] for o in FI.over}, {}
+for f in sorted(w.fronts(46), key=lambda f: (f[0][0], f[0][1], f[2])):
+    if f[5].open and (f[4] in TONE or f[4][:-1] in TONE) and f[3] - f[2] >= 100:
+        HOMES.setdefault(repr(f[6]), []).append(f)
+for home, walls_ in sorted(HOMES.items()):
+    r = random.Random(home)
+    key = tone(walls_[0][4])
+    (col, kind), low_row, late = STY[key], r.random() < .4, r.random()                                   # late: how many of the family still sleep
+    look, bays = r.randrange(3), []
+    for a, b, lo, hi, tex, q_, _, n in walls_:
+        L, yaw, mid = math.dist(a, b), math.degrees(math.atan2(n[1], n[0])) - 90, (a + b) / 2
+        z = q_.z0 + 164
+        if L >= 64 and lo < z - 4 and hi > z + 60 and not q_.base and free(mid, 0, z, z + 8):
+            nm = f"belt_{key}{round(L)}"
+            w.middle[nm] = w.simple[nm] = H.belt(TONE[key], round(L), True)
+            w.model(f"belt_{key}{round(L)}", lambda: H.belt(TONE[key], round(L)), float(mid[0]), float(mid[1]), z, yaw)
+            count[2] += 1
+        if L >= 84:
+            K = max(1, round(L / 156))
+            bays += [(a + (b - a) * (i + .5) / K, yaw, n, lo, hi, q_, L, L / K, abs(i - (K - 1) / 2), i) for i in range(K)]
+    if not any(repr(h) == home for h in inhabited):
+        can = [y for y in bays if y[3] <= y[5].z0 + 4 and not y[5].base and y[7] > 122 and free(y[0], 64, y[5].z0, y[5].z0 + 128) and min([math.dist(y[0], s) for s in shops] + [9999]) > 250]
+        if can:
+            p, yaw, n, lo, hi, q_, *_ = max(can, key=lambda y: min(y[6], 420) - 60 * y[8])
+            base = q_.z0
+            D_.front(f"shop_{kind}{key}", lambda: H.shopfront(kind, col, TONE[key]), *p, base, yaw, size=(128, 128))
+            t = np.array((-n[1], n[0]))
+            w.ghosthull([tuple(map(round, (*(p + t * i + n * j), base + h_))) for i in (-62, 62) for j in (0, 14) for h_ in (0, 6)])
+            taken.append((*p, 66, base, base + 130)), shops.append(tuple(p)), count.__setitem__(0, count[0] + 1)
+            if r.random() < .5 and free(p, 60, base + 132, base + 162):
+                t = r.choice(("tin", "tin", "tarp_red", "tarp_blue"))
+                D_.front("awn_" + t, lambda: H.awning(kind=t), *p, base + 162, yaw)
+                taken.append((*p, 62, base + 126, base + 166))
+    for p, yaw, n, lo, hi, q_, L, wide, _, i in bays:
+        for fl, z in enumerate((q_.z0 + 46, q_.z0 + 206, q_.z0 + 350, q_.z0 + 490)):
+            if z < lo + 4 or z + 92 > hi - 14 or not fl and (not low_row or q_.base) or not free(p, 40, z - 10, z + 92):
                 continue
-            shut, look = r.random() < .3, r.randrange(3)
-            D_.front(f"win_{col}{look if not shut else 'x'}", lambda: H.window(col, look, open_=not shut), *p, z, yaw)
-            taken.append((*p, 46, z - 8, z + 84)), count.__setitem__(1, count[1] + 1)
-            if fl == 1 and r.random() < .22 and base == 0:
+            shut = r.random() < late * .5
+            D_.front(f"win_{key}{look if not shut else 'x'}{'h' * (fl > 1)}", lambda: H.window(col, look, open_=not shut, pic_=TONE[key], high=fl > 1), *p, z, yaw)
+            taken.append((*p, 46, z - 8, z + 92)), count.__setitem__(1, count[1] + 1)
+            if fl == 1 and look == 1 and i % 3 == 1 and q_.z0 == 0:
                 D_.front("pots", lambda: H.pots(), *p, z - 26, yaw)
-print("house fronts: %d shops, %d windows" % tuple(count[:2]))
+print("house fronts: %d shops, %d windows, %d mouldings" % tuple(count))
+FI.roofs(tuple(TONE), low=90, high=900, deep=16, chimneys=0, all_=True, rafters=False)
+FI.rooms(("cafe", "tailor", "back kitchen", "herb shop", "noodle kitchen", "noodle store", "bike shop", "tea house", "balcony cafe", "tailor flat", "herb flat", "bird flat", "roof flat", "tea room"), every=128, skirt=8, least=60000)
 
 # ------------------------------------------------------------ over the street: wires, silk lanterns; washing in the alleys
 def over(name, mesh, x, y, z, yaw, far=None):
@@ -184,9 +232,9 @@ def over(name, mesh, x, y, z, yaw, far=None):
 
 for y, z, yaw in ((9.2, 360, 6), (12.2, 372, -8), (15.4, 380, -3), (20.6, 366, -5), (24.2, 372, 8), (28.6, 360, -4)):
     over("cable", lambda L: H.cable(L), 20.5, y, z, yaw)
-for y, k in ((11, 0), (15.4, 1), (21.8, 0), (25.4, 1)):
+for y, k in ((11, 0), (15.4, 1), (22.6, 0)):
     c = ("red", "gold", "red", "blue", "gold") if k else ("gold", "red", "blue", "red", "gold")
-    over(f"lamps{k}", lambda L: H.lampstring(L, c), 20.5, y, 300, 0, lambda L: H.lampstring(L, c, sides=4))
+    over(f"lamps{k}", lambda L: H.lampstring(L, c, sides=5), 20.5, y, 300, 0, lambda L: H.lampstring(L, c, sides=3))
 for x, y, yaw, k in ((12.7, 13.6, 0, 1), (12.7, 24.4, 0, 2), (11.8, 29.6, 20, 3), (28.6, 14.6, 0, 4), (28.7, 24.6, 0, 5), (24.6, 16.6, 90, 6), (15.4, 19.5, 90, 7), (5.2, 27.4, 0, 8), (36.7, 8.4, 0, 9), (34.6, 28.8, 0, 1)):
     over(f"wash{k}", lambda L: M.washing(L, k), x, y, 236, yaw)
 
@@ -203,15 +251,16 @@ drawers = lambda: V.wallunit(("drawers", "drawers", "drawers"))  # noqa: E731
 glass = lambda: V.wallunit(("glass", "glass", "glass"))  # noqa: E731
 cart = lambda: A.fit("sk_banhmi", 1200, 90, 44, 84, at=(-45, -22, 0), size=256)  # noqa: E731
 
-w.middle["bed"] = w.simple["bed"] = A.fit("vintage_day_bed", 260, 150, 62, 60, at=(-75, 0, 0), size=128)
+w.middle["bed"] = w.simple["bed"] = A.fit("vintage_day_bed", 150, 150, 62, 60, at=(-75, 0, 0), size=128)
 w.middle["birdcage"] = w.simple["birdcage"] = H.cage(150)
-w.middle["scooter"], w.simple["scooter"] = H.scooter(220), H.scooter(150)
+w.middle["scooter"], w.simple["scooter"] = H.scooter(180), H.scooter(90)
 w.middle["rice"] = w.simple["rice"] = A.low(rice(), 70, "low_rice", 64)
 w.middle["chest"] = w.simple["chest"] = A.fit("metal_tool_chest", 0, 60, 30, 48, at=(-30, 0, 0), size=128)
 
 
 def sit(x, y, z=None, seed=1, n=3):
     """Low table with stools round it."""
+    w.middle[f"lowtable{seed % 3}"] = w.simple[f"lowtable{seed % 3}"] = H.lowtable(0, seed)
     at(f"lowtable{seed % 3}", lambda: H.lowtable(2 + seed % 3, seed), x, y, z, 0, (17, 13, 20))
     r = random.Random(seed)
     for k in range(n):
@@ -292,7 +341,7 @@ for x, y, yaw in ((17, 11, 0), (17.2, 17.3, 0), (17.4, 23.6, 90), (23.8, 13.8, 0
     at("rugfloor", rug, x, y, R1, yaw)
 for x, y, z in ((16.2, 10.4, 152), (17.8, 11, 152), (17, 10.4, R1 + 144), (16.6, 23, 152), (17.2, 24.4, R1 + 144), (17, 16.6, R1 + 144), (23.4, 12.8, 152), (24.8, 12.2, 152), (23.6, 25.6, 152), (24.8, 27.8, 152), (23.4, 27.6, 152), (24, 25.8, R1 + 144), (23.4, 28.4, R1 + 144), (24.4, 18.8, R1 + 144)):
     k = ("red", "gold", "blue")[int(x * 7 + y * 3) % 3]
-    w.middle["silk_" + k] = w.simple["silk_" + k] = H.silklamp(k, 24)
+    w.middle["silk_" + k] = w.simple["silk_" + k] = H.silklamp(k, 24, True, 6)
     w.model("silk_" + k, lambda: H.silklamp(k, 24), *w.P(c_(x), c_(y)), z - 42, 0)
 # signal room and pump room beside the tunnels
 put("rack", 16.4, 7, 90, 0), put("chest", 17.4, 6.8, 270, 0), at("table", table, 15.4, 7.3, 0, 0, (42, 25, 38)), put("rack", 24, 31.4, 270, 0), crate(25.1, 32.3, 64, 0), at("barrel", barrel, 23, 32.4, 0, 30, (15, 15, 48))

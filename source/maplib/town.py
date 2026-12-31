@@ -268,6 +268,8 @@ class Town(Wild):
                                         t, foot, tall = t if isinstance(t, tuple) else (t, None, 0)          # (wall, foot of the wall, its height)
                                         v = look.setdefault((a, b), [])
                                         edge = q.z0 + (q.base or 0) + tall
+                                        if foot and lo == q.z0 and not q.open and hi <= edge:                 # below a window: the painted foot goes on
+                                            t = foot
                                         if foot and lo == q.z0 and edge < hi - 8 and (q.rank or q.wall):
                                             v += [(lo, edge, foot, q), (edge, hi, t, q)]
                                         else:

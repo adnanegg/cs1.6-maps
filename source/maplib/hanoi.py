@@ -8,6 +8,7 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import assets as A
+import finish as FI_
 import photo as F_
 from mdl import Mesh
 from medina import face, bar, grain
@@ -73,32 +74,146 @@ def use(m, *names):
     return names[0]
 
 
-def shopfront(kind="roll", col="green", w=104, h=112):
-    """Ground floor of a tube house: a roller shutter or four wooden leaves, in a cement frame."""
+def stucco(rgb):
+    """Moulded plaster of the French years, in a paler tone of the wall it sits on."""
+    return F_.dyed("plastered_wall_04", tuple(round(a + (232 - a) * .42) for a in rgb), 64, 64, keep=.15, contrast=.8)
+
+
+def surround(m, s, w, h, hood=True, key=True, wide=11):
+    """Pilasters on feet, a lintel, a cornice that throws a shadow, and a keystone round an opening w x h."""
+    X = w / 2 - 1
+    for q in (-1, 1):
+        a, b = sorted((q * X, q * (X + wide)))
+        FI_.block(m, s, FI_.rect(a, 12, b, h), 4, 1.5)
+        a, b = sorted((q * X, q * (X + wide + 2)))
+        FI_.block(m, s, FI_.rect(a, 0, b, 13), 6, 1.8)
+    FI_.block(m, s, FI_.rect(-X - wide, h - 1, X + wide, h + 9), 4, 1.5)
+    if hood:
+        FI_.block(m, s, FI_.rect(-X - wide - 5, h + 9, X + wide + 5, h + 16), 11, 2.5)
+        bar(m, s, -X - wide - 5, 0, h + 8.5, X + wide + 5, 9, h + 9, "b")
+    if key:
+        FI_.block(m, s, [(-5, h - 4), (5, h - 4), (8, h + 9), (-8, h + 9)], 7, 1.5)
+
+
+def doorway(pic_, w, h, sill=True, outdoors=True):
+    """A way in from the street: the surround and a worn threshold."""
     m = Mesh()
-    f = use(m, "frame")
-    for s in (-1, 1):
-        bar(m, f, s * (w / 2 + 3) - 5, 0, 0, s * (w / 2 + 3) + 5, 6, h + 10, "newt")
-    bar(m, f, -w / 2 - 8, 0, h, w / 2 + 8, 7, h + 11)
-    if kind == "roll":
-        face(m, use(m, "roll_" + col), -w / 2, 0, w / 2, h, 1.5, (0, 0, w / 64, h / 64))
-        bar(m, use(m, "iron"), -10, 1, 4, 10, 4, 7)
-    else:
-        face(m, use(m, "leaf_" + col), -w / 2, 0, w / 2, h, 1.5, (0, 0, 2, 1))
+    s = m.skin("stucco", pic_)
+    surround(m, s, w, h)
+    X = w / 2 - 1
+    FI_.reveal(m, s, [(X, 0), (X, h - 1), (-X, h - 1), (-X, 0)], -4, 4)
+    if sill:
+        FI_.threshold(m, use(m, "slab"), w, 4)
+    m.eyes = [(x, y, z) for x in (-w / 3, 0, w / 3) for y in (24, -20) for z in (30, h - 34)]
     return m
 
 
-def window(col="green", look=1, w=44, h=76, open_=True):
-    """Slatted shutters folded back beside a barred window, or closed."""
+def lining(w, h, sill=True, col="brown", window=False):
+    """The same opening from inside the house: a planed frame of dark painted wood; a window has a board to lean on."""
     m = Mesh()
-    f = use(m, "frame")
-    bar(m, f, -w / 2 - 5, 0, -5, w / 2 + 5, 8, 0), bar(m, f, -w / 2 - 4, 0, h, w / 2 + 4, 5, h + 6)
+    s, t = m.skin("paint", F_.dyed("rough_wood", COL[col], 64, 128, keep=.2, contrast=.7)), None
+    t = m.skin("painth", m.skins["paint"].rotate(90, expand=True))
+    X = w / 2 - 1
+    for q in (-1, 1):
+        a, b = sorted((q * X, q * (X + 8)))
+        FI_.block(m, s, FI_.rect(a, 0, b, h), 3, 1.2, 96)
+    FI_.block(m, t, FI_.rect(-X - 11, h - 1, X + 11, h + 8), 4.5, 1.5, 96)
+    FI_.reveal(m, s, [(X, 0), (X, h - 1), (-X, h - 1), (-X, 0)], -4, 3)
+    if window:
+        FI_.block(m, t, FI_.rect(-X - 11, -5, X + 11, 1), 9, 1.5, 96)
+        bar(m, t, -X - 10, 0, .5, X + 10, 7.5, 1, "t")
+    elif sill:
+        FI_.threshold(m, use(m, "slab"), w, 4, 7)
+    m.eyes = [(x, y, z) for x in (-w / 3, 0, w / 3) for y in (24, -20) for z in (30, h - 24)]
+    m.sun = .34
+    return m
+
+
+def belt(pic_, L, far=False):
+    """Moulding along a house front between the shop and the flats."""
+    m = Mesh()
+    s = m.skin("stucco", pic_)
+    side = FI_.side
+    x, u = L / 2, L / 64
+    side(m, s, (x, 5, 5), (-x, 5, 5), (-x, 5, 9), (x, 5, 9), (0, .4, u, .47), (0, 1, 0))
+    if far:
+        return m
+    side(m, s, (x, 0, 0), (-x, 0, 0), (-x, 5, 5), (x, 5, 5), (0, .3, u, .4), (0, .7, -.7))
+    side(m, s, (x, 5, 9), (-x, 5, 9), (-x, 0, 11), (x, 0, 11), (0, .47, u, .55), (0, .3, .9))
+    return m
+
+
+def casement(pic_, w, h, col="green", leaves=True):
+    """An open window one can climb through: sill, lintel and cornice, and its slatted shutters folded back."""
+    m = Mesh()
+    s = m.skin("stucco", pic_)
+    X = w / 2 - 1
+    FI_.block(m, s, FI_.rect(-X - 12, -7, X + 12, 1), 9, 2)
+    bar(m, s, -X - 11, 0, .5, X + 11, 7.5, 1, "t")
+    FI_.block(m, s, FI_.rect(-X - 9, h - 1, X + 9, h + 8), 4, 1.5)
+    FI_.block(m, s, FI_.rect(-X - 13, h + 8, X + 13, h + 13), 9, 2)
+    FI_.reveal(m, s, [(X, 0), (X, h - 1), (-X, h - 1), (-X, 0)], -4, 4)
+    for q in (-1, 1):
+        a, b = sorted((q * X, q * (X + 6)))
+        FI_.block(m, s, FI_.rect(a, 0, b, h), 3, 1.2)
+        if leaves:
+            a, b = sorted((q * (X + 6), q * (X + 6 + w * .44)))
+            bar(m, use(m, "slat_" + col), a, 1, 2, b, 4, h - 2, "newt", 64)
+    m.eyes = [(x, y, z) for x in (-w / 3, 0, w / 3) for y in (24, -20) for z in (20, h - 20)]
+    return m
+
+
+def girders(w, h, sill=True, outdoors=True):
+    """Gate of a workshop or a market hall: steel posts with flanges and a riveted beam."""
+    m = Mesh()
+    s = m.skin("steelpaint", F_.dyed("rusty_painted_metal", (74, 96, 86), 64, 64, keep=.25, contrast=.8))
+    X = w / 2 - 2
+    for q in (-1, 1):
+        for a, b, o in ((0, 3, 8), (3, 9, 3), (9, 12, 8)):
+            a, b = sorted((q * (X + a), q * (X + b)))
+            bar(m, s, a, 0, 0, b, o, h, "new")
+    for a, b, o in ((-2, 2, 9), (2, 12, 4), (12, 15, 9)):
+        FI_.block(m, s, FI_.rect(-X - 18, h + a, X + 18, h + b), o, .6)
+    for x in np.linspace(-X - 12, X + 12, max(3, int(w // 30))):
+        bar(m, s, x - 1.2, 4, h + 6, x + 1.2, 5.5, h + 8.4, "newt")
+    FI_.reveal(m, s, [(X, 0), (X, h - 2), (-X, h - 2), (-X, 0)], -4, 8)
+    m.eyes = [(x, y, z) for x in (-w / 3, 0, w / 3) for y in (24, -20) for z in (30, h - 34)]
+    if not outdoors:
+        m.sun = .34
+    return m
+
+
+def shopfront(kind="roll", col="green", pic_=None, w=104, h=112):
+    """Ground floor of a tube house that is shut: a roller shutter under its box, or four wooden leaves with louvres above, in a moulded surround, with a step."""
+    m = Mesh()
+    f = m.skin("stucco", pic_ or pic("frame"))
+    surround(m, f, w, h, key=kind != "roll", wide=9)
+    FI_.block(m, use(m, "slab"), FI_.rect(-w / 2 - 12, 0, w / 2 + 12, 6), 15, 1.5)
+    bar(m, "slab", -w / 2 - 11, 0, 5.5, w / 2 + 11, 13.5, 6, "t")
+    if kind == "roll":
+        face(m, use(m, "roll_" + col), -w / 2, 0, w / 2, h, 1.5, (0, 0, w / 64, h / 64))
+        bar(m, use(m, "iron"), -10, 1, 10, 10, 4, 13), bar(m, "iron", -w / 2, 0, h - 10, w / 2, 5, h, "nb")
+    else:
+        face(m, use(m, "leaf_" + col), -w / 2, 0, w / 2, h - 20, 1.5, (0, 0, 2, 1))
+        face(m, use(m, "slat_" + col), -w / 2, h - 18, w / 2, h, 1, (0, 0, .25, 4))
+        bar(m, f, -w / 2, 0, h - 21, w / 2, 4, h - 17, "ntb")
+    return m
+
+
+def window(col="green", look=1, w=44, h=76, open_=True, pic_=None, high=False):
+    """Slatted shutters folded back beside a barred window, or closed. high: for the upper floors, which nobody sees but from below."""
+    m = Mesh()
+    f = m.skin("stucco", pic_ or pic("frame"))
+    if high:
+        bar(m, f, -w / 2 - 8, 0, -7, w / 2 + 8, 8, 0, "nb"), bar(m, f, -w / 2 - 9, 0, h, w / 2 + 9, 7, h + 11, "nb")
+    else:
+        FI_.block(m, f, FI_.rect(-w / 2 - 8, -7, w / 2 + 8, 0), 9, 2), FI_.block(m, f, FI_.rect(-w / 2 - 10, h, w / 2 + 10, h + 11), 8, 3)
     s = use(m, "slat_" + col)
     if open_:
         face(m, use(m, f"glass_{look}"), -w / 2, 0, w / 2, h, .8)
         for k in (-1, 1):
             a, b = k * w / 2, k * (w / 2 + w * .47)
-            bar(m, s, min(a, b), 1, 1, max(a, b), 3.5, h - 1, "newt", 64)
+            bar(m, s, min(a, b), 1, 1, max(a, b), 3.5, h - 1, "n" + ("" if high else "ew"), 64)
     else:
         for k in (-1, 0):
             face(m, s, k * w / 2 + .5, 0, (k + 1) * w / 2 - .5, h, 2)
@@ -141,10 +256,10 @@ def silklamp(col="red", drop=26, lite=False, sides=7):
     return m
 
 
-def brasslamp():
+def brasslamp(n=200):
     """Street lamp: the scanned lantern of the bazaar with fewer triangles, on its arm."""
     import medina as M
-    q, m = A.low(M.lantern(0), 200, "brasslamp", 128), Mesh()
+    q, m = A.low(M.lantern(0), n, f"brasslamp{n}", 128), Mesh()
     for k, v in q.strips.items():
         m.skin(k, q.skins[k])
         for t in v:
