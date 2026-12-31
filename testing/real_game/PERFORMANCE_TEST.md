@@ -2,7 +2,7 @@
 
 The first run (`RESULTS.md`) showed that some maps are far too slow. It took single readings at spawns and bombsites while the PC was in use. **Steady 100 fps with 10 bots now decides whether a map is finished**, so this test has to be solid. It decides which maps get cut, and by how much.
 
-**Test the released maps in `cstrike/` on the branch `main`.** The branch `to-test` holds work that is paused; leave it out.
+**Test the released maps in `cstrike/` on the branch `main`.** The branch `to-test` holds the sources; the maps there are the same or not yet tested.
 
 ## Rules
 
@@ -14,7 +14,7 @@ The first run (`RESULTS.md`) showed that some maps are far too slow. It took sin
 
 ## Part 1: the spots (most important)
 
-**What is left after the big test (`results/RESULTS.md`), in this order:** `de_condemned`, `de_yesterday`, `de_fathom`, `de_moonbase` and `de_tidemark` (never measured), then the rebuilt `de_venezia`, `de_corsair`, `de_hanoi` and `de_medina` (made lighter after that test, same views plus the new 8 and 9), then `de_updraft` (only its winds changed). `de_aztec` once more in the same session as a yardstick. The other maps have not changed.
+**What is left after the big test (`results/RESULTS.md`), in this order:** `de_tidemark` and `de_medina` **first** (rebuilt on 31 December with frames, windows, doors and roof edges as models; their views in `spots.csv` are new, and eight more maps get the same work if these two hold 100), then `de_moonbase` (one view is calculated at 89), `de_condemned`, `de_yesterday` and `de_fathom` (never measured), then the rebuilt `de_venezia`, `de_corsair` and `de_hanoi` (made lighter after that test, same views plus the new 8 and 9), then `de_updraft` (only its winds changed). `de_aztec` once more in the same session as a yardstick. The other maps have not changed.
 
 **`de_updraft`:** two of its three rising winds (x -1152 y 557 and x 2099 y -1382) were set anew. Run into each from the south, and once more with a jump at the edge: you should come down on the roof without losing health.
 
@@ -28,7 +28,7 @@ The first run (`RESULTS.md`) showed that some maps are far too slow. It took sin
 
 **Then `de_tidemark`**, where the sea comes in. The water starts to rise 45 seconds into the round, is up after 25 more, stays for a minute and runs out again. Test the views twice: with the sea out and with the sea in (say which). Also note: (new since the clock was rebuilt) does the water rise in the second and third round too, 45 seconds in (a new round starts with the sea running out), and do the floating bridges go down again with the water, do the two floating bridges carry a player up without hurting them (stand at x 0 y 1170 at 40 seconds), can you wade over the sand at high water with the head above it, swim in through the west door of the mill (x 1466 y -614) and come up the well in the fort (x -38 y 474).
 
-`spots.csv` has 126 views: 17 maps, each with 6 heavy ones and a typical one, `de_hanoi`, `de_venezia` and `de_corsair` two more and `de_medina` one more. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
+`spots.csv` has 125 views: 17 maps, each with 6 heavy ones and a typical one, `de_hanoi`, `de_venezia` and `de_corsair` two more. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
 
 At each view:
 

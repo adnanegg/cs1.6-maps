@@ -1,93 +1,142 @@
-# Handover, 30 December 2026
+# Handover, 31 December 2026
 
-> **State after this file was written:** the first test in the original game showed that most maps are too slow (`testing/real_game/`). Work on the 8 older maps was **paused** until `PERFORMANCE_TEST.md` had results: they are now in `testing/real_game/results/RESULTS.md` (all maps but `de_moonbase` and `de_tidemark`).
-> The branch `to-test` holds their next sources (new starts on Hanoi, Venezia, Corsair and Amazon, a different kind of way sign per map in `waysigns.py`) and the newest builder. The released files of those maps in `cstrike/` are still the ones described below.
-> **After that test:** `de_hanoi`, `de_medina` and `de_updraft` were rebuilt and released again. Hanoi and Medina are lighter (calculated: at least 103 and 101 fps in the slowest 1 % at their heaviest views, before 81 and 98 measured); two winds of Updraft no longer throw people over the roof. Not yet measured again.
-> **Then `de_venezia` and `de_corsair`** were cut hard and released again. Calculated, slowest 1 % of the frames at the heaviest views that `lab/heavy.py` finds: Venezia 98 (one view, all others 110 or more; before 60 measured), Corsair 93 (one view, the town beach, all others 99 or more; before 54 measured). Not yet measured in the original game. What did it: `w.chop()` and `w.drawn()`, see ONBOARDING "Performance".
-> **`de_lofoten` and `de_amazon` are set aside** by the owner's decision: a new map built with these means is worth more than more hours there. The Lofoten source on `to-test` has the new means in it (calculated 83 at the heaviest view, before 53 measured) but was **not tested and not released**; the released file is the old one.
-> `de_updraft` is new and released; its source and `skyland.py` are on `to-test`.
-> `de_moonbase` is the newest, released the same way; its source and `lunar.py` are on `to-test`. 
-> `de_tidemark` came after it (a harbour with a tide), released the same way; its source, `tide.py` and the new checks are on `to-test`. The owner does not want bombsites stacked above each other.
-> `de_condemned` is the newest (a housing block that is blown up in two steps during the round), released the same way; its source, `blasts.py`, `estate.py` and `lab/longlines.py` are on `to-test`. Calculated: every view above 100 fps in the slowest 1 %. Not yet measured in the original game.
-> `de_yesterday` came before it (one town twice, in 1920 and today, joined by doorways through time), released the same way; its source, `eras.py`, `silk.py` and `lab/eras.py` are on `to-test`. Calculated: every view above 100 fps in the slowest 1 %. Not yet measured in the original game.
-> `de_fathom` came before it (a station under water with glass tunnels that flood), released the same way; its source and `deep.py` are on `to-test`. Calculated: every view above 100 fps in the slowest 1 %. Not yet measured in the original game.
+Read this first, then [ONBOARDING.md](ONBOARDING.md) (the owner's rules, how everything works, traps). This file says **where the work stopped, what comes next and how to do it**. Replace what is out of date here; do not pile new notes on top.
 
-Read this first, then [ONBOARDING.md](ONBOARDING.md) (how everything works, the owner's rules, traps). This file says **where the work stopped** and what comes next.
+## First: the right branch
 
-## Restore point
-
-| Commit | What it holds |
+| Branch | What it holds |
 |---|---|
-| the commit "HANDOVER 2026-12-30" (`git log --oneline --grep "HANDOVER 2026-12-30"`) | the state described here: all 8 maps passed `lab/test.sh` |
-| `f3755c3` ("HANDOVER 2026-12-28") | the round before: original ladders and crates, first repairs |
-| `1a270c9` | the last state with the 25 older maps, which the owner had removed |
-| `7ebc6bd` | everything as it was before the repairs |
+| `main` | what players download: the released maps in `cstrike/`, the documents, the performance test. **Its `source/` is old** and has no source for the six newest maps |
+| `to-test` | the same released maps **and all current sources and tools**. Work here |
 
 ```
-git checkout -b try f3755c3        # look at an older state, or go on from it, without touching main
-git checkout f3755c3 -- .          # put every file back as it was; then commit
-git checkout f3755c3 -- cstrike/maps/de_hanoi.bsp cstrike/models/de_hanoi source/de_hanoi     # only one map
-git checkout 1a270c9 -- cstrike/maps/de_crossing.bsp cstrike/sound/de_crossing source/de_crossing     # an old map back
+git fetch origin && git checkout to-test && cd source
 ```
 
-Next agent: never force-push `main` and never rewrite its history (that is what keeps these points alive); commit after every map.
+## Where it stopped
 
-## What this round was about
+14 maps are released and in `cstrike/`. All passed `lab/test.sh` as far as it existed when they were built; nothing is half done. The running job is **"finished buildings"**: the owner said that entrances and doors look boxy and machine made, windows sit at random places and closed doors look unfinished. Everything on a wall must have a reason, and what is only decoration must look good. `de_tidemark` and `de_medina` are done, eight maps are left.
 
-The owner asked for better tests, so that people do not find faults that a test could have found, for a mark of its own at every bombsite, and for no more joke stickers.
+Slowest 1 % of the frames at the heaviest view, 10 bots. "Measured" is the original game, "calculated" is `lab/heavy.py` on 31 December. Where a map was rebuilt after its measurement, the old number says nothing about the file of now.
 
-**One command now says whether a map may go out:** `lab/test.sh <map> full`. `lab/publish.sh` refuses a file that did not pass. What the new tests found:
-
-| Fault | Cause | Fixed in |
-|---|---|---|
-| Things vanished when seen from far away, on every map | `see.c` paired eyes and target points badly, `lod.py` asked the wrong table | `see.c`, `lod.py` |
-| Cliffs and planks missing when looking out of a gun port (Corsair) | the unseen blocks that stop players at models counted as walls | `lod.py ghosts()`, `see.c through()` |
-| Shed without a roof underside (Opal), gap in a cabin ceiling (Corsair) | the compiler drops faces where thin detail blocks touch in one plane | the maps; see the traps in ONBOARDING |
-| Slits in a keel, a slit through a cliff (Lofoten), sandbank in the air (Corsair) | corners that did not meet | `ships.keelson`, the maps |
-| See-through floor behind the stairs, a sign one could not see from behind (Amazon) | faces left out because "nobody looks there" | `big.ramp`, `mapkit.sign(back=)` |
-| Trees that hung over slopes, plants in a waterfall and in a bed, lamps in fish, a boat without a roof | placed or simplified without a look | `shapes.py`, `wild.py`, `lofoten.boat`, the maps |
-
-Letters A and B are now things that belong to the place (`maplib/sitemarks.py`): two different ones per map, no panels that look alike.
-
-## Original ladders and crates (waits for the owner's look)
-
-A map may name a texture without carrying it; the game then reads it from its own `.wad` files. Nothing of the game is copied into this repository, and it must stay so.
-
-- `maplib/pack.sh` calls `lab/classic.py`: in the **released** map our ladder becomes `{ladder2`, our crate `sandcrtsmsd` with `sandcrtsmtp` on top, crates with a 128 texture (`de_amazon`) `sandcrtlrgtp`. `build/<map>.bsp` keeps our own pictures, so all tests and pictures here work without the game.
-- The names and the list of wads were read from maps of other people that load exactly these textures from the game. The owner lent the `.wad` files for tests: the names and sizes are right, and `halflife.wad` and `cs_dust.wad` are all that is needed. **They belong to the game and must never get into this repository** (they sit in ignored folders). Nobody has seen the result in the real game yet.
-- **If a map stops the game with "couldn't open ... .wad"** or shows wrong pictures: `OWN=1 maplib/pack.sh <map> <map>/build` packs it with our own pictures (seconds, no rebuild), then `lab/publish.sh`. To drop one wad from the list, change `WADS` in `classic.py` and pack again.
-- Corsair and Lofoten keep their own wooden ladders (models, for ships and piers), Lofoten has only fish boxes, Venezia and Amazon have no ladders. Fish boxes, cases and boxes that are part of a model stay as they are.
-- The test engine shows a stand-in: `PYTHONPATH=maplib python3 maplib/lab/classic.py stand tools/engine/cli/valve/cs_dust.wad`, then `BSP=release/<map>/maps/<map>.bsp maplib/lab/shots.sh ...`.
-
-## Results of the tests
-
-Every line is the last full run on the released file. "Slowest views" come from `lab/cost.py`, an **estimate** for the owner's laptop, not a measurement.
-
-| Map | Bots: kills / rounds | Walks that arrive | Ladders | Slowest views (fps) |
+| Map | Finished buildings | Calculated | Measured | Remark |
 |---|---|---|---|---|
-| `de_opal` | 30 / 5 | 450 of 450 | 9 of 9 | all above 140 |
-| `de_medina` | 17 / 4 | 291 of 291 | 5 of 5 | 112 gallery |
-| `de_pripyat` | 27 / 6 | 535 of 535 | 11 of 11 | 102 pool roof |
-| `de_hanoi` | 31 / 6 | 502 of 502 | 5 of 5 | 97 street south |
-| `de_venezia` | 15 / 4 | 402 of 402 | none | 98 at 862 1300, the others 110 or more (`lab/heavy.py`, slowest 1 %) |
-| `de_corsair` | 16 / 5 | 279 of 279 | 19 of 19 | 93 town beach, the others 99 or more (`lab/heavy.py`, slowest 1 %) |
-| `de_lofoten` | 21 / 4 | 297 of 297 | 7 of 7 | 79 T start, 90 road, 92 mole, 96 headland |
-| `de_amazon` | 18 / 4 | 879 of 879 | none | 68 west ford, 70 fallen giant, 71 hill path, 73 bridge; 78 to 111 elsewhere |
+| `de_tidemark` | done | 101 | never | |
+| `de_medina` | done | 104 | 98, before the rebuild | |
+| `de_venezia` | **next** | 98 | 60, before the rebuild | most house fronts, most to gain |
+| `de_hanoi` | open | 103 | 81, before the rebuild | |
+| `de_corsair` | open | 93 | 54, before the rebuild | no town: huts, ships, caves. Look first at what needs it |
+| `de_updraft` | open | 99 | 104 | |
+| `de_yesterday` | open | 110 | never | two styles, 1920 and today |
+| `de_opal` | open | 123 | 114 | homes cut into the hill. Look first at what needs it |
+| `de_pripyat` | open | 89 | 104 | concrete blocks: doorways, windows, shut doors; roofs stay flat |
+| `de_condemned` | open | 110 | never | the same as Pripyat |
+| `de_moonbase` | not needed | 89 (one view, the others 104 or more) | never | no houses. **That one view has to be trimmed** if the measurement agrees |
+| `de_fathom` | not needed | 109 | never | no houses; at most look at the door frames |
+| `de_lofoten` | set aside | 83, source not released | 53 | the owner's decision: a new map is worth more than more hours here |
+| `de_amazon` | set aside | | 36 | the same. The owner likes its look |
 
-What was looked at in a picture and found right stands in `<map>/looked.txt`; a walk listed there counts as arrived.
-
-## First run in the original game (30 December 2026)
-
-All 8 maps load and run in the real game with the owner's plugins and 10 bots; no missing texture or model was seen. Details and pictures: [testing/real_game/RESULTS.md](testing/real_game/RESULTS.md).
-
-- **Slower than estimated**, in rough single readings: `de_lofoten` down to 35 fps (T spawn), `de_amazon` 36 (site in the plane), `de_corsair` 50, `de_venezia` 61, `de_pripyat` 74. Measure properly before changing the maps.
-- The bots' navigation reports ladder tops that are not connected: Corsair 9, Hanoi 3, Lofoten 1, Pripyat 1.
-- Not tested: sound, full matches, ladders as a player, hostage rescue, the special things of the maps. The owner still has to play them (point 1 below).
+The formula can be off by a third for a single view (Pripyat is better than calculated). So the owner's test agent should measure `de_tidemark` and `de_medina` before many more maps get this work: if the pieces cost more than calculated, better to know after two maps than after ten.
 
 ## What to do next, in this order
 
-1. The owner plays each map for five minutes in the real game: does it load, do ladder and crates look right, fps at the slowest views above.
-2. Speed at the views under 100. The cheap means are used up; what is left costs something one sees (fewer things on that spot, shorter views).
-3. `de_medina`, `de_opal`, `de_hanoi` and `de_pripyat` were built before `lod.py ghosts()`. `lab/holes.py` finds nothing wrong in them; they get it at their next build.
-4. Finish `de_petra`: it compiles, bots play it and all walks arrive, but it is **not in `cstrike/`**. Left: turn the sluice wheel and see what it does, climb the well, go into the tents, look at every room (`lab/tour.py`), two marks for its sites, `lab/test.sh`; then README, credits, `lab/publish.sh`.
-5. Models with sides missing (`lab/hollow.py`): winch, trestle and workbench of Venezia, open pot of Medina, canteen of Pripyat, insides of boats.
+1. **Look for new results**: `git log origin/main -- testing/real_game`. Another agent of the owner measures in the original game and commits there. Trim every view below 100 before going on.
+2. **`de_venezia`**, then the other open maps, one at a time, by the recipe below. The owner picks the order; Venezia was proposed and not yet confirmed.
+3. Known and open, small:
+   - Defenders reach a site less than 5 s before the attackers (`lab/flow.py`): Pripyat 2.1, Opal 2.9, Medina 3.8, Updraft 4.2, Hanoi 4.3, Venezia 4.5. Moving a start is cheap when a map is rebuilt anyway; bots, walks and flow must run again after it.
+   - `lab/hollow.py` names models with sides missing: winch, trestle and workbench of Venezia, open pot of Medina, canteen of Pripyat.
+   - `de_petra` is a source only: it compiles and all walks arrive. Left: try the sluice wheel, the well and the tents, look at every room, two bombsite marks, the full test.
+   - Nobody has seen a bot lead a hostage all the way out on `de_amazon`.
+4. A new map only when the owner asks. Settle the idea with the owner first.
+
+## Recipe: finished buildings for one map
+
+Tidemark took 62 minutes, Medina 26. Read "Finishing a town" in ONBOARDING first; `de_tidemark/dress.py` (stone and timber, tiled roofs) and `de_medina/dress.py` (arches, flat roofs) are the two examples. **Give each map its own style**, never the frames of another map. All commands run in `source/`, `M=de_venezia`.
+
+1. **See what is there.** `maplib/lab/clock.sh $M planning`. `python3 maplib/lab/doors.py $M 12` prints cameras in front of openings; give them to `maplib/lab/shots.sh $M before.jpg ...` together with some streets and roofs. Note `python3 maplib/lab/heavy.py $M 60` as the number to beat.
+2. **Change `$M/dress.py`:** `FI.mouths()` before the way signs; house fronts, `FI.roofs()` and `FI.rooms()` after signs and props. Take out the old loop over `w.fronts()` that set windows and doors, or both sets stand there.
+   - Windows in rows with even bays. One shut door per house at most, only on a house that has no open entrance, with a step. Few doors.
+   - Frames take their tone from the wall. No pure white beside warm plaster.
+3. **Quick build:** `maplib/lab/draft.sh $M` (about 40 s), then look at **every kind of frame from both sides**, corner openings, a shut door, a roof edge from the street and from above, the signs. Compare: `maplib/lab/oldnew.sh $M out.jpg "x y z pitch yaw" ...`.
+4. **Speed:** `heavy.py $M 60` must say 101 or more in a draft (the full build comes out about 1 lower). What fills a view: `lab/drawn.py` (blocks), `lab/inview.py` (models). Cheap means: `w.lod_near`, `w.sector_size`, `w.lod_far`, fewer windows.
+5. **Full build and test:** `nohup maplib/lab/chain.sh $M > /dev/null 2>&1 &`, about 5 minutes, progress in `$M/build/chain.txt`. **Do not touch `$M/build` while it runs.** A flag that a picture shows to be right goes into `$M/looked.txt`; anything else gets repaired.
+6. **Last look**, with the sky in the picture, and `heavy.py $M 60 > heavy.txt` on the finished build.
+7. **Publish**, see below.
+
+What went wrong on the first two maps, so that it does not happen again:
+
+| Fault | Lesson |
+|---|---|
+| An opening round a corner became two slivers of a gate | `Finish(..., join=True)` |
+| From inside the room one saw the bare back of a gate | look from both sides; `mouths()` puts the frame of a stair on the room's side |
+| A line too many was cut from `dress.py` with the debug lines, and the map had no sky | read `git diff` before the full build. `pack.sh` now refuses a map without its sky |
+| Battlements hung in the sky when seen from behind | a front only (`crenel(flat=True)`) |
+| Old models were put into `build/` for a "before" picture while the test ran | `lab/oldnew.sh` does it in a folder of its own |
+| "Before" pictures with the new models seemed full of floating things | the same |
+| An invisible block stood on a ramp after a change elsewhere | `lab/phantom.py`, part of `test.sh`; cure `lab/clip.sh $M` |
+| Roof planes shot up as spikes at odd corners, a barrel stood in a frame | look at the roofs from above and at everything beside a frame |
+
+## Publishing
+
+The owner allowed this for every map that passed its tests: the map to `main`, its source to `to-test`. No pull request, no force-push on `main`. Anything else is pushed only when the owner asks.
+
+```
+cd source; M=de_venezia
+maplib/lab/clock.sh $M publishing
+maplib/lab/publish.sh $M /full/path/pictures.jpg       # refuses a build that did not pass; the zip lands in release/out/
+python3 maplib/lab/setspots.py $M heavy.txt            # its views for the performance test
+# now bring the table above, the status line in ONBOARDING.md and, if the map changed for players, README.md up to date
+cd ..; git add -A
+git diff --cached --name-only | grep -iE '\.(bsp|wad|nav|zip)$'      # only our own map may be listed
+git commit && git push origin to-test
+
+git fetch origin main && git checkout -b tmp-main origin/main
+git checkout to-test -- cstrike README.md HANDOVER.md ONBOARDING.md testing/real_game
+git diff --name-only --no-renames --diff-filter=A to-test tmp-main -- cstrike | xargs -r git rm -q --      # models the new build no longer has
+git commit && git push origin tmp-main:main
+git checkout to-test && git branch -D tmp-main
+```
+
+If the test agent has committed to `main` meanwhile, `git merge origin/main` into `to-test` **before** this, or the line with `testing/real_game` puts its results back to the old state.
+Then send the owner the before and after picture and the zip, `maplib/lab/clock.sh $M done`, and report how long planning, building and testing took: the owner asked for that split every time.
+
+## Working with the owner
+
+- Short, plain, honest messages; say when an idea is bad. Say "calculated" and "measured" and never mix them up.
+- Wants to see pictures and numbers, not descriptions. Quality before speed, but no hours for a tiny feature: propose to cut or to change the layout instead.
+- Speed decides: a map is finished only when it holds 100 fps with 10 bots **measured in the original game**.
+- The rules for content, sounds, signs, jokes and assets are in ONBOARDING, "What the owner wants". They hold for every map.
+- The owner's `.wad` files and any original map are for tests on this machine only. They never enter the repository or a zip.
+
+## A fresh machine
+
+`source/assets/`, `source/tools/`, `source/release/` and every `build/` are not in git. Hosts that must be reachable: github.com, raw.githubusercontent.com, the apt and pip mirrors, api.polyhaven.com, dl.polyhaven.org, ambientcg.com, acg-download.struffelproductions.com, api.sketchfab.com.
+
+1. `pip install numpy scipy pillow fast_simplification shapely`
+2. Compiler: clone `https://github.com/seedee/SDHLT` to `source/tools/SDHLT` (used here: commit `9eb9ba6`), build it with cmake, so that `tools/SDHLT/tools/` holds `sdHLCSG`, `sdHLBSP`, `sdHLVIS`, `sdHLRAD`.
+3. `maplib/lab/setup_engine.sh`: the two test engines, 10 to 15 minutes, needs root for apt.
+4. `python3 maplib/lab/sketchfab.py fetch [map]`: the 70 models and 9 sound clips of `lab/outside.txt`. Needs a Sketchfab token that the environment adds to requests to `api.sketchfab.com`; ask the owner for it, never write it into a file. Poly Haven and ambientCG files come by themselves in the first build.
+5. Try it: `maplib/lab/draft.sh de_medina`, then `maplib/lab/shots.sh de_medina out.jpg "-520 -1360 112 -5 90"` shows the hall of a riad behind a big arch.
+
+`de_amazon` and `de_lofoten`: the newest build of these two on the old machine was not the released one, and the shared code has changed a lot since. Rebuild and test them as a whole or leave them alone.
+
+## Restore points
+
+```
+git log --oneline origin/main                       # one commit per released map
+git checkout d98d26a -- cstrike/maps/de_medina.bsp cstrike/maps/de_medina.nav cstrike/maps/de_medina.res cstrike/models/de_medina      # one older map
+```
+
+| Commit | What it holds |
+|---|---|
+| `8ed85eb` on `main`, `00c5dd4` on `to-test` | Medina and Tidemark finished |
+| `d98d26a` on `main`, `6d0ffe6` on `to-test` | Tidemark finished, Medina as before |
+| `2ca38ba` on `to-test` | before any of this work on buildings |
+| `git log --oneline --grep "HANDOVER 2026-12-30"` | the first 8 maps after the repair round |
+| `1a270c9` | the 25 older, boxy maps that the owner had removed |
+
+## Ladders and crates of the original game
+
+A map may name a texture without carrying it; the game reads it from its own `.wad` files (`halflife.wad`, `cs_dust.wad`). `maplib/pack.sh` calls `lab/classic.py`, which does this in the **released** file only: `{ladder2`, `sandcrtsmsd`, `sandcrtsmtp`, `sandcrtlrgtp`. `build/<map>.bsp` keeps our own pictures, so crates look different in pictures of a build and of a release. The first run in the original game showed them correctly on all 8 maps of that time.
+If a game stops with "couldn't open ... .wad": `OWN=1 maplib/pack.sh <map> <map>/build`, then `lab/publish.sh`.
+Corsair and Lofoten have their own wooden ladders; Venezia and Amazon have none.
