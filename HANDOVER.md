@@ -52,7 +52,7 @@ The formula can be off by a third for a single view (Pripyat is better than calc
 
 ## Recipe: finished buildings for one map
 
-Tidemark took 62 minutes, Medina 26, Hanoi 45, Updraft about 35. Read "Finishing a town" in ONBOARDING first; `de_tidemark/dress.py` (stone and timber, tiled roofs) and `de_medina/dress.py` (arches, flat roofs) and `de_hanoi/dress.py` (moulded plaster outside, dark wood inside, steel at the halls; windows and balcony doors get frames too) and `de_updraft/dress.py` (cushions of plaster, slate roofs, pine) are the examples. **Give each map its own style**, never the frames of another map. All commands run in `source/`, `M=de_yesterday`.
+Tidemark took 62 minutes, Medina 26, Hanoi 45, Updraft 14. Read "Finishing a town" in ONBOARDING first; `de_tidemark/dress.py` (stone and timber, tiled roofs) and `de_medina/dress.py` (arches, flat roofs) and `de_hanoi/dress.py` (moulded plaster outside, dark wood inside, steel at the halls; windows and balcony doors get frames too) and `de_updraft/dress.py` (cushions of plaster, slate roofs, pine) are the examples. **Give each map its own style**, never the frames of another map. All commands run in `source/`, `M=de_yesterday`.
 
 1. **See what is there.** `maplib/lab/clock.sh $M planning`. `python3 maplib/lab/doors.py $M 12` prints cameras in front of openings; give them to `maplib/lab/shots.sh $M before.jpg ...` together with some streets and roofs. Note `python3 maplib/lab/heavy.py $M 60` as the number to beat.
 2. **Change `$M/dress.py`:** `FI.mouths()` before the way signs; house fronts, `FI.roofs()` and `FI.rooms()` after signs and props. Take out the old loop over `w.fronts()` that set windows and doors, or both sets stand there.
