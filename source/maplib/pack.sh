@@ -24,6 +24,7 @@ if os.path.exists(n):
 P
 fi
 [ -e "$BUILD/../credits.txt" ] && cp "$BUILD/../credits.txt" "$OUT/maps/${MAP}_credits.txt"      # names that must travel with the map
+SKY=$(grep -m1 -o '"skyname" "[^"]*"' "$BUILD/$MAP.map" | cut -d'"' -f4) || true; if [ -n "$SKY" ] && [ ! -e "$BUILD/gfx/env/${SKY}up.tga" ]; then echo "FAILED: the sky $SKY has no pictures in build/gfx/env"; exit 1; fi
 for d in sound models gfx; do if [ -d "$BUILD/$d" ]; then cp -r "$BUILD/$d" "$OUT/"; fi; done
 cd "$OUT"
 python3 -m zipfile -c "$RELEASE/$MAP.zip" *

@@ -148,6 +148,67 @@ def timberframe(st, w, h, sill=None, deep=12, outdoors=True):
     return m
 
 
+def horseshoe(w, h, pinch=4, head=78, n=9):
+    """Line of a slightly pointed horseshoe arch in an opening of w by h, from the right foot over the top to the left foot. Below `head` it is as wide as a player needs."""
+    a, z = w / 2 - 1, h - 2
+    up = min(a * 1.1, z - head)
+    s = z - up
+    c = [math.pi * i / n for i in range(n + 1)]
+    A = [(a * math.copysign(abs(math.cos(t)) ** 1.12, math.cos(t)), s + up * math.sin(t) ** 1.12) for t in c]
+    return [(a - pinch, 0), (a - pinch, s - 5), (a, s - 5), *A, (-a, s - 5), (pinch - a, s - 5), (pinch - a, 0)]
+
+
+def moorish(plaster, band, w, h, sill=None, deep=10, side_=13, over=16, out=4, outdoors=True, back=0):
+    """Moroccan opening: a pointed horseshoe arch cut out of smooth plaster, a band of brick or cut tiles along its edge, and a raised square moulding around it. sill: picture of a threshold."""
+    m, deep = Mesh(), max(deep, back + 6)
+    P, B = m.skin("plaster", plaster), m.skin("band", band)
+    O = horseshoe(w, h)
+    X, H, mz = w / 2 + side_, h + over, O[1][1]
+    uv = lambda x, z: (x / 64, -z / 64)  # noqa: E731
+
+    def edge(q):
+        dx, dz = q[0], q[1] - mz
+        if dz <= 0:
+            return (math.copysign(X + 3, dx), q[1])
+        k = min((X + 3) / max(abs(dx), 1e-6), (H - mz) / dz)
+        return (dx * k, mz + dz * k)
+    for a, b in zip(O, O[1:]):
+        if a[1] == b[1] and a[1] <= mz:
+            continue
+        c, e = edge(a), edge(b)
+        ring = [a, b, e, c]
+        if abs(abs(c[0]) - abs(e[0])) > .1 and abs(c[1] - e[1]) > .1:
+            ring = [a, b, e, (math.copysign(X + 3, c[0] + e[0]), H), c]
+        for i in range(1, len(ring) - 1):
+            t = [ring[0], ring[i], ring[i + 1]]
+            if (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) > 0:
+                t = t[::-1]
+            m.strip(P, [((x, out, z), (0, 1, 0), *uv(x, z)) for x, z in t])
+    A, run = O[2:-2], 0                                                          # the band follows the arch only
+    grow = lambda q: (q[0] * (1 + 9 / (w / 2)), q[1] + 9 * max(0, (q[1] - mz) / (h - mz)))  # noqa: E731
+    for a, b in zip(A, A[1:]):
+        L = math.dist(a, b)
+        c, e = grow(a), grow(b)
+        side(m, B, (*a[:1], out + 1, a[1]), (b[0], out + 1, b[1]), (e[0], out + 1, e[1]), (c[0], out + 1, c[1]), (run / 40, 1, (run + L) / 40, .55), (0, 1, 0))
+        run += L
+    reveal(m, P, O, -deep, out + 1)
+    for a, b in zip(A, A[1:]):                                                   # seen by who walks out
+        side(m, P, (b[0], -deep, b[1]), (a[0], -deep, a[1]), (a[0], -deep, h + 1), (b[0], -deep, h + 1), (0, 0, abs(a[0] - b[0]) / 64, .3), (0, -1, 0))
+    for x0, z0, x1, z1 in ((-X - 6, 0, -X, H + 6), (X, 0, X + 6, H + 6), (-X, H, X, H + 6))[2 if back > 1 else 0:]:      # a gate at a corner has no wall beside it for the sides
+        block(m, P, rect(x0, z0, x1, z1), out + 4, 1.8)
+    if back > 1:                                                                 # stands before the wall: cheeks and a top
+        for q in (-1, 1):
+            x = q * (X + 6)
+            side(m, P, (x, -back, 0), (x, out, 0), (x, out, H + 6), (x, -back, H + 6), (0, 0, back / 64, H / 64), (q, 0, 0))
+        side(m, P, (-X - 6, -back, H + 6), (X + 6, -back, H + 6), (X + 6, out, H + 6), (-X - 6, out, H + 6), (0, 0, X / 32, back / 64), (0, 0, 1))
+    if sill is not None:
+        threshold(m, m.skin("sill", sill), w, deep)
+    m.eyes = [(x, y, z) for x in (-w / 3, 0, w / 3) for y in (24, -20) for z in (30, h - 34)]
+    if not outdoors:
+        m.sun = .34
+    return m
+
+
 def panes(seed=0):
     """Glass with a wooden cross and what one makes out behind it: a curtain, a dark room."""
     im = Image.new("RGB", (64, 96), (30, 35, 42))
@@ -232,7 +293,7 @@ def closeddoor(st, rgb, w=54, h=98, double=False, step=8):
 
 
 class Finish:
-    def __init__(self, w, D, style, seed=5):
+    def __init__(self, w, D, style, seed=5, join=False):
         self.w, self.D, self.st, self.rnd = w, D, style, random.Random(seed)
         self.pieces = [f for f in w.fronts(14)]
         self.over = []                                                           # openings: (middle, normal, wide, floor, top, area, home)
@@ -249,24 +310,71 @@ class Finish:
             if under:
                 self.over.append((p, n, math.dist(a, b), max(under[0][0], q.z0), lo, q, home, tex, under[0][2]))
 
+        self.back = {} if join else None
+        if join:                                                                 # an opening round a corner becomes one gate on the straight line between its ends; back: how far it stands before the corner
+            E_ = {}
+            for i, o in enumerate(self.over):
+                t = np.array((-o[1][1], o[1][0])) * o[2] / 2                     # a lies on the right of who looks at the wall
+                E_[i] = [o[0] + t, o[0] - t]
+            left, out = set(E_), []
+            while left:
+                c = [min(left)]
+                left.discard(c[0])
+                grown = True
+                while grown:
+                    grown = False
+                    for j in sorted(left):
+                        for at_, k, e, f in ((len(c), c[-1], 1, 0), (0, c[0], 0, 1), (len(c), c[-1], 0, 1), (0, c[0], 1, 0)):
+                            if e == f or math.dist(E_[k][e], E_[j][f]) > 3 or self.over[k][1] @ self.over[j][1] < .2 or abs(self.over[k][3] - self.over[j][3]) > 20:
+                                continue
+                            c.insert(at_, j)
+                            left.discard(j)
+                            grown = True
+                            break
+                        if grown:
+                            break
+                if len(c) == 1:
+                    out.append(self.over[c[0]])
+                    continue
+                o = max((self.over[k] for k in c), key=lambda o: o[2])
+                P = np.array([q for k in c for q in E_[k]])
+                n = sum(self.over[k][1] * self.over[k][2] for k in c)
+                n = n / np.hypot(*n)
+                t = np.array((-n[1], n[0]))
+                a, b = max(P, key=lambda q: q @ t), min(P, key=lambda q: q @ t)
+                d = (a - b) / math.dist(a, b)
+                n = np.array((d[1], -d[0]))
+                p = (a + b) / 2
+                self.back[tuple(p.round().astype(int))] = max(0, float(max((p - q) @ n for q in P)))
+                out.append((p, n, math.dist(a, b), min(self.over[k][3] for k in c), min(self.over[k][4] for k in c), *o[5:]))
+            self.over = out
+
     def yaw(self, n):
         return math.degrees(math.atan2(n[1], n[0])) - 90
 
     def put(self, name, mesh, p, z, n):
         self.D.front(name, mesh, float(p[0]), float(p[1]), z, self.yaw(n), size=(128, 128))
 
-    def mouths(self, stone=("fort",), skip=(), none=()):
-        """stone: walls whose openings get dressed stone; all others get timber. none: names of areas whose mouths stay as they are."""
+    def mouths(self, stone=("fort",), skip=(), none=(), make=None):
+        """stone: walls whose openings get dressed stone; all others get timber, or what make(wall, wide, high, level, outdoors) -> (name, mesh function) says (None: the usual). none: names of areas whose mouths stay as they are."""
         c = {}
         for p, n, L, z0, z1, q, home, tex, below in self.over:
             if q.name in none or below.name in none or L < 50:
                 continue
+            if self.back is not None and below.name == q.name and q.open and tex not in stone and tuple(p.round().astype(int)) not in self.back:                                        # a stair cut straight into a room: the frame belongs on the room's side
+                t = 0
+                while t < 40 and below.poly.covers(Point(*(p + n * (t + 1)))):
+                    t += 1
+                p, n = p + n * t, -n
             g = self.w.ground(*(p + n * 6), near=z0)[0]
             h, kind = round(z1 - g), "stone" if tex in stone else "timber"
             level = abs(self.w.ground(*(p - n * 8), near=z0)[0] - g) < 1.5       # no slab across a stair
             name = f"mouth_{kind}{round(L)}x{h}" + ("" if q.open else "in") + ("" if level else "s")
             f = stoneframe if kind == "stone" else timberframe
-            self.put(name, lambda: f(self.st, round(L), h, level, outdoors=q.open), p, g, n)  # noqa: B023
+            own = make and make(tex, round(L), h, level, q.open, round((self.back or {}).get(tuple(p.round().astype(int)), 0)))
+            if own:
+                name, kind = own[0], "own"
+            self.put(name, own[1] if own else lambda: f(self.st, round(L), h, level, outdoors=q.open), p, g, n)  # noqa: B023
             self.D.taken.append((*p, L / 2 + 14, g, z1 + 12))
             c[kind] = c.get(kind, 0) + 1
         print("mouths:", c)
@@ -328,12 +436,12 @@ class Finish:
         self.put(f"win_{shut[0]}{state}{s}{'b' if box else ''}", lambda: window(self.st, shut, state=state, seed=s, box=box), p, z, n)
         self.D.taken.append((*p, 46, z - 6, z + 72))
 
-    def roofs(self, walls, low=180, high=380, deep=120, chimneys=.5):
-        """Roof planes behind every wall that ends at the sky."""
+    def roofs(self, walls, low=180, high=380, deep=120, chimneys=.5, all_=False):
+        """Roof planes behind every wall that ends at the sky. A small `deep` gives a coping of tiles for flat roofs; all_: also around the roofs one walks on."""
         w, st = self.w, self.st
         F = {}
         for a, b, lo, hi, tex, q, home, n in w.fronts(1):
-            if q.open and tex in walls and hi == q.z1 and low < hi - max(q.z0, 0) < high and q.rank:
+            if q.open and tex in walls and hi == q.z1 and low < hi - max(q.z0, 0) < high and (q.rank or all_):
                 F.setdefault((home, hi), {})[tuple(a)] = (a, b, n)
         street = shapely.union_all([a.poly for a in w.areas2 if a.open and a.rank])
         tris = 0
@@ -417,11 +525,11 @@ class Finish:
                     w.shapes[f"chimney{home}"].eyes = [(0, room * .62 + 30, -90)]
         print("roofs:", sum(len(v) for v in F.values()), "planes,", tris, "triangles")
 
-    def rooms(self, names=None, every=104, beams=True, skirt=9):
+    def rooms(self, names=None, every=104, beams=True, skirt=9, least=90000):
         """Skirting boards along the walls and beams across the ceiling."""
         w, st, n_ = self.w, self.st, [0, 0]
         for a, b, lo, hi, tex, q, home, n in self.pieces:
-            if q.open or lo > q.z0 + 1 or names and q.name not in names or math.dist(a, b) < 14:
+            if not skirt or q.open or lo > q.z0 + 1 or names and q.name not in names or math.dist(a, b) < 14:
                 continue
             L = round(math.dist(a, b))
             p = (a + b) / 2
@@ -437,7 +545,7 @@ class Finish:
             w.model(f"skirt{L}", mesh, float(p[0]), float(p[1]), q.z0, self.yaw(n))
             n_[0] += 1
         for r in w.areas2:
-            if r.open or not beams or names and r.name not in names or r.poly.area < 90000:
+            if r.open or not beams or names and r.name not in names or r.poly.area < least:
                 continue
             x0, y0, x1, y1 = r.poly.bounds
             ax = 0 if x1 - x0 > y1 - y0 else 1

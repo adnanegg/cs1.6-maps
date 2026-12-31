@@ -155,7 +155,7 @@ def keyhole(w, h, n=9):
     return [(w / 2, 0), *[(r * math.cos(t), spring + r * math.sin(t)) for t in a], (-w / 2, 0)]
 
 
-def door(col="blue", w=62, h=112, tile="zel_blue+green+ochre", trim="plaster"):
+def door(col="blue", w=62, h=112, tile="zel_blue+green+ochre", trim="plaster", step=0):
     """House door under a horseshoe arch, in a frame of cut tiles."""
     m = Mesh()
     d, T, P, W = use(m, "door_" + col), use(m, tile), use(m, trim), use(m, "wood")
@@ -191,9 +191,12 @@ def door(col="blue", w=62, h=112, tile="zel_blue+green+ochre", trim="plaster"):
     m.skins.pop(T)
     T2 = m.skin("frame" + tile, big)
     m.strips[T2] = m.strips.pop(T)
-    for x0, x1 in ((-X - 5, -X), (X, X + 5)):
-        bar(m, P, x0, 0, 0, x1, Y + 3, h + 5)
-    bar(m, P, -X, 0, h, X, Y + 3, h + 5)
+    from finish import block, rect
+    for q in ((-X - 6, 0, -X, h + 6), (X, 0, X + 6, h + 6), (-X, h, X, h + 6)):                 # moulding with broken edges
+        block(m, P, rect(*q), Y + 4, 1.8)
+    if step:
+        st = m.skin("step", F_.surface("stone_embedded_tiles", 64, 64, 1.0, part=(0, 0, .25, .25)))
+        bar(m, st, -X, 0, 0, X, 18, step, "newt")
     bar(m, W, -w / 2 - 6, 0, 0, w / 2 + 6, 10, 4, "newt")
     return m
 
@@ -641,14 +644,15 @@ def slate(lines, w=30, h=38):
     return m
 
 
-def crenel(L, h=26):
-    """Battlements on a fort wall; they stand on z = 0 and end at z = h."""
+def crenel(L, h=26, flat=False):
+    """Battlements on a fort wall; they stand on z = 0 and end at z = h. flat: only their front, for a wall that is higher than its
+    neighbours: from behind the wall is not drawn, and teeth with sides would hang in the sky."""
     m = Mesh()
     s = m.skin("rampart", F_.surface("medieval_wall_01", 128, 128, 1.05, part=(0, 0, .5, .5)))
     n = max(1, round(L / 56))
     for i in range(n):
         x = -L / 2 + L * (i + .5) / n
-        bar(m, s, x - 15, 0, 0, x + 15, 12, h, "newt", 96)
+        bar(m, s, x - 15, 0, 0, x + 15, 12, h, "n" if flat else "newt", 96)
     return m
 
 
