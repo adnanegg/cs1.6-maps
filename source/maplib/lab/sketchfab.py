@@ -1,6 +1,7 @@
 """Fetch free models from Sketchfab into assets/sk_<name>/ (then A.thing("sk_<name>", triangles, units) works like any scan).
 sketchfab.py find "<words>" [cc0|by]        list downloadable models
 sketchfab.py get <name>=<uid> ...           download, one after the other (the site allows about 15 in a row, then wait some minutes)
+sketchfab.py fetch [map]                    everything in outside.txt that is not in assets/ yet, sound clips too (for a fresh machine)
 sketchfab.py credits <map>                  lines for CREDITS.md of the models that <map>/generate.py and maplib use
 Downloading needs an account token for api.sketchfab.com, given by the environment (never write it into a file). Only CC0 and CC BY are taken."""
 import io
@@ -44,6 +45,22 @@ def get(name, uid):
     return f"{i['name']} by {i['user']['displayName']}, {i['license']['label']}"
 
 
+def fetch(which=""):
+    for line in (Path(__file__).parent / "outside.txt").read_text().splitlines():
+        if line.startswith("#") or which and not {which, "maplib"} & set(line.split()[2].split(",")):
+            continue
+        n, uid, _ = line.split()
+        wav = ROOT / "assets/sound" / f"{n}.wav"
+        if uid == "ESC-50":
+            if not wav.exists():
+                wav.parent.mkdir(parents=True, exist_ok=True)
+                wav.write_bytes(ask(f"https://raw.githubusercontent.com/karolpiczak/ESC-50/master/audio/{n}.wav"))
+                print(n, "sound")
+        elif not (ROOT / "assets" / n / "info.json").exists():
+            print(n, "->", get(n[3:], uid))
+            time.sleep(3)
+
+
 def credits(which):
     text = "".join(p.read_text() for p in [*(ROOT / "maplib").glob("*.py"), *(ROOT / which).glob("*.py")])
     for n in sorted(set(re.findall(r"sk_\w+", text))):
@@ -60,4 +77,4 @@ if __name__ == "__main__":
             print(a, "->", get(*a.split("=")))
             time.sleep(3)
     else:
-        {"find": find, "credits": credits}[cmd](*rest)
+        {"find": find, "credits": credits, "fetch": fetch}[cmd](*rest)

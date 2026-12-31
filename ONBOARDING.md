@@ -1,6 +1,6 @@
 # Start here: CS 1.6 map builder
 
-**Picking up the work? Read [HANDOVER.md](HANDOVER.md) first:** where it stopped, the restore point, what is open.
+**Picking up the work? Read [HANDOVER.md](HANDOVER.md) first:** the right branch (`to-test`, not `main`), where it stopped, what comes next with a recipe, how to publish.
 
 Python scripts write complete Counter-Strike 1.6 maps: geometry, textures, models, sounds, bot navigation. One folder per map with a
 `generate.py`; everything reusable lives in `maplib/`. `de_amazon` is the reference: copy its methods, never its look.
@@ -10,7 +10,7 @@ Git ignores the heavy local folders: `assets/` (cache), `tools/` (compiler, engi
 
 ## First hour
 
-1. Install: `pip install numpy scipy pillow fast_simplification shapely`, a C compiler, and SDHLT built so that `tools/SDHLT/tools/sdHLCSG` exists.
+1. Install: `pip install numpy scipy pillow fast_simplification shapely`, a C compiler, and SDHLT built so that `tools/SDHLT/tools/sdHLCSG` exists. Then `python3 maplib/lab/sketchfab.py fetch` for models and sounds from outside. Details in HANDOVER, "A fresh machine".
 2. `maplib/lab/setup_engine.sh` builds the test engines (10 to 15 minutes, once).
 3. `maplib/lab/draft.sh de_amazon`, then `maplib/lab/shots.sh de_amazon out.jpg "-2400 -2850 125 0 45"`, and look at the picture.
 4. Read `de_amazon/generate.py` from top to bottom next to the docstrings of `maplib/kit.py` and `maplib/wild.py`.
@@ -87,13 +87,14 @@ If only models or skins changed and the `.map` is identical, keep the compile: r
 
 ## Finishing a town
 First used on `de_tidemark` (`dress.py`), written so that any `Town` map can use it. Bare holes in flat walls, windows at random places and straight wall tops are what makes a map look generated; well-known maps are as square but finished.
-1. `ST = finish.Style(stone, beam, tiles)`: three pictures that belong to the place. Give every map its own, otherwise all towns look alike. Flat-roofed places skip `roofs`.
+1. `ST = finish.Style(stone, beam, tiles)`: three pictures that belong to the place. Give every map its own, otherwise all towns look alike. Flat-roofed places skip `roofs` or use it as a cap (point 6).
 2. `FI = finish.Finish(w, D_, ST)`, then `FI.mouths(stone=(wall textures))` before the way signs, so that signs keep clear of the frames.
 3. After signs and props: `FI.houses({wall texture: (shutter colour, door colour)})`, `FI.roofs((wall textures))`, `FI.rooms(names=(rooms))`. Remove windows, eaves and doors placed by hand before.
 4. All of it is models; from `w.lod_near` on each piece is a flat picture. Then look for the cost with `lab/heavy.py <map> 60`. What helped on Tidemark: lighter distant versions of big scans (`Dress(w, {"trawler": 260, ...})`), `w.lod_far` 800, `w.sector_size` 380, and a bend in a lane that gave a long view.
 5. Roofs and chimneys stand above the line where the sky begins; `props.py` calls them buried: lines for `looked.txt` are in `de_tidemark/looked.txt`.
 6. Other styles: `de_medina` gives `mouths(make=...)` its own frame, `finish.moorish` (horseshoe arch, band of cut tiles, raised square), and uses `roofs(all_=True)` as a cap on flat roofs. `Finish(..., join=True)` makes one gate of an opening that goes round a corner, and puts the frame of a stair on the side of the room. Look at every kind of gate from both sides.
 7. Things on top of a wall that is higher than the zone beside it hang in the sky when seen from behind, because that wall is not drawn there: give them a front only (`medina.crenel(flat=True)`).
+8. Step by step, with times and the faults of the first two maps: HANDOVER, "Recipe: finished buildings for one map".
 
 ## The tests, in one line
 
@@ -121,6 +122,7 @@ The owner looks at colours. Judge them in engine pictures with full light (`LIGH
 ## Where outside material may come from
 
 - Yes: Poly Haven and ambientCG (CC0); Sketchfab through its API only (`lab/sketchfab.py find | get | credits`, CC0 and CC BY, needs the network secret for api.sketchfab.com, stops after about 15 downloads in a row for some minutes); ESC-50 clips that its LICENSE marks CC0, in `assets/sound/`.
+- Everything taken from Sketchfab and ESC-50 stands in `lab/outside.txt` with its id, or a fresh machine cannot build the map: add a line with every new model or clip.
 - No: OpenGameArt, Kenney and Freesound turn automatic visitors away; the terms of ShareTextures forbid automatic downloads. Skip models that say they are AI made.
 - CC BY needs credits: `<map>/credits.txt` is packed as `maps/<map>_credits.txt`.
 
@@ -244,8 +246,8 @@ Measured with `lab/flow.py` on seven maps that everybody knows (dust2, inferno, 
 
 ## Where things stand (December 2026)
 
-- After this list was written all maps went through a repair round; its results are in [HANDOVER.md](HANDOVER.md).
-- 8 maps are in the repository, a ninth (`de_petra`) only as source. The owner had the 25 older, boxy maps removed; do not bring that look back. Their ideas (commit `1a270c9`, table in its `README.md`) are free to be used again in a new map with real models.
+The state of every map in numbers, and what comes next, is in [HANDOVER.md](HANDOVER.md). This list says what each map is made of; **where its fps differ from the table there, the table is right** (many figures below are older estimates).
+- 14 maps are released, `de_petra` exists only as source. The owner had the 25 older, boxy maps removed; do not bring that look back. Their ideas (commit `1a270c9`, table in its `README.md`) are free to be used again in a new map with real models.
 - `de_amazon`, fourth edition, **approved by the owner after playing it**: photo textures, new houses, scanned props, culling, bot navigation. Estimated 70 to 107 fps in the worst direction of each spot, before 41 to 57. **Not yet measured in the original game.**
 - `de_medina`, third edition: horseshoe gates in every opening, windows in rows, one shut door per house, tiled wall caps, beams (see "Finishing a town"). Calculated: at least 104 fps in the slowest 1 % at its heaviest view with 10 bots, typical 187; not yet measured in the original game. Remark still open: defenders reach one site only 3.8 s before the attackers (5 is the aim; it was 3.9 before). The second edition was rebuilt after the owner played the first one and listed what was wrong (sounds, doors, clutter, posters, oven, well, stalls, pigeons, no signs); **neither is played yet**. `generate.py` holds the town, `dress.py` everything in it, `PLAN.md` the idea.
 - `de_pripyat`: new, plan in cells of 128 units, `Town.steps(rise=0)` makes the smooth pool floor, `Town.picture()` draws the plan. Passed walks, plates, sight lines and bot rounds; **not yet played by a person**. Estimated 110 fps or more at every measured spot.

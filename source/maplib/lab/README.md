@@ -16,6 +16,15 @@ First run `maplib/lab/setup_engine.sh` once (10 to 15 minutes, needs network and
 | `lab/walks.py <map>` | a real player through every door, window, stair and narrow way |
 | `lab/flow.py <map>` | how a map plays: when each team reaches the sites, where they meet, ways into a site, lines of sight; remarks when it leaves the usual range |
 | `lab/draft.sh <map>` | generate and compile with quick light, about 1.5 minutes. Keeps `build/raw.keep` from before lod.py |
+| `lab/chain.sh <map>` | full build and full test, 5 to 6 minutes; run it in the background, progress in `build/chain.txt`. Leave `<map>/build` alone meanwhile |
+| `lab/clock.sh <map> <stage>` | notes when planning, building, testing and publishing begin; `done` prints the minutes of each |
+| `lab/heavy.py <map> [seconds]` | the heaviest views of the map and the fps to expect there with 10 bots |
+| `lab/setspots.py <map> <file>` | puts the views that `heavy.py` printed into `testing/real_game/spots.csv` |
+| `lab/inview.py <map> x y z yaw` | the models drawn in one view, the heaviest first (`lab/drawn.py`: the same for blocks) |
+| `lab/doors.py <map> [count]` | cameras in front of doorways and narrow passages, for `shots.sh` |
+| `lab/oldnew.sh <map> out.jpg "x y z pitch yaw" ...` | the released map beside the build of now, each with its own models |
+| `lab/phantom.py <map>` | invisible blocks that the compiler left in the air (part of `test.sh`); `lab/clip.sh <map>` is the cure |
+| `lab/sketchfab.py find, get, fetch, credits` | models from Sketchfab; `fetch` gets all that `outside.txt` lists |
 | `lab/lod.sh <map>` | run lod.py again on `raw.keep` (after changing only lod.py) |
 | `lab/shots.sh <map> out.jpg "x y z pitch yaw" ...` | real engine pictures from any spot, up to 8 per minute |
 | `lab/cost.py <map> [name=x,y,z ...]` | model triangles and world polygons in the worst direction at every spot |

@@ -1,6 +1,6 @@
 # CS 1.6 maps
 
-8 large custom maps for Counter-Strike 1.6, each with its own place, layout, tricks and sounds.
+14 large custom maps for Counter-Strike 1.6, each with its own place, layout, tricks and sounds.
 
 ## Install
 
@@ -37,13 +37,14 @@ On the bomb + hostages maps the Counter-Terrorists win when the time runs out, s
 ## Status
 
 - Every map passes `lab/test.sh`: bots play full rounds, a real player walks through every door, window and stair and up and down every ladder, and other tests look for floating things, things that are not drawn and holes in walls. All of this ran in the open source engine Xash3D FWGS with ReGameDLL_CS, not in the original game.
-- Estimated speed on the test laptop: Opal, Medina and Pripyat above 100 fps everywhere; Hanoi 97, Venezia 98, Corsair 93 and Lofoten 79 at their slowest spots. See [HANDOVER.md](HANDOVER.md).
+- Speed on the test laptop with 10 bots: Opal, Pripyat and Updraft were measured above 100 fps in the original game, Hanoi, Venezia, Corsair and Medina were made lighter after their measurement, the five newest maps are only calculated, and Lofoten and Amazon are slow (53 and 36 at their worst). The table is in [HANDOVER.md](HANDOVER.md).
 - **`de_amazon` was rebuilt again**: new houses with panelled, furnished rooms, scanned props, and hidden terrain is no longer drawn. Estimated 68 to 111 fps in the worst direction of each spot on the test laptop (41 to 57 before). Not measured in the original game yet. See the [test guide](testing/de_amazon/PERFORMANCE.md).
 - Leading a hostage all the way to the rescue zone (`de_amazon`) is not yet confirmed.
 - 25 older maps were removed on 28 December 2026. They are in the git history: `git checkout 1a270c9 -- cstrike/maps/<map>.bsp cstrike/sound/<map> source/<map>`.
 
 ## Build from source
 
+**The current sources and tools are on the branch `to-test`**; `source/` on `main` is older.
 The state of the work and the restore point are in [HANDOVER.md](HANDOVER.md). Start with [ONBOARDING.md](ONBOARDING.md): how everything works, the rules for new maps, tests and known traps.
 Scanned models and photo textures are CC0 from Poly Haven; `de_medina`, `de_pripyat`, `de_yesterday` and `de_condemned` also use CC BY models from Sketchfab (`maps/<map>_credits.txt`, keep it with the map). See `source/maplib/CREDITS.md`.
 
