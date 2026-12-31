@@ -1,6 +1,6 @@
 """Tides: water that rises and falls by the clock, and rafts that float on it.
 
-The game treats func_water as a slow door, so one timer can move every basin and every raft of a map together, without a plugin. A new round lets the water
+The game treats func_water as a slow door, so one clock (blasts.py: it starts anew each round, also in the original game) can move every basin and every raft of a map together, without a plugin. A new round lets the water
 run off at the same slow speed (ReGameDLL sends every door home). While the tide is out the water lies inside the ground, where it is not sent to anybody.
 The surface is one drifting photo ("scroll..."), not a "!" texture: the engine cuts those into tiles of 64 units and draws thousands of them on a bay."""
 import math
@@ -11,6 +11,7 @@ from scipy import ndimage
 import medina as M
 import photo as F_
 import sitemarks as K
+from blasts import Blasts
 from mdl import Mesh
 
 
@@ -20,15 +21,14 @@ class Tide:
         self.w, self.low, self.high, self.bed, self.name, self.tex, self.amount = w, low, high, bed, name, tex, amount
         self.lift = high - low
 
-    def timer(self, start=45, rise=25, stay=60, times=3):
-        """water begins to come in at `start` seconds, takes `rise` seconds, stays, and goes out again; the same once more"""
+    def timer(self, spare, start=45, rise=25, stay=60, times=3):
+        """water begins to come in `start` seconds after the round began, takes `rise` seconds, stays, and goes out again; the same once more.
+        spare: a place deep in solid ground for the works of the clock, 200 units free along x"""
         self.speed = self.lift / rise
-        self.w.m.ent("trigger_auto", target=self.name + "clock", origin=self.w.m.nowhere, spawnflags=0, delay=0, triggerstate=2)
-        t, kv = start, {}
+        clock = Blasts(self.w, spare)
         for i in range(times):
-            kv[self.name + (f"#{i}" if i else "")] = f"{t:g}"
-            t += rise + stay
-        self.w.m.ent("multi_manager", targetname=self.name + "clock", origin=self.w.m.nowhere, **kv)
+            clock.after(start + i * (rise + stay), f"turn{i}"), clock.relay(f"turn{i}", self.name)
+        clock.works()
 
     def sea(self, x0, y0, x1, y1):
         """one basin; make several of a wide bay, for a basin is drawn whole as soon as a corner of it is in view"""
@@ -41,7 +41,7 @@ class Tide:
 
     def raft(self, brushes, z0, z1, above=6, **kv):
         """something that lies on the ground at low tide and floats at high tide; z0, z1: height of its brushes on the ground; above: how far its deck stands out of the water"""
-        self.move("func_door", brushes, z1 - z0, self.high + above - z1, **{"spawnflags": 0, "movesnd": 0, "stopsnd": 0, "zhlt_lightflags": 0, **kv})
+        self.move("func_door", brushes, z1 - z0, self.high + above - z1, **{"spawnflags": 32, "movesnd": 0, "stopsnd": 0, "zhlt_lightflags": 0, **kv})
 
     def move(self, cls, b, tall, lift=None, **kv):
         self.w.m.ent(cls, b, targetname=self.name, angles="-90 0 0", speed=round(self.speed * (lift or self.lift) / self.lift, 2), wait=-1, lip=tall - 2 - (lift or self.lift), dmg=0, **{"spawnflags": 32, **kv})

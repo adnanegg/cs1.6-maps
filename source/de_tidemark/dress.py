@@ -13,7 +13,7 @@ w.loose = []
 w.add("crate", M.pic("crate"), 1)
 
 TIDE = tide.Tide(w, LOW, HIGH, G)
-TIDE.timer(start=45, rise=25, stay=60)
+TIDE.timer((*w.P(-1 * 128, 40 * 128), -440), start=45, rise=25, stay=60)
 for x0, x1 in ((8, 17), (17, 26), (26, 35.2)):
     for y0, y1 in ((9, 19), (19, 29.2)):                                         # under the fort and the mill too: the drain and the wheel pit fill with the rest
         TIDE.sea(*w.P(x0 * 128, y0 * 128), *w.P(x1 * 128, y1 * 128))
