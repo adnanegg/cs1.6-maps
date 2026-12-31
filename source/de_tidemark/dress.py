@@ -5,13 +5,14 @@ import pirate as R_
 import sitemarks as K
 import waysigns
 from gadgets import LARGE
+import finish
 from medina import bed
 
 rnd = random.Random(21)
-D_ = Dress(w)
+D_ = Dress(w, {"trawler": 260, "rowboat": 170, "gun": 150, "anchor": 90, "millwheel": 260})
 w.loose = []
-w.chop(400)
-w.lod_near, w.lod_inner, w.lod_rooms, w.sector_size = 300, 240, 640, 440
+w.chop(600)
+w.lod_near, w.lod_inner, w.lod_rooms, w.lod_far, w.sector_size = 150, 240, 640, 800, 380
 w.add("crate", M.pic("crate"), 1)
 
 TIDE = tide.Tide(w, LOW, HIGH, G)
@@ -62,14 +63,15 @@ D_.freeladder(21.2 * 128 - 1, 5.01 * 128 - 5, 48, 176, 254.4), D_.freeladder(17.
 # ------------------------------------------------------------ A: the fort. Merlons on the rampart, guns that nobody needs any more
 X, Y = w.P(FX * 128, FY * 128)
 R = [(X + 5.5 * 128 * math.cos((i + .5) * math.tau / 8), Y + 5.5 * 128 * math.sin((i + .5) * math.tau / 8)) for i in range(9)]
-for a, b in zip(R, R[1:]):
+SIDES = {min(range(8), key=lambda i: math.dist(((R[i][0] + R[i + 1][0]) / 2 - X, (R[i][1] + R[i + 1][1]) / 2 - Y), (651 * math.cos(math.radians(g)), 651 * math.sin(math.radians(g))))) for g in (270, 202, 338)}
+for i, (a, b) in enumerate(zip(R, R[1:])):
     a, b = np.array(a), np.array(b)
     L = math.dist(a, b)
     d = (b - a) / L
     n_ = np.array((-d[1], d[0]))
-    for t0, t1 in ((0, .16), (.29, .44), (.57, .71), (.84, 1)):
+    for t0, t1 in (((0, .34), (.66, 1)) if i in SIDES else ((0, .18), (.4, .6), (.82, 1))):                 # an open middle where a gun stands
         p, q = a + (b - a) * t0, a + (b - a) * t1
-        m.hull([(*(v + n_ * o).round().astype(int), z) for v in (p, q) for o in (0, 22) for z in (WALL, WALL + 46)], {"*": "fort", "top": "flags", "bottom": "NULL"}, m.detail)
+        m.hull([(*(v + n_ * o).round().astype(int), z) for v in (p, q) for o in (1, 23) for z in (WALL - 4, WALL + 46)], {"*": "fort", "top": "flags", "bottom": "NULL"}, m.detail)
 for ang in (270, 202, 338):
     a = math.radians(ang)
     at("gun", R_.cannon, FX + 4.45 * math.cos(a), FY + 4.45 * math.sin(a), WALL, ang, (44, 24, 46))
@@ -119,7 +121,7 @@ for x, y, z in ((10.1, 18.0, F), (17.8, 28.2, F), (30.2, 19.4, F), (21.6, 10.1, 
     at("gauge", tide.gauge, x, y, z, 0, (5, 5, 170))
 barrel = lambda: A.fit("wine_barrel_01", -10, 34, 34, 48, at=(-17, -17, 0), size=128)  # noqa: E731
 D_.frail = {"barrel": (2, 40)}
-for x, y, z in ((4.4, 12.9, 0), (5.1, 22.5, 0), (14, 32.8, 0), (20, 29.2, 0), (31.8, 33.9, 0), (37.2, 25.2, 0), (37.8, 15.6, 0), (17.2, 5.4, 32), (26, 3.8, 48), (30.8, 3.4, 8), (11.2, 29.8, 0)):
+for x, y, z in ((4.4, 12.9, 0), (3.91, 23.41, 0), (14, 32.8, 0), (20, 29.2, 0), (31.8, 33.9, 0), (37.2, 25.2, 0), (37.8, 15.6, 0), (17.2, 5.4, 32), (26, 3.8, 48), (30.8, 3.4, 8), (11.2, 29.8, 0)):
     at("barrel", barrel, x, y, None, 0, (15, 15, 48))
 for x, y, s_ in ((8.4, 4.9, 64), (3, 6.3, 64), (3.1, 12, 64), (4.7, 16, 64), (4.9, 15.5, 48), (3.8, 20, 64), (5.2, 24.2, 64), (8.6, 30, 64), (10, 28.8, 64), (13.4, 29.2, 64), (13.9, 29.2, 64), (17.8, 31.6, 64), (18.3, 31.6, 48), (16, 29, 48),
                 (22.6, 31, 64), (26.4, 30.1, 64), (29.4, 31.4, 64), (29.4, 30.9, 48), (32.4, 28.8, 64), (36.6, 28.6, 64), (37, 32.8, 64), (32.2, 33.6, 64), (36.8, 26.4, 64), (35.2, 22.6, 48), (34, 21.3, 64), (35.8, 18.9, 64), (34, 17.6, 64), (37.5, 16.2, 64), (32.2, 27, 64), (34.6, 23.4, 48),
@@ -137,40 +139,27 @@ table = lambda: A.fit("wooden_table_02", 120, 84, 50, 38, at=(-42, -25, 0), size
 at("table", table, 25.6, 33.7, 0, 0, (42, 25, 38)), at("table", table, 27.8, 7.4, 0, 90, (42, 25, 38))
 w.indoor = False
 
+# ------------------------------------------------------------ frames round all openings (finish.py), before the signs look for a free wall
+ST = finish.Style(F_.dyed("sandstone_cracks", (176, 168, 152), 128, 128, keep=.15, contrast=.7), F_.dyed("rough_wood", (124, 98, 72), 64, 128, contrast=.9), F_.surface("clay_roof_tiles", 256, 256, 1.25, (1.05, .98, .92), .8))
+for x, y, z0, z1 in ((21.2, 5.01, 48, 200), (17.4, 32.91, 0, 180)):                                    # the two ladders to the roofs
+    D_.taken.append((*w.P(x * 128, y * 128), 30, z0, z1))
+FI = finish.Finish(w, D_, ST)
+FI.mouths(stone=("fort", "seawall", "weed"))
+
 # ------------------------------------------------------------ marks and signs
 D_.site("A", tide.shell_a, 140, 24, 100, 112), D_.site("B", tide.sack_b, 0, 40, 84, 104)
 AA, BB = ("", "FORT", "A"), ("", "MILL", "B")
 for x, y, deg, rows in ((7.6, 7.2, 60, ((AA, 45), (BB, 330))), (4.6, 17, 60, ((AA, 20),)), (7.2, 27.6, 60, ((AA, 330), (BB, 0))), (14.2, 30.4, 90, ((AA, 300), (BB, 0))), (25, 30, 60, ((AA, 230), (BB, 0))), (33.6, 29.4, 200, ((AA, 200), (BB, 280))), (35.6, 23.2, 250, ((AA, 200), (BB, 270))),
                          (13.6, 3.6, 40, ((BB, 10),)), (23.4, 4, 90, ((AA, 110), (BB, 0)))):
     try:
-        D_.sign(waysigns.make("tidemark"), x * 128, y * 128, deg, w.ground(*w.P(x * 128, y * 128))[0] + 100, [(*a, to) for a, to in rows])
+        D_.sign(waysigns.make("tidemark"), x * 128, y * 128, deg, w.ground(*w.P(x * 128, y * 128))[0] + 74, [(*a, to) for a, to in rows])
     except (SystemExit, AssertionError) as e:
         print("WARNING, no sign:", x, y, e)
 
-# ------------------------------------------------------------ house fronts
-SHUT, n_win = {"lime": (52, 92, 128), "butter": (72, 104, 78), "rose": (222, 214, 196)}, 0
-for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(70), key=lambda f: (f[0][0], f[0][1], f[2])):
-    if not q_.open or (q_.wall and q_.wall[0]) or tex not in SHUT:
-        continue
-    L, d = math.dist(a, b), (b - a) / math.dist(a, b)
-    if hi == q_.z1 and 200 < hi - max(q_.z0, 0) < 360 and not q_.base and q_.rank:                      # eaves
-        with w.drawn("eaves"):
-            m.hull([(*(p + n * o).round().astype(int), h) for p in (a + d * 2, b - d * 2) for o, h in ((0, hi - 20), (0, hi), (24, hi - 24), (24, hi - 18))], {"*": "slate"}, m.detail)
-    yaw = math.degrees(math.atan2(n[1], n[0])) - 90
-    k = int(L // 200)
-    for i in range(k):
-        p = a + (b - a) * (i + .5) / k
-        z = max(q_.z0, 0) + 150
-        if q_.base or rnd.random() < .15 or z + 70 > hi or z < lo + 8 or any(math.dist(p, t[:2]) < t[2] + 46 and z < t[4] + 8 and z + 62 > t[3] for t in D_.taken):
-            continue
-        D_.front("window_" + tex, lambda: S.window(SHUT[tex]), *p, z, yaw), D_.taken.append((*p, 36, z, z + 60))  # noqa: B023
-        n_win += 1
-print("windows:", n_win)
-for x, y, deg, t in ((4, 12, 180, "lime"), (4.4, 22.4, 0, "butter"), (8.6, 29.4, 135, "lime"), (16, 32, 90, "lime"), (36.6, 24.4, 0, "lime"), (35, 32, 90, "lime"), (14.6, 3.4, 270, "lime"), (30, 4.4, 270, "butter")):
-    try:
-        D_.wall("housedoor_" + t, lambda: S.housedoor(SHUT[t]), x * 128, y * 128, D_.clear(x * 128, y * 128, deg, 0, 38, 118), 0, 76, 118)  # noqa: B023
-    except (SystemExit, AssertionError) as e:
-        print("no door", x, y, e)
+# ------------------------------------------------------------ houses: windows in bays, one front door each, tiled roofs (finish.py)
+FI.houses({"lime": ((52, 92, 128), (52, 84, 112)), "butter": ((72, 104, 78), (66, 92, 70)), "rose": ((196, 186, 164), (122, 74, 52)), "seawall": ((104, 84, 62), (96, 76, 56))})
+FI.roofs(("lime", "butter", "rose", "seawall"))
+FI.rooms(names=("boat shed", "salt store", "mill", "net loft"))
 # ------------------------------------------------------------ light in rooms and tunnels
 for a in w.areas2:
     if a.open or a.name in ("door0",):

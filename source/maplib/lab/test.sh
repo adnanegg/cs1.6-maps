@@ -30,6 +30,7 @@ for c in unseen:drawn holes:holes sunk:floors; do                               
     python3 "maplib/lab/${c%:*}.py" "$M" > "$B/test_${c%:*}.txt" 2>&1; R=$?; L=$(tail -1 "$B/test_${c%:*}.txt"); say "${c#*:}" "${L#*: }"
     [ $R = 0 ] || { BAD=1; grep -v "^$M" "$B/test_${c%:*}.txt" | head -5; }
 done
+python3 maplib/lab/phantom.py "$M" 24 > "$B/test_phantom.txt" 2>&1 && say clear "no invisible blocks left by the compiler" || { say clear "INVISIBLE BLOCKS (cure: lab/clip.sh $M)"; cat "$B/test_phantom.txt"; BAD=1; }
 say play "$(python3 maplib/lab/flow.py "$M" 2>/dev/null | sed -n "s/^remarks: //p")"      # timing and sight lines: advice, never a reason to fail
 echo "$BAD $(md5sum < "$B/$M.bsp" | cut -c1-32)" > "$B/tested"
 [ $BAD = 0 ] && echo "$M passed in $(($(date +%s) - T0)) s" || { echo "$M FAILED in $(($(date +%s) - T0)) s"; exit 1; }

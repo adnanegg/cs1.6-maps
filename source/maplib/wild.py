@@ -660,6 +660,8 @@ class Wild(Big):
                 lit = hi = .34
             elif tier == "prop" and np.ptp(np.array(near.bounds())[:, :2], axis=0).max() > 300:
                 lit = hi = .85
+            if getattr(near, "sun", None) is not None:                 # the maker knows better: a roof plane lies above the houses, a door frame in a room
+                lit = hi = near.sun
             for body, mesh in ((2 if tier == "cover" else 0, near), (1, far), (3, last)):
                 if mesh is None or inside and body > bool(getattr(self, "lod_inner", 0)):
                     continue
