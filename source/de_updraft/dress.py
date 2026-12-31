@@ -92,6 +92,52 @@ for x, y, yaw in ((13.6, 6.6, 0), (30.2, 27.4, 0)):
     at("table", table, x, y, 0, yaw, (42, 25, 38)), at("stool", stool, x + .1, y + .42, 0, 0, (9, 9, 22))
 at("loom", M.loom, 15.7, 28.4, 0, 0, (44, 24, 60))
 crate(16.9, 26.3, 48), crate(27.8, 24.4, 64), crate(28.3, 24.4, 64), crate(27.8, 24.4, 48, 64), crate(30.9, 25.6, 64), crate(14.6, 8.6, 48)
+import soviet as V  # noqa: E402
+
+
+def put(kind, x, y, deg):
+    """Furniture against the wall that lies towards deg."""
+    f, wide, tall, bx = {"cabinet": (lambda: A.fit("painted_wooden_cabinet", 0, 90, 28, 44, at=(-45, 0, 0), size=128), 90, 46, (45, 28, 44)), "stove": (lambda: A.fit("electric_stove", 0, 38, 36, 42, at=(-19, 0, 0), size=128), 40, 42, (19, 36, 42)),
+                         "bed": (lambda: A.low(A.fit("vintage_day_bed", 500, 150, 62, 60, at=(-75, 0, 0), size=128), 140, "bed_near", 128), 150, 60, (75, 62, 26)), "rack": (lambda: V.wallrack(128, 76, 40, True, 3), 128, 80, (64, 40, 76))}[kind]
+    D_.wall("wallrack" if kind == "rack" else kind, f, x * 128, y * 128, D_.clear(x * 128, y * 128, deg, 0, wide / 2, tall, 500), 0, wide, tall, bx)
+
+
+FURNITURE = (("cabinet", 13.2, 7.4, 270), ("stove", 14.2, 7.2, 270), ("bed", 13.6, 8, 90), ("rack", 15.6, 27, 270), ("cabinet", 16.4, 28.4, 0), ("rack", 29.6, 27.4, 90), ("cabinet", 30, 24.8, 270))
+w.indoor = False
+
+# ------------------------------------------------------------ every way in: cushions of plaster round the doors, pine on the inside, dressed stone at the mill and the tunnels (finish.py)
+import finish  # noqa: E402
+RGB = {"lime": (208, 200, 184), "ochre": (204, 162, 104), "blue": (122, 152, 166)}
+TONE = {k: S.limewash(v) for k, v in RGB.items()}
+FI = finish.Finish(w, D_, finish.Style(F_.dyed("rustic_stone_wall", (158, 148, 132), 128, 128, keep=.3, contrast=.8), F_.dyed("rough_wood", (138, 104, 70), 64, 128, keep=.15, contrast=.8), F_.dyed("clay_roof_tiles", (112, 116, 122), 256, 256, keep=.12, contrast=.8), slope=.45, out=26))
+
+
+def frame(tex, L, h, level, out_, back):
+    q, below, *_ = FI.here
+    if q.startswith(("door", "way ", "hopper")) or h < 90:
+        return False
+    s = f"{L}x{h}{'' if level else 's'}{'' if out_ else 'in'}"
+    if below.startswith("way "):
+        return f"cavemouth{s}", lambda: finish.stoneframe(FI.st, L, h, False, deep=4, wide=17, out=6)
+    if L > 90:
+        return f"millgate{s}", lambda: finish.stoneframe(FI.st, L, h, level, deep=4, outdoors=out_)
+    if not out_:
+        return f"pine{s}", lambda: S.pineframe(L, h, level)
+    k = home_tone(FI.here[2])
+    return f"portal_{k}{s}", lambda: S.portal(TONE[k], L, h, level)
+
+
+def home_tone(p):
+    """Colour of the house that a spot of wall belongs to: the wall above its stone foot."""
+    f = min((f for f in FI.pieces if f[4] in TONE and f[5].open), key=lambda f: finish.shapely.LineString([f[0], f[1]]).distance(Point(*p)))
+    return f[4]
+
+
+FI.mouths(stone=(), make=frame)
+w.indoor = True
+for q in FURNITURE:                                                           # after the frames: a cupboard keeps clear of a door
+    put(*q)
+at("sacks", lambda: M.bales(0), 16, 26.4, 0, 0, (50, 30, 50))
 w.indoor = False
 
 # ------------------------------------------------------------ marks and signs
@@ -104,35 +150,50 @@ for x, y, deg, z, rows in ((7.6, 8.6, 60, 0, ((AA, 90), (BB, 0))), (4.2, 14.4, 6
     except (SystemExit, AssertionError) as e:
         print("WARNING, no sign:", x, y, e)
 
-# ------------------------------------------------------------ house fronts: windows, a few doors, eaves of slate, a kite here and there
-SHUT, n_win = {"lime": (58, 96, 116), "ochre": (74, 92, 70), "blue": (196, 178, 140)}, 0
-OPEN = [(sum(q) / 2, z) for q, z in ()]
-for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(70), key=lambda f: (f[0][0], f[0][1], f[2])):
-    if not q_.open or tex not in ("lime", "ochre", "blue", "fieldstone", "masonry") or q_.wall:
-        continue
-    L, d = math.dist(a, b), (b - a) / math.dist(a, b)
-    if hi == q_.z1 and 200 < hi < 340 and not q_.base and q_.rank:                             # eaves
-        m.hull([(*(p + n * o).round().astype(int), h) for p in (a + d * 2, b - d * 2) for o, h in ((0, hi - 20), (0, hi), (24, hi - 24), (24, hi - 18))], {"*": "slate"}, m.detail)
-    if tex not in SHUT:
-        continue
-    base = q_.z0
-    yaw = math.degrees(math.atan2(n[1], n[0])) - 90
-    k = int(L // 190)
-    for i in range(k):
-        p = a + (b - a) * (i + .5) / k
-        for z in (base + 154,) if q_.base or base else ((base + 154,) if rnd.random() < .8 else ()):
-            if z + 70 > hi or z < lo + 8 or any(math.dist(p, t[:2]) < t[2] + 46 and z < t[4] + 8 and z + 62 > t[3] for t in D_.taken) or q_.base:
+# ------------------------------------------------------------ house fronts: windows in rows under heavy roofs of slate, one front door for a house that nobody can enter
+SHUT = {"lime": ((58, 96, 116), (150, 70, 46)), "ochre": ((74, 92, 70), (112, 74, 48)), "blue": ((196, 178, 140), (120, 84, 56))}
+HOMES, inhabited, doors_at, n_ = {}, {repr(o[6]) for o in FI.over}, [], [0, 0]
+free = lambda p, half, z0, z1: not any(math.dist(p, t[:2]) < half + t[2] + 6 and z0 < t[4] and z1 > t[3] for t in D_.taken)  # noqa: E731
+crates = [P.mean(0) for _, P, *_ in w.placed]
+for f in sorted(FI.pieces, key=lambda f: (f[0][0], f[0][1], f[2])):
+    if f[5].open and not f[5].wall and f[4] in RGB and math.dist(f[0], f[1]) >= 70:
+        HOMES.setdefault(repr(f[6]), []).append(f)
+for home, walls_ in sorted(HOMES.items()):
+    r = random.Random(home)
+    tex = walls_[0][4]
+    colour, low_row, style = r.choice(SHUT[tex]), r.random() < .45, r.randrange(3)
+    bays = []
+    for a, b, lo, hi, _, q_, _, n in walls_:
+        L = math.dist(a, b)
+        K = max(1, round(L / 165))
+        bays += [(a + (b - a) * (i + .5) / K, n, lo, hi, q_, L, abs(i - (K - 1) / 2)) for i in range(K)]
+    if home not in inhabited:
+        can = [y for y in bays if not y[4].base and y[4].rank and y[5] > 104 and y[4].z0 > -10 and free(y[0], 50, y[4].z0, y[4].z0 + 124) and abs(w.ground(*(y[0] + y[1] * 30))[0] - y[4].z0) < 1
+               and not any(math.dist(c, y[0] + y[1] * 40) < 84 for c in crates) and min([math.dist(y[0], p) for p in doors_at] + [9999]) > 420]
+        if can:
+            p, n, lo, hi, q_, *_ = max(can, key=lambda y: min(y[5], 420) - 60 * y[6])
+            z = q_.z0
+            D_.front(f"housedoor_{tex}{colour[0]}", lambda: S.housedoor(colour, TONE[tex]), *p, z, math.degrees(math.atan2(n[1], n[0])) - 90, size=(128, 128))
+            t = np.array((-n[1], n[0]))
+            w.ghosthull([tuple(map(round, (*(p + t * i + n * j), z + h_))) for i in (-44, 44) for j in (0, 19) for h_ in (0, 6)])
+            D_.taken.append((*p, 48, z, z + 126)), doors_at.append(tuple(p))
+            n_[1] += 1
+    for p, n, lo, hi, q_, L, mid in bays:
+        for row, z in ((1, q_.z0 + 166), (0, q_.z0 + 60)):
+            if q_.base or z + 78 > hi - 8 or z < lo + 8 and row or not row and (not low_row or lo > z) or not free(p, 34, z - 12, z + 70):
                 continue
-            f = lambda: S.window(SHUT[tex])  # noqa: E731,B023
-            D_.front("window_" + tex, f, *p, z, yaw), D_.taken.append((*p, 36, z, z + 60))
-            n_win += 1
-print("windows:", n_win)
-for x, y, deg, t in ((8, 6, 0, "lime"), (12, 12.4, 90, "blue"), (22, 27.8, 0, "ochre"), (19.6, 27, 90, "lime"), (17.6, 34.8, 90, "blue"), (34.2, 28.6, 0, "ochre"), (31.6, 19.4, 90, "lime")):
-    try:
-        c_ = {"lime": (58, 96, 116), "blue": (150, 70, 46), "ochre": (74, 92, 70)}[t]
-        D_.wall("housedoor_" + t, lambda: S.housedoor(c_), x * 128, y * 128, D_.clear(x * 128, y * 128, deg, 0, 38, 118), 0, 76, 118)
-    except (SystemExit, AssertionError) as e:
-        print("no door", x, y, e)
+            st = ("open", "half", "shut")[(style + (r.random() < .3)) % 3] if row else ("shut", "half")[r.random() < .5]
+            D_.front(f"window_{tex}{colour[0]}{st}", lambda: S.window(colour, TONE[tex], st), *p, z, math.degrees(math.atan2(n[1], n[0])) - 90)
+            D_.taken.append((*p, 34, z - 8, z + 68))
+            n_[0] += 1
+print("houses: %d, windows %d, doors %d" % (len(HOMES), *n_))
+FI.roofs(("lime", "ochre", "blue", "fieldstone", "masonry"), low=190, high=340, deep=120, chimneys=.4)
+for a, b, lo, hi, tex, q_, home, n in w.fronts(24):                                                         # walls that rise above the roofs: a coping of slate, seen from the front only
+    if q_.open and hi == q_.z1 and hi - max(q_.z0, 0) >= 340 and tex in ("lime", "ochre", "blue", "fieldstone", "masonry", "rock"):
+        L_ = round(math.dist(a, b))
+        w.middle[f"coping{L_}"] = w.simple[f"coping{L_}"] = S.coping(L_)
+        w.model(f"coping{L_}", lambda: S.coping(L_), *((a + b) / 2), hi, math.degrees(math.atan2(n[1], n[0])) - 90)
+FI.rooms(("tea house", "weaver", "granary"), every=84, skirt=8, least=60000)
 
 # ------------------------------------------------------------ lamps in rooms and tunnels
 for a in w.areas2:

@@ -26,7 +26,7 @@ Slowest 1 % of the frames at the heaviest view, 10 bots. "Measured" is the origi
 | `de_venezia` | open, skipped for now by the owner | 98 | 60, before the rebuild | most house fronts, most to gain |
 | `de_hanoi` | done | 101 | 81, before the rebuild | |
 | `de_corsair` | open | 93 | 54, before the rebuild | no town: huts, ships, caves. Look first at what needs it |
-| `de_updraft` | open | 99 | 104 | |
+| `de_updraft` | done | 115 | 104, before the rebuild | |
 | `de_yesterday` | open | 110 | never | two styles, 1920 and today |
 | `de_opal` | open | 123 | 114 | homes cut into the hill. Look first at what needs it |
 | `de_pripyat` | open | 89 | 104 | concrete blocks: doorways, windows, shut doors; roofs stay flat |
@@ -36,15 +36,15 @@ Slowest 1 % of the frames at the heaviest view, 10 bots. "Measured" is the origi
 | `de_lofoten` | set aside | 83, source not released | 53 | the owner's decision: a new map is worth more than more hours here |
 | `de_amazon` | set aside | | 36 | the same. The owner likes its look |
 
-The formula can be off by a third for a single view (Pripyat is better than calculated). So the owner's test agent should measure `de_tidemark`, `de_medina` and `de_hanoi` before many more maps get this work: if the pieces cost more than calculated, better to know after three maps than after ten.
+The formula can be off by a third for a single view (Pripyat is better than calculated). So the owner's test agent should measure `de_tidemark`, `de_medina`, `de_hanoi` and `de_updraft` before many more maps get this work: if the pieces cost more than calculated, better to know after four maps than after ten.
 
 ## What to do next, in this order
 
 1. **Look for new results**: `git log origin/main -- testing/real_game`. Another agent of the owner measures in the original game and commits there. Trim every view below 100 before going on.
-2. **The next open map** of the table, one at a time, by the recipe below. The owner picks the order and has skipped Venezia for now; `de_updraft` or `de_yesterday` (houses) gain more than `de_corsair` (huts and ships).
+2. **The next open map** of the table, one at a time, by the recipe below. The owner picks the order and has skipped Venezia for now; `de_yesterday` (houses) gains more than `de_corsair` (huts and ships).
 3. Known and open, small:
    - `finish.py` and `town.py` changed with Hanoi (openings are joined, inner frames belong to the rooms, the painted foot of a room goes on below its windows). The released Tidemark and Medina were built before that; look at their gates again when they are rebuilt.
-   - Defenders reach a site less than 5 s before the attackers (`lab/flow.py`): Pripyat 2.1, Opal 2.9, Medina 3.8, Updraft 4.2, Hanoi 4.2, Venezia 4.5. Moving a start is cheap when a map is rebuilt anyway; bots, walks and flow must run again after it.
+   - Defenders reach a site less than 5 s before the attackers (`lab/flow.py`): Pripyat 2.1, Opal 2.9, Medina 3.8, Updraft 3.8, Hanoi 4.2, Venezia 4.5. Moving a start is cheap when a map is rebuilt anyway; bots, walks and flow must run again after it.
    - `lab/hollow.py` names models with sides missing: winch, trestle and workbench of Venezia, open pot of Medina, canteen of Pripyat.
    - `de_petra` is a source only: it compiles and all walks arrive. Left: try the sluice wheel, the well and the tents, look at every room, two bombsite marks, the full test.
    - Nobody has seen a bot lead a hostage all the way out on `de_amazon`.
@@ -52,7 +52,7 @@ The formula can be off by a third for a single view (Pripyat is better than calc
 
 ## Recipe: finished buildings for one map
 
-Tidemark took 62 minutes, Medina 26, Hanoi about 45. Read "Finishing a town" in ONBOARDING first; `de_tidemark/dress.py` (stone and timber, tiled roofs) and `de_medina/dress.py` (arches, flat roofs) and `de_hanoi/dress.py` (moulded plaster outside, dark wood inside, steel at the halls; windows and balcony doors get frames too) are the examples. **Give each map its own style**, never the frames of another map. All commands run in `source/`, `M=de_updraft`.
+Tidemark took 62 minutes, Medina 26, Hanoi 45, Updraft about 35. Read "Finishing a town" in ONBOARDING first; `de_tidemark/dress.py` (stone and timber, tiled roofs) and `de_medina/dress.py` (arches, flat roofs) and `de_hanoi/dress.py` (moulded plaster outside, dark wood inside, steel at the halls; windows and balcony doors get frames too) and `de_updraft/dress.py` (cushions of plaster, slate roofs, pine) are the examples. **Give each map its own style**, never the frames of another map. All commands run in `source/`, `M=de_yesterday`.
 
 1. **See what is there.** `maplib/lab/clock.sh $M planning`. `python3 maplib/lab/doors.py $M 12` prints cameras in front of openings; give them to `maplib/lab/shots.sh $M before.jpg ...` together with some streets and roofs. Note `python3 maplib/lab/heavy.py $M 60` as the number to beat.
 2. **Change `$M/dress.py`:** `FI.mouths()` before the way signs; house fronts, `FI.roofs()` and `FI.rooms()` after signs and props. Take out the old loop over `w.fronts()` that set windows and doors, or both sets stand there.
@@ -78,6 +78,9 @@ What went wrong on the first maps, so that it does not happen again:
 | Skirtings and beams of the rooms were drawn for those in the street (91 instead of 101 fps) | they now belong to the rooms (`w.indoor`); a frame or a window that only the upper floors have gets a leaner version (`hanoi.window(high=True)`) |
 | A steel post stood in the middle of a gate | the opening lay under two houses and a window; `finish.py` now joins all pieces |
 | Frames in the slits where a stair meets the upper floor | `make()` returns `False` for them; `props.py` finds the rest |
+| Eaves hung in the sky behind walls higher than the zone beside them | `roofs(high=340)` only for ordinary houses, `skyland.coping` (front only, no underside) for the high ones |
+| A picture showed loose plates and poles that were not there | the camera stood inside a wall; compare with `oldnew.sh` before hunting |
+| Eaves made of blocks cost 400 world polygons in one view | the same as models: Updraft went from 99 to 115 fps |
 | Roof planes shot up as spikes at odd corners, a barrel stood in a frame | look at the roofs from above and at everything beside a frame |
 
 ## Publishing
@@ -85,7 +88,7 @@ What went wrong on the first maps, so that it does not happen again:
 The owner allowed this for every map that passed its tests: the map to `main`, its source to `to-test`. No pull request, no force-push on `main`. Anything else is pushed only when the owner asks.
 
 ```
-cd source; M=de_updraft
+cd source; M=de_yesterday
 maplib/lab/clock.sh $M publishing
 maplib/lab/publish.sh $M /full/path/pictures.jpg       # refuses a build that did not pass; the zip lands in release/out/
 python3 maplib/lab/setspots.py $M heavy.txt            # its views for the performance test

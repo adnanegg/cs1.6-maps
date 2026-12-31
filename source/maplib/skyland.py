@@ -7,6 +7,7 @@ import shapely
 from PIL import Image, ImageDraw
 from scipy import ndimage
 import assets as A
+import finish as FI
 import medina as M
 import photo as F_
 import sitemarks as K
@@ -335,31 +336,122 @@ def millstone_b():
     return m
 
 
-def window(shut=(58, 96, 116), w=40, h=56):
-    """Small deep window of a mountain house, 40 triangles or so."""
+def limewash(rgb):
+    """The smooth pale plaster that goes round every opening, in a lighter tone of its wall."""
+    return F_.dyed("white_rough_plaster", tuple(round(a + (238 - a) * .5) for a in rgb), 64, 64, keep=.12, contrast=.45)
+
+
+def funnel(m, s, P, wide=13, ridge=6, lip=5, inner=2, closed=True):
+    """Plaster drawn round an opening like a cushion: it rises from the wall to a ridge and falls into the opening. P: its edge (x, z), from the left foot over the top to the right one; closed: all the way round."""
+    P = [np.array(p, float) for p in P]
+    n = len(P)
+    c = np.mean(P, 0)
+    out = []
+    for i in range(n):
+        a, b, d = P[i - 1] if closed or i else None, P[i], P[(i + 1) % n] if closed or i < n - 1 else None
+        N = []
+        for u, v in ((a, b), (b, d)):
+            if u is None or v is None:
+                continue
+            e = (v - u) / np.hypot(*(v - u))
+            k = np.array((e[1], -e[0]))
+            N.append(k if k @ ((u + v) / 2 - c) > 0 else -k)
+        k = sum(N)
+        out.append(k / max(.5, (k @ N[0])))
+    for i in range(n if closed else n - 1):
+        j = (i + 1) % n
+        for (r0, y0), (r1, y1) in (((wide, 0), (lip, ridge)), ((lip, ridge), (0, inner))):
+            q = [(*(P[k] + out[k] * r), y) for k, r, y in ((i, r0, y0), (j, r0, y0), (j, r1, y1), (i, r1, y1))]
+            q = [(x, y, z) for x, z, y in q]
+            h = (out[i] + out[j]) / 2 * (1 if y1 > y0 else -1)
+            L = math.dist(P[i], P[j]) / 64
+            FI.side(m, s, *q, (0, 0, L, .2), (h[0] * .7, 1, h[1] * .7))
+
+
+def portal(pic, w, h, sill=True, outdoors=True):
+    """A way in: a round-shouldered opening in a cushion of plaster, with a slab of slate to step on."""
     m = Mesh()
-    gl = Image.new("RGB", (64, 64), (34, 40, 48))
-    d = ImageDraw.Draw(gl)
-    d.polygon([(0, 40), (40, 0), (64, 0), (0, 64)], fill=(58, 72, 86))
-    d.line((32, 0, 32, 64), fill=(92, 70, 48), width=4), d.line((0, 30, 64, 30), fill=(92, 70, 48), width=4)
-    M.face(m, m.skin("smallpane", gl), -w / 2, 0, w / 2, h, .6)
-    t = m.skin("lintel", F_.dyed("rough_wood", (112, 82, 56), 64, 32))
-    s = m.skin("shut%d" % shut[0], F_.dyed("wooden_panels", shut, 32, 64, (0, 0, .5, 1), contrast=1.2))
-    M.bar(m, t, -w / 2 - 8, 0, h, w / 2 + 8, 6, h + 8, "nstb"), M.bar(m, t, -w / 2 - 6, 0, -5, w / 2 + 6, 8, 0, "nstb")
-    for q in (-1, 1):
-        x0, x1 = sorted((q * w / 2, q * (w / 2 + 17)))
-        M.bar(m, s, x0, 0, 0, x1, 3, h, "newt", 32)
+    s = m.skin("limewash", pic)
+    A = FI.arch(w - 2, h, 17, 6)
+    P = [(w / 2 - 1, 0), *A, (1 - w / 2, 0)]
+    funnel(m, s, P, 15, 7, 6, 4, closed=False)
+    FI.reveal(m, s, P, -6, 4)
+    for a, b in zip(A, A[1:]):
+        FI.side(m, s, (b[0], -6, b[1]), (a[0], -6, a[1]), (a[0], -6, h + 1), (b[0], -6, h + 1), (0, 0, .2, .2), (0, -1, 0))
+    if sill:
+        FI.threshold(m, m.skin("slab", F_.dyed("rustic_stone_wall", (118, 122, 128), 64, 64, keep=.1, contrast=.4)), w, 6)
+    m.eyes = [(x, y, z) for x in (-w / 3, 0, w / 3) for y in (24, -20) for z in (30, h - 34)]
+    if not outdoors:
+        m.sun = .34
     return m
 
 
-def housedoor(rgb=(58, 96, 116), w=56, h=104):
+def pineframe(w, h, sill=True):
+    """The same from inside the room: posts of pine under a log whose ends are cut slanting."""
     m = Mesh()
-    M.face(m, m.skin("doorleaf%d" % rgb[0], F_.dyed("rough_pine_door", rgb, 64, 128, contrast=1.1)), -w / 2, 0, w / 2, h, 1.2)
-    t = m.skin("lintel", F_.dyed("rough_wood", (112, 82, 56), 64, 32))
-    M.bar(m, t, -w / 2 - 9, 0, h, w / 2 + 9, 7, h + 11, "nstb")
+    s = m.skin("pine", F_.dyed("rough_wood", (164, 124, 82), 64, 128, keep=.15, contrast=.7))
+    t = m.skin("pineh", m.skins["pine"].rotate(90, expand=True))
+    X = w / 2 - 2
     for q in (-1, 1):
-        x0, x1 = sorted((q * w / 2, q * (w / 2 + 7)))
-        M.bar(m, t, x0, 0, 0, x1, 6, h, "new")
+        a, b = sorted((q * X, q * (X + 10)))
+        FI.block(m, s, FI.rect(a, 0, b, h - 2), 4, 1.5, 96)
+    FI.block(m, t, [(-X - 12, h - 3), (X + 12, h - 3), (X + 22, h + 5), (X + 18, h + 12), (-X - 18, h + 12), (-X - 22, h + 5)], 7, 2, 96)
+    FI.reveal(m, s, [(X, 0), (X, h - 3), (-X, h - 3), (-X, 0)], -5, 4)
+    if sill:
+        FI.threshold(m, m.skin("slab", F_.dyed("rustic_stone_wall", (118, 122, 128), 64, 64, keep=.1, contrast=.4)), w, 5, 7)
+    m.eyes = [(x, y, z) for x in (-w / 3, 0, w / 3) for y in (24, -20) for z in (30, h - 34)]
+    m.sun = .34
+    return m
+
+
+def window(shut=(58, 96, 116), pic=None, state="open", w=38, h=56):
+    """Small window at the bottom of a funnel in a thick wall, on a sill of slate. state: open, half or shut."""
+    m = Mesh()
+    gl = Image.new("RGB", (64, 64), (34, 40, 48))
+    d = ImageDraw.Draw(gl)
+    d.polygon([(0, 0), (40, 0), (0, 46)], fill=(66, 78, 92))
+    for a, b in (((29, 0), (34, 63)), ((0, 20), (63, 24)), ((0, 42), (63, 46))):
+        d.rectangle((*a, *b), fill=(150, 118, 84))
+    d.rectangle((0, 0, 63, 63), outline=(150, 118, 84), width=4)
+    c = "%d_%d" % (shut[0], shut[1])
+    b = m.skin("board" + c, F_.dyed("rough_pine_door", shut, 32, 64, contrast=1.1))
+    if state != "shut":
+        M.face(m, m.skin("pane", gl), -w / 2, 0, w / 2, h, .8)
+    funnel(m, m.skin("limewash", pic or limewash((208, 200, 184))), [(-w / 2, 0), (-w / 2, h), (w / 2, h), (w / 2, 0)], 11, 5, 5, 1)
+    m.board(m.skin("slab", F_.dyed("rustic_stone_wall", (118, 122, 128), 64, 64, keep=.1, contrast=.4)), -w / 2 - 6, 0, -4, w / 2 + 6, 10, 0, "ntew", 64)
+    for q in (-1, 1):
+        if state == "shut":
+            M.face(m, b, min(0, q * w / 2), 0, max(0, q * w / 2), h, 1.5)
+        elif state == "open" or q < 0:
+            a, e = sorted((q * (w / 2 + 11), q * (w / 2 + 11 + w * .5)))
+            m.board(b, a, 0, 0, e, 3, h, "newt", 64)
+        else:
+            M.face(m, b, 0, 0, w / 2, h, 1.6)
+    return m
+
+
+def coping(L):
+    """Slate on the edge of a wall that ends higher than the zone behind it: only what one sees from the front and from above, so that nothing hangs in the sky for those behind."""
+    m = Mesh()
+    s = m.skin("slab", F_.dyed("rustic_stone_wall", (118, 122, 128), 64, 64, keep=.1, contrast=.4))
+    x, u = L / 2, L / 64
+    FI.side(m, s, (x, 3, -9), (-x, 3, -9), (-x, 3, 1), (x, 3, 1), (0, .1, u, .26), (0, 1, 0))                 # no underside: from the side it would be a rod in the sky
+    FI.side(m, s, (x, 3, 1), (-x, 3, 1), (-x, -9, 2), (x, -9, 2), (0, .5, u, .7), (0, .1, 1))
+    m.sun = .9
+    return m
+
+
+def housedoor(rgb=(58, 96, 116), pic=None, w=60, h=106):
+    """A front door that stays shut: boards under a round shoulder of plaster, an iron ring, a slab before it."""
+    m = Mesh()
+    s = m.skin("limewash", pic or limewash((208, 200, 184)))
+    M.face(m, m.skin("doorleaf%d" % rgb[0], F_.dyed("rough_pine_door", rgb, 64, 128, contrast=1.1)), -w / 2, 0, w / 2, h, 1)
+    A = FI.arch(w, h, 17, 6)
+    funnel(m, s, [(w / 2, 0), *A, (-w / 2, 0)], 14, 7, 6, 1.2, closed=False)
+    FI.block(m, m.skin("slab", F_.dyed("rustic_stone_wall", (118, 122, 128), 64, 64, keep=.1, contrast=.4)), FI.rect(-w / 2 - 14, 0, w / 2 + 14, 6), 20, 1.5)
+    m.board("slab", -w / 2 - 13, 0, 5.5, w / 2 + 13, 18.5, 6, "t", 64)
+    k = m.skin("ring", F_.dyed("rusty_painted_metal", (60, 58, 56), 32, 32))
+    m.board(k, w * .26, 1, 48, w * .26 + 5, 4, 57, "newtb", 64)
     return m
 
 
