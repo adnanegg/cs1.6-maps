@@ -8,7 +8,8 @@
 > `de_updraft` is new and released; its source and `skyland.py` are on `to-test`.
 > `de_moonbase` is the newest, released the same way; its source and `lunar.py` are on `to-test`. 
 > `de_tidemark` came after it (a harbour with a tide), released the same way; its source, `tide.py` and the new checks are on `to-test`. The owner does not want bombsites stacked above each other.
-> `de_fathom` is the newest (a station under water with glass tunnels that flood), released the same way; its source and `deep.py` are on `to-test`. Calculated: every view above 100 fps in the slowest 1 %. Not yet measured in the original game.
+> `de_yesterday` is the newest (one town twice, in 1920 and today, joined by doorways through time), released the same way; its source, `eras.py`, `silk.py` and `lab/eras.py` are on `to-test`. Calculated: every view above 100 fps in the slowest 1 %. Not yet measured in the original game.
+> `de_fathom` came before it (a station under water with glass tunnels that flood), released the same way; its source and `deep.py` are on `to-test`. Calculated: every view above 100 fps in the slowest 1 %. Not yet measured in the original game.
 
 Read this first, then [ONBOARDING.md](ONBOARDING.md) (how everything works, the owner's rules, traps). This file says **where the work stopped** and what comes next.
 
