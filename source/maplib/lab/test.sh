@@ -21,6 +21,7 @@ if [ "${2:-}" = full ] || [ "$KEY" != "$(cat "$B/bots.key" 2>/dev/null)" ]; then
 else
     say bots "nothing changed that a player can touch: $(head -1 "$B/test_play.txt" 2>/dev/null) last time"
 fi
+L=$(python3 maplib/lab/precache.py build "$M" 2>&1 | tail -1); say models "${L#*: }"; case "$L" in *"TOO MANY"*|*"COULD NOT"*|"") BAD=1 ;; *"model places taken"*) ;; *) BAD=1 ;; esac      # the original game crashes above 512
 python3 maplib/lab/walks.py "$M" > "$B/test_walks.txt" 2>&1; say walks "$(tail -1 "$B/test_walks.txt")"; grep -q ", 0 did not arrive" "$B/test_walks.txt" || { grep FAIL "$B/test_walks.txt" | cut -c1-150; BAD=1; }
 python3 maplib/lab/descend.py "$M" > "$B/test_ladders.txt" 2>&1; L=$(tail -1 "$B/test_ladders.txt"); say ladders "${L#*: }"; case "$L" in *" ladders, 0 that"*) ;; *) BAD=1 ;; esac
 if [ -f "$B/placed.npz" ]; then

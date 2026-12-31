@@ -264,9 +264,10 @@ def _rle(vals):
     return out
 
 
-def write(mesh, path, name, shift=(0, 0, 0)):
+def write(mesh, path, name, shift=(0, 0, 0), boxes=False):
     """Save the mesh. `shift` is added to every point: it decides where the entity's origin sits.
-    A list of meshes with the same skins and bones becomes one file; the entity's `body` chooses which one is shown."""
+    A list of meshes with the same skins and bones becomes one file; the entity's `body` chooses which one is shown.
+    boxes: one sequence per body (the entity's `sequence` = its `body`), all with the same movement but each with the box of its own body: the engine leaves out what is not in view by that box."""
     shift = np.array(shift, float)
     bodies, mesh = (mesh, mesh[0]) if isinstance(mesh, list) else ([mesh], mesh)
     skins = [k for k in mesh.skins if any(k in q.strips for q in bodies)]
@@ -333,9 +334,15 @@ def write(mesh, path, name, shift=(0, 0, 0)):
         heads.append(struct.pack("<6H", *offs))
     assert base + len(data) < 65000, "animation too long"
     anim_at = put(b"".join(heads) + data)
-    seq = struct.pack("<32sf10i3f2i", b"idle", mesh.fps, 1, 0, 0, 0, 0, F, 0, 0, 0, 0, 0, 0, 0, 0, 0) + struct.pack("<6f", *lo, *hi)
-    seq += struct.pack("<2i2i2f2fi", 1, anim_at, 0, 0, 0, 0, 0, 0, 0) + struct.pack("<5i", 0, 0, 0, 0, 0)
-    assert len(seq) == 176, len(seq)
+    ranges = [(lo, hi)]
+    if boxes:
+        own = [np.array([c[0] for v in q.strips.values() for s in v for c in s] or [(0, 0, 0)]) + shift for q in bodies]
+        ranges = [(p.min(0) - (10 if mesh.anims else 2), p.max(0) + (10 if mesh.anims else 2)) for p in own]
+    seq = b""
+    for i, (a, z) in enumerate(ranges):
+        seq += struct.pack("<32sf10i3f2i", b"idle%d" % i if i else b"idle", mesh.fps, 1, 0, 0, 0, 0, F, 0, 0, 0, 0, 0, 0, 0, 0, 0) + struct.pack("<6f", *a, *z)
+        seq += struct.pack("<2i2i2f2fi", 1, anim_at, 0, 0, 0, 0, 0, 0, 0) + struct.pack("<5i", 0, 0, 0, 0, 0)
+    assert len(seq) == 176 * len(ranges), len(seq)
     seq_at = put(seq)
     grp_at = put(struct.pack("<32s64s2i", b"default", b"", 0, 0))
     # body parts
@@ -373,7 +380,7 @@ def write(mesh, path, name, shift=(0, 0, 0)):
         body.append(0)
     struct.pack_into("<4si64si", body, 0, b"IDST", 10, name.encode(), len(body))
     struct.pack_into("<15f", body, 76, 0, 0, 0, *lo, *hi, *([0] * 6))
-    struct.pack_into("<27i", body, 136, 0, nb, bone_at, 0, bone_at, 1, box_at, 1, seq_at, 1, grp_at, len(skins), tex_at, first, len(skins), 1, ref_at, count, bp_at, 0, bp_at, 0, 0, 0, 0, 0, 0)
+    struct.pack_into("<27i", body, 136, 0, nb, bone_at, 0, bone_at, 1, box_at, len(ranges), seq_at, 1, grp_at, len(skins), tex_at, first, len(skins), 1, ref_at, count, bp_at, 0, bp_at, 0, 0, 0, 0, 0, 0)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(body)
     return mesh.count() if len(bodies) == 1 else [q.count() for q in bodies]

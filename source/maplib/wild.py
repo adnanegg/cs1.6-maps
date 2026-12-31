@@ -553,9 +553,15 @@ class Wild(Big):
                 key = ("wood", int((q[1] + HALF) // size), int((q[2] + HALF) // size))
             sectors.setdefault(key, []).append(q)
         order = sorted(sectors)
+        # The original game has 512 places for models, its own 175 and all brush models included, and crashes beyond (lab/precache.py): neighbouring sectors share a file, each with its own four bodies.
+        packs = []
+        for kind in ("house", "wood"):
+            ks = [k for k in order if k[0] == kind]
+            n = min(8, math.ceil(len(order) / getattr(self, "files", 90)))
+            packs += [ks[i:i + n] for i in range(0, len(ks), n)]
         rooms = {key: [self.hideout() for _ in range(4)] for key in order}
         global JOB
-        JOB = lambda q: self.sector(q, sectors[q], rooms[q], sun, table)  # noqa: E731
+        JOB = lambda ks: self.pack_sectors(ks, [self.sector(q, sectors[q], rooms[q], sun, table) for q in ks])  # noqa: E731
         total, plan = np.zeros(4, int), []
         inner, rooms_ = getattr(self, "lod_inner", 0), getattr(self, "lod_rooms", 900)       # w.lod_inner: from here on also things in rooms show their simpler version; w.lod_rooms: and from here on nothing
 
@@ -579,16 +585,16 @@ class Wild(Big):
             return [(x + u * c - v * s, y + u * s + v * c, z + max(12, hi[2] * k * t)) for u, v in uv for t in ((.15, .55, .95) if hi[2] * k > 60 else (.8,))]
 
         with get_context("fork").Pool(4) as pool:
-            for key, (name, n) in zip(order, pool.imap(_job, order)):
+            for key, name, n, first in ((k, name, n, 4 * i) for ks, (name, ns) in zip(packs, pool.imap(_job, packs)) for i, (k, n) in enumerate(zip(ks, ns))):
                 inside = key[0] == "house"
                 total += n
-                self.models[name], self.used[name] = n, 4
+                self.models[name], self.used[name] = n, self.used.get(name, 0) + 4
                 for body, (lo, hi) in enumerate(((0, inner or rooms_), (inner, rooms_), (0, cover), (far, 1e6)) if inside else ((0, near), (near, far), (0, cover), (far, 1e6))):
                     if not n[body] or inside and body > bool(inner):
                         continue
                     pts = [p for q in sectors[key] if (q[0][2] == "cover") == (body == 2) or body == 1 and q[0][1] for p in points(q)]
                     at = rooms[key][body]
-                    self.m.ent("cycler_sprite", model=f"models/{self.name}/{name}.mdl", origin=at, angles="0 0 0", framerate=1, body=body)      # env_sprite would forget its body
+                    self.m.ent("cycler_sprite", model=f"models/{self.name}/{name}.mdl", origin=at, angles="0 0 0", framerate=1, body=first + body, sequence=first + body)      # env_sprite would forget its body
                     plan.append({"at": at, "pts": pts, "near": lo, "far": hi, "spread": 0 if inside else 150})
         reach = {"flock": 4000, "butterfly": 900, "perch": 1500}
         for i, (name, q, x, y, z, yaw, anim) in enumerate(self.moving):       # animals: each one has its own file, because its points are stored from its room
@@ -606,7 +612,7 @@ class Wild(Big):
         if getattr(self, "dive", None) is not None:
             (self.out / "dive.json").write_text(json.dumps(self.dive))
         (self.out / "lod.json").write_text(json.dumps(plan, default=float))
-        print(f"jungle: {len(self.plants)} plants and things in {len(sectors)} sectors, triangles near / far / cover / horizon {total}", self.count_plants, len(self.trees), "giants,", len(self.moving), "moving")
+        print(f"jungle: {len(self.plants)} plants and things in {len(sectors)} sectors and {len(packs)} files, triangles near / far / cover / horizon {total}", self.count_plants, len(self.trees), "giants,", len(self.moving), "moving")
 
     def hideout(self):
         """Place for one more origin: a closed little room under the ground, all of sky, so that its model gets the light of the sun."""
@@ -692,10 +698,19 @@ class Wild(Big):
                         P = P + off - at[body]
                         bn = [(0 if c[4] == 0 or body & 1 else 1 + (n + c[4]) % 4) for c in s]
                         dst.append([(tuple(q), table[l], c[2], c[3], w) for q, l, c, w in zip(P, b, s, bn)])
+        return out
+
+    def pack_sectors(self, keys, sectors):
+        """One file with the bodies of several sectors, four each."""
+        out = [M for q in sectors for M in q]
+        for M in out[1:]:
+            for sk, img in M.skins.items():
+                out[0].skins.setdefault(sk, img)
         for M in out[1:]:
             M.skins = out[0].skins
-        name = "_".join(str(v) for v in key)
-        return name, np.array(mdl.write(out, self.out / "models" / self.name / f"{name}.mdl", name))
+        name = "_".join(str(v) for v in keys[0])
+        n = np.array(mdl.write(out, self.out / "models" / self.name / f"{name}.mdl", name, boxes=True))
+        return name, n.reshape(len(keys), 4)
 
     def crowns(self):
         """Hidden blocks high in the trees that throw the dappled shade."""

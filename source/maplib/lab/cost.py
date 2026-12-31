@@ -16,13 +16,14 @@ b = Bsp(next(B.glob("*.bsp")))
 
 
 def model(p):
-    """(triangles of every body, box)"""
+    """(triangles of every body, box of every sequence)"""
     d, out = p.read_bytes(), []
     nb, ob = struct.unpack_from("<2i", d, 204)
     for i in range(nb):
         nm, _, mi = struct.unpack_from("<3i", d, ob + 76 * i + 64)
         out.append([sum(struct.unpack_from("<i", d, struct.unpack_from("<2i", d, mi + 112 * k + 72)[1] + 20 * j)[0] for j in range(struct.unpack_from("<i", d, mi + 112 * k + 72)[0])) for k in range(nm)])
-    return out, np.array(struct.unpack_from("<6f", d, 88))
+    ns, os_ = struct.unpack_from("<2i", d, 164)
+    return out, [np.array(struct.unpack_from("<6f", d, os_ + 176 * i + 96)) for i in range(ns)]
 
 
 lib, E = {}, []
@@ -33,7 +34,7 @@ for e in b.ents:
             lib[f] = model(f)
         t, box = lib[f]
         o, k = np.array([float(v) for v in e["origin"].split()]), int(e.get("body", 0))
-        E.append((f.name, sum(q[k % len(q)] for q in t), np.tile(o, 2) + box, b.leaf(o)))
+        E.append((f.name, sum(q[k % len(q)] for q in t), np.tile(o, 2) + box[int(e.get("sequence", 0)) % len(box)], b.leaf(o)))
         if b.leaves[E[-1][3]][0] == -2:
             print("origin inside something:", f.name, o)
 size, tex = sum(f.stat().st_size for f in lib), sum(struct.unpack_from("<i", f.read_bytes(), 180)[0] for f in lib)

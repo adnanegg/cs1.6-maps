@@ -27,7 +27,7 @@ Slowest 1 % of the frames at the heaviest view, 10 bots. "Measured" is the origi
 | `de_hanoi` | done | 101 | 81, before the rebuild | |
 | `de_corsair` | open | 93 | 54, before the rebuild | no town: huts, ships, caves. Look first at what needs it |
 | `de_updraft` | done | 115 | 104, before the rebuild | |
-| `de_yesterday` | open | 110 | never | two styles, 1920 and today |
+| `de_yesterday` | open | 109 | never | two styles, 1920 and today. Crashed the original game while loading until the rebuild with shared model files (next to be confirmed there) |
 | `de_opal` | open | 123 | 114 | homes cut into the hill. Look first at what needs it |
 | `de_pripyat` | open | 89 | 104 | concrete blocks: doorways, windows, shut doors; roofs stay flat |
 | `de_condemned` | open | 110 | never | the same as Pripyat |
@@ -75,6 +75,7 @@ What went wrong on the first maps, so that it does not happen again:
 | Old models were put into `build/` for a "before" picture while the test ran | `lab/oldnew.sh` does it in a folder of its own |
 | "Before" pictures with the new models seemed full of floating things | the same |
 | An invisible block stood on a ramp after a change elsewhere | `lab/phantom.py`, part of `test.sh`; cure `lab/clip.sh $M` |
+| `de_yesterday` (528) and `de_hanoi` (518) crashed the original game while loading: it has 512 places for models, about 175 of them its own, and the brush models count too. Our engine allows more, so all tests passed | neighbouring sectors share a file (`wild.pack_sectors`, `w.files` = 90): 405 and 341 now, the same triangles; `lab/precache.py` counts them in the running server and `test.sh` fails above 460. `de_fathom` (452) is the fullest of the others |
 | Skirtings and beams of the rooms were drawn for those in the street (91 instead of 101 fps) | they now belong to the rooms (`w.indoor`); a frame or a window that only the upper floors have gets a leaner version (`hanoi.window(high=True)`) |
 | A steel post stood in the middle of a gate | the opening lay under two houses and a window; `finish.py` now joins all pieces |
 | Frames in the slits where a stair meets the upper floor | `make()` returns `False` for them; `props.py` finds the rest |
