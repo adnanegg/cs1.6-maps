@@ -31,6 +31,7 @@ class Flow:
         self.lo, self.hi = np.array([q[0] for q in a]), np.array([q[1] for q in a])
         self.mid, self.size = (self.lo + self.hi) / 2, np.prod(self.hi[:, :2] - self.lo[:, :2], 1)
         self.to = [[at[j] for j in q[5] if j in at] for q in a]
+        self.leap = {(i, j) for i, t in enumerate(self.to) for j in t if (np.maximum(self.lo[i], self.lo[j]) - np.minimum(self.hi[i], self.hi[j]))[:2].max() > 600}      # time doors: one step, however far apart the towns lie
         self.fro = [[] for _ in a]
         for i, t in enumerate(self.to):
             for j in t:
@@ -58,7 +59,7 @@ class Flow:
             if d > D[i]:
                 continue
             for j in (self.fro if back else self.to)[i]:
-                w = d + float(np.linalg.norm(self.mid[j] - self.mid[i]))
+                w = d + (90 if (i, j) in self.leap or (j, i) in self.leap else float(np.linalg.norm(self.mid[j] - self.mid[i])))
                 if w < D[j]:
                     D[j] = w
                     heapq.heappush(H, (w, j))

@@ -168,6 +168,15 @@ class Bsp:
                 for q in near:
                     if abs(p[2] - q[2]) > STEP:
                         graph[p].append((q, abs(p[2] - q[2]) / 180 + 0.3))
+        to = {e.get("targetname"): [float(v) for v in e["origin"].split()] for e in self.of("info_teleport_destination")}
+        for e in self.of("trigger_teleport"):                                     # time doors: whoever touches one stands in the other town
+            a, b = self.bounds(e)
+            x, y, z = to[e["target"]]
+            there = min((n for n in graph if abs(n[0] - x) < 24 and abs(n[1] - y) < 24 and abs(n[2] - z) < 24), key=lambda n: math.dist(n, (x, y, z)), default=None)
+            if there:
+                for n in graph:
+                    if a[0] - 15 <= n[0] <= b[0] + 15 and a[1] - 15 <= n[1] <= b[1] + 15 and a[2] - 70 <= n[2] <= b[2]:
+                        graph[n] = [(there, .05)]
         return graph
 
     @staticmethod

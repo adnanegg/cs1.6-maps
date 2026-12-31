@@ -109,6 +109,7 @@ class Checker:
         for k in range(0, len(order), 20000):
             o = order[k:k + 20000]
             hit = np.flatnonzero(self.b.sees(p[i[o], 1:], p[j[o], 1:]))
+            hit = hit[self.b.sees(p[i[o[hit]], 1:], p[j[o[hit]], 1:], step=3)] if len(hit) else hit    # the coarse steps jump over thin walls
             if len(hit):
                 o = o[hit[0]]
                 print(f"longest sight line {dist[o]:.0f}: {p[i[o], 1:].astype(int)} to {p[j[o], 1:].astype(int)}")

@@ -1,3 +1,29 @@
+diff --git a/regamedll/dlls/bot/cs_bot_learn.cpp b/regamedll/dlls/bot/cs_bot_learn.cpp
+index e68a77a..3c56f8a 100644
+--- a/regamedll/dlls/bot/cs_bot_learn.cpp
++++ b/regamedll/dlls/bot/cs_bot_learn.cpp
+@@ -214,6 +214,21 @@ bool CCSBot::LearnStep()
+ 					break;
+ 			}
+ 
++			// islands: go on from every start and every teleport exit that has no node yet
++			static const char *seeds[] = { "info_teleport_destination", "info_player_start", "info_player_deathmatch" };
++			for (int k = 0; k < 3 && !m_currentNode; k++)
++			{
++				CBaseEntity *e = nullptr;
++				while (!m_currentNode && (e = UTIL_FindEntityByClassname(e, seeds[k])))
++				{
++					Vector sp = e->pev->origin, sn;
++					sp.x = SnapToGrid(sp.x);
++					sp.y = SnapToGrid(sp.y);
++					if (GetGroundHeight(&sp, &sp.z, &sn) && !CNavNode::GetNode(&sp))
++						m_currentNode = new CNavNode(&sp, &sn);
++				}
++			}
++
+ 			if (!m_currentNode)
+ 			{
+ 				// all seeds exhausted, sampling complete
 diff --git a/regamedll/dlls/client.cpp b/regamedll/dlls/client.cpp
 index daee11d..75f0ec0 100644
 --- a/regamedll/dlls/client.cpp

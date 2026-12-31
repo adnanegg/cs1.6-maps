@@ -360,8 +360,20 @@ def fin(m, letter, arrow, v0):
     p.letter("fin" + letter, painted(letter, (238, 232, 214), .19, 4), 14, 25, 5.4)
 
 
+def clockhand(m, letter, arrow, v0):
+    """Yesterday: the hour hand of the town clock, its round eye carries the letter"""
+    p = Pen(m, arrow, v0)
+    k, e = m.skin("handblack", F_.dyed("rusty_painted_metal", (38, 38, 40), 64, 64, contrast=.5)), m.skin("handedge", F_.dyed("rusty_painted_metal", (150, 118, 58), 32, 32, contrast=.5))
+    c = m.skin("handeye", F_.dyed("white_rough_plaster", (228, 218, 192), 64, 64, keep=.1, contrast=.4))
+    disc = lambda s0, r, n=14: [(s0 + r * math.cos(i / n * math.tau), r * math.sin(i / n * math.tau)) for i in range(n)]  # noqa: E731
+    p.plate(k, e, [(-12, -3.5), (24, -4.5), (24, 4.5), (-12, 3.5)], 2, 6, 60)
+    p.plate(k, e, [(20, 0), (27, -10), (33, -14), (39, -10), (56, 0), (39, 10), (33, 14), (27, 10)], 2, 6, 60)        # the spade at its end
+    p.plate(k, e, disc(-31, 20), 2, 6, 60), p.plate(c, c, disc(-31, 16), 6, 6.8, 60)
+    p.letter("hand" + letter, painted(letter, (36, 32, 34), .19, 5), -31, 24, 7.3)
+
+
 # map: the thing, how long it is, how wide, whether it needs its length in height when it points up
-KIND = {"fathom": (fin, 106, 40, 1), "tidemark": (rope, 106, 36, 1), "moonbase": (tape, 104, 36, 1), "venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0), "updraft": (vane, 98, 38, 1)}
+KIND = {"yesterday": (clockhand, 108, 42, 1), "fathom": (fin, 106, 40, 1), "tidemark": (rope, 106, 36, 1), "moonbase": (tape, 104, 36, 1), "venezia": (oar, 116, 28, 1), "hanoi": (arm_of_signal, 102, 36, 1), "medina": (tiles, 102, 40, 1), "corsair": (pennant, 100, 38, 1), "opal": (tin, 92, 38, 1), "lofoten": (plank, 74, 34, 0), "pripyat": (stencil, 84, 42, 0), "updraft": (vane, 98, 38, 1)}
 
 
 def make(name):

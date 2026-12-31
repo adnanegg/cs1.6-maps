@@ -14,9 +14,11 @@ The first run (`RESULTS.md`) showed that some maps are far too slow. It took sin
 
 ## Part 1: the spots (most important)
 
-**What is left after the big test (`results/RESULTS.md`), in this order:** `de_fathom`, `de_moonbase` and `de_tidemark` (never measured), then the rebuilt `de_venezia`, `de_corsair`, `de_hanoi` and `de_medina` (made lighter after that test, same views plus the new 8 and 9), then `de_updraft` (only its winds changed). `de_aztec` once more in the same session as a yardstick. The other maps have not changed.
+**What is left after the big test (`results/RESULTS.md`), in this order:** `de_yesterday`, `de_fathom`, `de_moonbase` and `de_tidemark` (never measured), then the rebuilt `de_venezia`, `de_corsair`, `de_hanoi` and `de_medina` (made lighter after that test, same views plus the new 8 and 9), then `de_updraft` (only its winds changed). `de_aztec` once more in the same session as a yardstick. The other maps have not changed.
 
 **`de_updraft`:** two of its three rising winds (x -1152 y 557 and x 2099 y -1382) were set anew. Run into each from the south, and once more with a jump at the edge: you should come down on the roof without losing health.
+
+**`de_yesterday`**, one town in two times, joined by doorways with a misty picture in them. First walk through each of the five, both ways: does the view turn straight ahead without a jolt, does anyone get stuck when three players rush through together, or when somebody stands on the exit? They are at (x, y) -1200 -1157, 48 -1085, 1232 -1173, -1104 1027 and 432 1091. Then blow open the cracked wall in the mill passage of 1920 (x 294 y -1318): the same wall today (x 294 y 2138) must be gone, and both must stand again in the next round. Today's wall alone must take no damage.
 
 **`de_fathom`**, a station under water. Test the views first with all glass whole. Then note what does not work: stand in the west tunnel (x -1056 y -768 z -136), shoot a pane: does the water come up inside within ten seconds, can you swim out through the hole and up into the bell of air (x -1126 y 0, its mouth at z -130) and breathe there? Come up in the pool of A (x -448 y 1715), of B (x 2010 y -1395) and of the dock (x -2138 y -1434) and climb out by the ladders. Is the tunnel dry again in the next round?
 
@@ -24,7 +26,7 @@ The first run (`RESULTS.md`) showed that some maps are far too slow. It took sin
 
 **Then `de_tidemark`**, where the sea comes in. The water starts to rise 45 seconds into the round, is up after 25 more, stays for a minute and runs out again. Test the views twice: with the sea out and with the sea in (say which). Also note: does the water rise in the second and third round too (a new round starts with the sea running out), do the two floating bridges carry a player up without hurting them (stand at x 0 y 1170 at 40 seconds), can you wade over the sand at high water with the head above it, swim in through the west door of the mill (x 1466 y -614) and come up the well in the fort (x -38 y 474).
 
-`spots.csv` has 112 views: 15 maps, each with 6 heavy ones and a typical one, `de_hanoi`, `de_venezia` and `de_corsair` two more and `de_medina` one more. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
+`spots.csv` has 119 views: 16 maps, each with 6 heavy ones and a typical one, `de_hanoi`, `de_venezia` and `de_corsair` two more and `de_medina` one more. x, y, z is the **eye** (not the feet), yaw 0 = east, 90 = north, pitch 0. The heavy ones were calculated, so a really worse direction nearby is worth a note.
 
 At each view:
 

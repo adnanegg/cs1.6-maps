@@ -1,0 +1,18 @@
+de_yesterday: work by others
+
+Models, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/) unless noted, simplified and recoloured:
+- "Old 0-4-0 Steam Locomotive" by Steve Emfore, CC-BY-4.0, https://sketchfab.com/3d-models/old-0-4-0-steam-locomotive-c42f25796d924a15a77c37f88c5a958f (simplified)
+- "Ford Model T by Rob Mikelsons" by Libau Media, CC-BY-4.0, https://sketchfab.com/3d-models/ford-model-t-by-rob-mikelsons-9a98f2b8b71246b7bdd903e187bee20f (simplified)
+- "RUSTY TRUCK" by randombug, CC-BY-4.0, https://sketchfab.com/3d-models/rusty-truck-0e44906698d74142a58cd90addbba927 (simplified)
+- "Hand Cart" by eb78, CC-BY-4.0, https://sketchfab.com/3d-models/hand-cart-46f64ce7a6614bf7b59e887d58bcbffa (simplified)
+- "Rowing boat" by MZandi, CC-BY-4.0, https://sketchfab.com/3d-models/rowing-boat-dca2758ef53e424c976a6854e06b2ebd (simplified)
+- "Persian Rug" by Nicholas Record, CC-BY-4.0, https://sketchfab.com/3d-models/persian-rug-fe13eecfc9b8405dab1fe76c5dd28a4c (simplified)
+- "Realistic Small Furnace | Game Ready HQ Prop" by GAMICO, CC-BY-4.0, https://sketchfab.com/3d-models/realistic-small-furnace-game-ready-hq-prop-2f5d5647fc3a413ea195934209bfa983 (simplified)
+
+Textures, crates, furniture and sky: Poly Haven (https://polyhaven.com), CC0.
+
+Sounds: clips marked CC0 in ESC-50 by K. J. Piczak (https://github.com/karolpiczak/ESC-50), made from:
+- general birdsong.wav (http://www.freesound.org/people/keweldog/sounds/223127/) by keweldog [CC0]
+- binaural-birds-06-05-2013.flac (http://www.freesound.org/people/dwareing/sounds/187769/) by dwareing [CC0]
+- bird chirps4.wav (http://www.freesound.org/people/keweldog/sounds/182795/) by keweldog [CC0]
+- Water droplets (http://www.freesound.org/people/l3ardoc/sounds/212604/) by l3ardoc [CC0]

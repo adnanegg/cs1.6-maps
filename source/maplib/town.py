@@ -164,7 +164,7 @@ class Town(Wild):
         self.box = snap(box)
         homes = [g.intersection(self.box) for g in voronoi_diagram(MultiPoint([q[:2] for q in self.quarters]), envelope=self.box).geoms] if len(self.quarters) > 1 else []
         near = unary_union([a.poly for a in self.areas2])                      # houses are only divided where somebody sees it
-        homelines = [h.exterior.intersection(near.buffer(26, join_style=2)) for h in homes if not h.is_empty]
+        homelines = [h.exterior.intersection(near.buffer(getattr(self, 'house_deep', 26), join_style=2)) for h in homes if not h.is_empty]
         lines = [self.box.exterior, *[a.poly.exterior for a in self.areas2], *self.cuts, *[c.intersection(self.box) for c in homelines]]
         net = shapely.set_precision(unary_union(lines), 4)                      # a grid of 4 units: no slivers, and every crossing is a corner on both sides
         net = self.unbent(shapely.set_precision(unary_union(net), 4))

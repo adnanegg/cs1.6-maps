@@ -1,0 +1,2 @@
+hovering sign_M* * * * hangs on the wall of a house
+hovering mark_* * * * hangs on the wall of the hall

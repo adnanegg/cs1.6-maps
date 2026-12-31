@@ -1,0 +1,1 @@
+-sky 1.8 -ambient 0.055 0.058 0.062 -smooth 50
