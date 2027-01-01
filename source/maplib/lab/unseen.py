@@ -40,6 +40,7 @@ def leaves(b, P):
 
 
 def check(name, far=420):
+    # near > 0: the simpler version of the same things, which takes over within this distance on some maps (w.lod_near)
     B = ROOT / name / "build"
     raw = (B / f"{name}.bsp").read_bytes()
     L = [struct.unpack_from("<2i", raw, 4 + 8 * i) for i in range(15)]
@@ -48,7 +49,7 @@ def check(name, far=420):
     E = np.concatenate([F + (0, 0, 60), F + (0, 0, 36)])
     E = E[~b.solid(E)]
     LE = leaves(b, E)
-    plan, z = [q for q in json.loads((B / "lod.json").read_text()) if q["near"] == 0], np.load(B / "placed.npz")
+    plan, z = [q for q in json.loads((B / "lod.json").read_text()) if q["near"] < far], np.load(B / "placed.npz")
     P = [np.array(q["pts"], float) for q in plan]
     at = leaves(b, np.array([q["at"] for q in plan], float))
     whose = np.repeat(np.arange(len(P)), [len(p) for p in P])

@@ -66,8 +66,8 @@ class Bsp:
             n = self.nodes[n][1 if p[0] * q[0] + p[1] * q[1] + p[2] * q[2] >= q[3] else 2]
         return -n - 1
 
-    def contents(self, p, hull):
-        n = self.models[0][9 + hull]
+    def contents(self, p, hull, model=0):
+        n = self.models[model][9 + hull]
         while n >= 0:
             c = self.clips[n]
             q = self.planes[c[0]]
@@ -168,6 +168,15 @@ class Bsp:
                 for q in near:
                     if abs(p[2] - q[2]) > STEP:
                         graph[p].append((q, abs(p[2] - q[2]) / 180 + 0.3))
+        to = {e.get("targetname"): [float(v) for v in e["origin"].split()] for e in self.of("info_teleport_destination")}
+        for e in self.of("trigger_teleport"):                                     # time doors: whoever touches one stands in the other town
+            a, b = self.bounds(e)
+            x, y, z = to[e["target"]]
+            there = min((n for n in graph if abs(n[0] - x) < 24 and abs(n[1] - y) < 24 and abs(n[2] - z) < 24), key=lambda n: math.dist(n, (x, y, z)), default=None)
+            if there:
+                for n in graph:
+                    if a[0] - 15 <= n[0] <= b[0] + 15 and a[1] - 15 <= n[1] <= b[1] + 15 and a[2] - 70 <= n[2] <= b[2]:
+                        graph[n] = [(there, .05)]
         return graph
 
     @staticmethod

@@ -176,7 +176,7 @@ class Map:
     # side: top bottom north south east west, with "*" for the rest.
     # Scale ("wrap", times, n) wraps a label around an upright n-sided cylinder.
     def hull(self, points, tex, to=None):
-        faces = []
+        faces, seen = [], []
         for n, on in hull_faces(points):
             size = math.sqrt(dot(n, n))
             u = tuple(v / size for v in n)
@@ -184,7 +184,12 @@ class Map:
             side = (("west", "east"), ("south", "north"), ("bottom", "top"))[k][u[k] > 0]
             t = tex(u) if callable(tex) else tex.get(side, tex.get("*", "NULL")) if isinstance(tex, dict) else tex
             name, scale = t if isinstance(t, tuple) else (t, self.scales.get(t, 1))
-            faces.append(self.face(u, n, on, name, scale))
+            seen.append((u, n, on, name, scale))
+        tape = getattr(self, "tape", None)                                                       # drawn.py: a mesh shows these faces, the block keeps none. Scale 2 tells lod.py that this block does stop the eye
+        if tape and any((self.layer if to is None else to) is q for q in tape.layers):
+            took = tape.note([(u, on, name, scale) for u, n, on, name, scale in seen])
+            seen = [(u, n, on, "NULL", 2) if t else (u, n, on, name, scale) for t, (u, n, on, name, scale) in zip(took, seen)]
+        faces = [self.face(*q) for q in seen]
         (self.layer if to is None else to).append("{\n" + "\n".join(faces) + "\n}\n")
 
     def face(self, u, n, on, name, scale):

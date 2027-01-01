@@ -155,7 +155,7 @@ def keyhole(w, h, n=9):
     return [(w / 2, 0), *[(r * math.cos(t), spring + r * math.sin(t)) for t in a], (-w / 2, 0)]
 
 
-def door(col="blue", w=62, h=112, tile="zel_blue+green+ochre", trim="plaster"):
+def door(col="blue", w=62, h=112, tile="zel_blue+green+ochre", trim="plaster", step=0):
     """House door under a horseshoe arch, in a frame of cut tiles."""
     m = Mesh()
     d, T, P, W = use(m, "door_" + col), use(m, tile), use(m, trim), use(m, "wood")
@@ -191,9 +191,12 @@ def door(col="blue", w=62, h=112, tile="zel_blue+green+ochre", trim="plaster"):
     m.skins.pop(T)
     T2 = m.skin("frame" + tile, big)
     m.strips[T2] = m.strips.pop(T)
-    for x0, x1 in ((-X - 5, -X), (X, X + 5)):
-        bar(m, P, x0, 0, 0, x1, Y + 3, h + 5)
-    bar(m, P, -X, 0, h, X, Y + 3, h + 5)
+    from finish import block, rect
+    for q in ((-X - 6, 0, -X, h + 6), (X, 0, X + 6, h + 6), (-X, h, X, h + 6)):                 # moulding with broken edges
+        block(m, P, rect(*q), Y + 4, 1.8)
+    if step:
+        st = m.skin("step", F_.surface("stone_embedded_tiles", 64, 64, 1.0, part=(0, 0, .25, .25)))
+        bar(m, st, -X, 0, 0, X, 18, step, "newt")
     bar(m, W, -w / 2 - 6, 0, 0, w / 2 + 6, 10, 4, "newt")
     return m
 
@@ -242,7 +245,7 @@ def lantern(arm=26):
     """Brass lantern on an iron arm; its top hangs at z = 0."""
     m = Mesh()
     i = use(m, "iron")
-    q = A.thing("sk_lantern_b", 384, 26)
+    q = A.thing("sk_lantern_b", 200, 26)
     P = np.array([c[0] for v in q.strips.values() for s in v for c in s])
     c = (P.min(0) + P.max(0)) / 2
     top = P[:, 2].max()
@@ -334,7 +337,7 @@ def goods(seed, n=3, spices=True):
     return m
 
 
-def stall(L=120, D=54, col="band_red+sand", seed=1, step=0):
+def stall(L=120, D=54, col="band_red+sand", seed=1, step=0, sides=6):
     """Market stall: a sloping table of bowls under striped cloth. step 1 or -1 adds a crate on that side, the way up onto the roof."""
     m, r = Mesh(), random.Random(seed)
     w, c = use(m, "wood"), use(m, col)
@@ -366,8 +369,8 @@ def stall(L=120, D=54, col="band_red+sand", seed=1, step=0):
         for j, y in enumerate((18, 38)):
             z = 42 - 12 * (y - 4) / (D - 4)
             with m.at(x, y, z - .6, roll=-math.degrees(math.atan2(12, D - 4))):                          # the bowls lie flat on the slope
-                m.lathe(use(m, "clay"), [(7, 0), (12, 5), (11, 6)], 7)
-                m.lathe(use(m, "wool_" + cols[(i * 2 + j) % 6]), [(11, 5), (5, 11), (0, 15)], 7)
+                m.lathe(use(m, "clay"), [(7, 0), (12, 5), (11, 6)][:1 + (sides > 4) * 2] + [(11, 6)] * (sides < 5), sides)
+                m.lathe(use(m, "wool_" + cols[(i * 2 + j) % 6]), [(11, 5), (5, 11), (0, 15)] if sides > 4 else [(11, 5), (0, 15)], sides)
     return m
 
 
@@ -589,7 +592,7 @@ def wellhead():
     m.tube(w, [(0, -66, 104), (0, 66, 104)], 5, 8, 1, 40), m.tube(s, [(0, -14, 104), (0, 12, 104)], 6.4, 8, 3, 10)
     m.tube(i, [(0, 74, 104), (0, 84, 104), (12, 84, 104), (12, 94, 104)], 1.4, 5)
     m.tube(s, [(-6, 0, 104), (-6, 0, 46)], .9, 4)
-    q = A.fit("wooden_bucket_01", 260, 20, 20, 24, size=64, at=(-16, -10, 24))
+    q = A.fit("wooden_bucket_01", 140, 20, 20, 24, size=64, at=(-16, -10, 24))
     return A.join(m, q)
 
 
@@ -622,53 +625,6 @@ def slippers(n=3, odd=False, seed=1):
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 
-def plate(arabic, latin, letter="", arrow=0):
-    """Street plate in blue enamel. arrow: 1 points to the reader's right, -1 left, 2 straight on, 0 none."""
-    from PIL import ImageFont
-    W, H = 512, 176
-    im = Image.new("RGB", (W, H), (28, 60, 108))
-    d = ImageDraw.Draw(im)
-    pale = (222, 216, 198)
-    d.rounded_rectangle((9, 9, W - 10, H - 10), 16, outline=pale, width=5)
-    x0, x1 = 28, W - 28
-    if arrow:
-        c = x1 - 34 if arrow in (1, 2) else x0 + 34
-        p = [(-34, -9), (4, -9), (4, -28), (36, 0), (4, 28), (4, 9), (-34, 9)]
-        p = [(-a, b) for a, b in p] if arrow == -1 else [(b, -a) for a, b in p] if arrow == 2 else p
-        d.polygon([(c + a, H / 2 + b) for a, b in p], fill=pale)
-        x0, x1 = (x0, x1 - 82) if arrow in (1, 2) else (x0 + 82, x1)
-    if letter:
-        c = x0 + 34 if arrow != -1 else x1 - 34
-        d.ellipse((c - 34, H / 2 - 34, c + 34, H / 2 + 34), fill=(164, 44, 34), outline=pale, width=4)
-        d.text((c, H / 2), letter, font=ImageFont.truetype(FONT, 46), fill=pale, anchor="mm")
-        x0, x1 = (x0 + 80, x1) if arrow != -1 else (x0, x1 - 80)
-    for t, y, size, kw in ((arabic, 58, 56, dict(direction="rtl", language="ar")), (latin, 124, 44, {})):
-        while size > 14 and d.textlength(t, font=ImageFont.truetype(FONT, size), **kw) > x1 - x0:
-            size -= 2
-        d.text(((x0 + x1) / 2, y), t, font=ImageFont.truetype(FONT, size), fill=pale, anchor="mm", **kw)
-    r = random.Random(latin + letter)
-    for x, y in ((18, 18), (W - 18, 18), (18, H - 18), (W - 18, H - 18)):                        # rust around the screws and on chipped edges
-        k = r.randint(7, 15)
-        d.ellipse((x - k, y - k, x + k, y + k), fill=(104, 58, 34)), d.ellipse((x - 5, y - 5, x + 5, y + 5), fill=(60, 50, 44))
-    for _ in range(4):
-        x, k = r.randint(20, W - 20), r.randint(8, 18)
-        y = r.choice((2, H - 3))
-        d.ellipse((x - k, y - k * .6, x + k, y + k * .6), fill=(96, 56, 36))
-    return grain(im.resize((256, 88), Image.LANCZOS), "rusty_painted_metal", .28)
-
-
-def signs(rows, wide=74):
-    """Plates one under the other; the middle is the origin. rows: arguments for plate()."""
-    m = Mesh()
-    h = wide * 88 / 256
-    e = use(m, "iron")
-    for i, a in enumerate(rows):
-        z = (len(rows) / 2 - i - 1) * (h + 3)
-        face(m, m.skin(f"plate{i}", plate(*a)), -wide / 2, z, wide / 2, z + h, 2.5)
-        bar(m, e, -wide / 2, 0, z, wide / 2, 2.4, z + h, "ewtb")
-    return m
-
-
 def slate(lines, w=30, h=38):
     """Shopkeeper's blackboard in chalk."""
     from PIL import ImageFont
@@ -688,14 +644,15 @@ def slate(lines, w=30, h=38):
     return m
 
 
-def crenel(L, h=26):
-    """Battlements on a fort wall; they stand on z = 0 and end at z = h."""
+def crenel(L, h=26, flat=False):
+    """Battlements on a fort wall; they stand on z = 0 and end at z = h. flat: only their front, for a wall that is higher than its
+    neighbours: from behind the wall is not drawn, and teeth with sides would hang in the sky."""
     m = Mesh()
     s = m.skin("rampart", F_.surface("medieval_wall_01", 128, 128, 1.05, part=(0, 0, .5, .5)))
     n = max(1, round(L / 56))
     for i in range(n):
         x = -L / 2 + L * (i + .5) / n
-        bar(m, s, x - 15, 0, 0, x + 15, 12, h, "newt", 96)
+        bar(m, s, x - 15, 0, 0, x + 15, 12, h, "n" if flat else "newt", 96)
     return m
 
 

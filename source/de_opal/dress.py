@@ -225,13 +225,14 @@ for k, (x, y) in enumerate(((4, 7.8), (8.6, 8.4), (13.4, 3.2), (4.8, 10.8), (4.0
     at(f"saltbush{j}", lambda: V.shrub(j + 5, "dull", 24 + 5 * j), x, y, None, rnd.randrange(360))
 
 
-# ------------------------------------------------------------ planks that show the way
+# ------------------------------------------------------------ the way to the sites
+import waysigns  # noqa: E402
 OH, BR = ("", "OPAL HOUSE", "A"), ("", "BALLROOM", "B")
 for x, y, deg, rows in ((6.2, 9, 90, ((OH, 90),)), (39.4, 6, 90, ((BR, 90),)), (42.4, 28, 270, ((BR, 270),)), (43, 21, 270, ((BR, 200),)), (18, 41.4, 180, ((OH, 270),)), (37, 37.2, 230, ((BR, 230),)), (9, 29.6, 0, ((OH, 0),)),
                         (15, 14, 60, ((BR, 0),)), (24.6, 23, 200, ((OH, 130), (BR, 280))), (19, 20, 60, ((BR, 45),))):
     z = w.ground(*w.P(x * 128, y * 128))[0] if y not in (23, 20) else MINE
     try:
-        D_.sign(O.signs, x * 128, y * 128, deg, z + 92, [(*a, to) for a, to in rows], 42, 28)
+        D_.sign(waysigns.make("opal"), x * 128, y * 128, deg, z + 92, [(*a, to) for a, to in rows])
     except (SystemExit, AssertionError) as e:
         print("WARNING, no sign:", x, y, e)
 

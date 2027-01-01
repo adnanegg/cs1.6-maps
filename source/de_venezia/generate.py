@@ -154,9 +154,9 @@ for x, y, t in ((5, 1.5, "giallo"), (1, 5, "rosa"), (9.5, 3.5, "rosso"), (12, 3.
 w.add("rung", F_.surface("rusty_metal_02", 64, 64, .95, (.95, 1, 1.06), .4), 1)
 
 # ------------------------------------------------------------ teams, sites
-T0, C0 = w.P(4.75 * 128, 5.4 * 128), w.P(34 * 128, 32.6 * 128)
-for n, (x, y), z, t, yaw in (("T", T0, 0, 1, 0), ("CT", C0, 0, 2, 200)):
-    w.spawns(t, [x + d for d in (-150, -50, 50, 150)], [y + d for d in (-120, -40, 40, 120)], z, yaw, (x - 300, y - 250, z, x + 300, y + 250, z + 160))
+T0, C0 = w.P(4.3 * 128, 5.4 * 128), w.P(24.85 * 128, 28.25 * 128)
+for n, (x, y), z, t, yaw, X_, Y_ in (("T", T0, 0, 1, 0, (-150, -50, 50, 150), (-120, -40, 40, 120)), ("CT", C0, 0, 2, 180, range(-332, 340, 95), (-38, 38))):      # the counter-terrorists stand in two rows on the quay
+    w.spawns(t, [x + d for d in X_], [y + d for d in Y_], z, yaw, (x + min(X_) - 90, y + min(Y_) - 60, z, x + max(X_) + 90, y + max(Y_) + 60, z + 160))
     w.meta["starts"][n] = (x, y, z)
 C = lambda v: (v + HALF) / 80  # noqa: E731
 for k, n, p, z, (dx, dy) in (("A", "GONDOLAS", (6.6, 26.6), 0, (2.6, 2.6)), ("B", "GLASS", (35, 6.5), 0, (3.4, 2.8))):
@@ -166,6 +166,7 @@ for n, x, y, z in (("campo piccolo", 8, 14.2, 0), ("campiello", 16, 5, 0), ("cam
                    ("market campo", 34, 25.5, 0), ("fondamenta east", 34.8, 17.8, 0), ("fondamenta glass", 35, 13.8, 0), ("fondamenta corner", 28.8, 26.5, 0), ("coal yard", 41, 7.5, 0), ("bookshop", 20, 21.6, -16), ("flat", 20, 22.2, UP), ("painter", 14.8, 22, UP), ("library", 19, 12, UP), ("salone", 14.4, 12.3, UP),
                    ("bakery", 30.4, 22, 0), ("net house", 17.5, 30.6, 0), ("bridge room", 20.5, 31, UP), ("sail loft", 2.4, 30, UP), ("captain's room", 23, 31, UP)):
     w.meta["places"][n] = (*w.P(x * 128, y * 128), z)
+w.steps_drawn = True
 w.carve_town()
 exec(compile((w.out.parent / "dress.py").read_text(), "dress.py", "exec"))
 if "plan" in sys.argv:

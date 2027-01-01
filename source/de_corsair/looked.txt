@@ -8,3 +8,8 @@ hovering shroud * * * rigging, tied to the mast and to the ship's side
 floating ladder176 -1160 240 28 pilot ladder, hangs down the ship's side to the platform
 hovering mark_sailcloth * * * letter on sailcloth, hangs from a beam in front of the mast
 buried post -985 -23 -176 post of the platform, stands in the sea bed
+floating yard_* * * * yard on its mast, seen in a picture (the mast is drawn as a model: drawn.py)
+floating ladder112 248 514 22 ladder on the side of the brig, seen in a picture
+hole bare -1869 1237 -143 hairline between rocks under water, a few pixels
+hole bare 875 361 -159 hairline between rocks under water, a few pixels
+hole bare -1950 1244 -167 hairline between rocks under water, a few pixels

@@ -1,3 +1,9 @@
 # kind name x y z why     (lab/world.py: explained)
 buried sign_* * * * street plate, fixed to the wall, legible
 hovering silk_* * * * silk lamp on its wire
+inside roof_* * * * edges of tiles of one roof meet at a corner
+buried roof_* * * * the end of the tiles runs into the higher neighbour
+inside skirt* * * * skirting behind a cupboard or a door frame
+inside belt_* * * * mouldings of one house meet at a corner
+poking plant * * * leaves of a pot plant touch the wall
+poking belt_* * * * a moulding ends at the wall of the next house

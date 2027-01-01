@@ -117,7 +117,6 @@ for x, y, deg, z in ((1520, 1130, 122, 47), (2400, 2700, 171, -31)):
     m.ent("func_button", b, target="cistern", wait=33, speed=5, spawnflags=1, sounds=21)
     w.meta.setdefault("wheels", []).append((X, Y, z + 50))
 # ------------------------------------------------------------ boards of the park
-N.BOARD = (92, 58, 36)
 TR, TE, GA, HP, CA = ("", "TREASURY", "A"), ("", "THEATRE", "B"), ("", "GATE", ""), ("", "HIGH PLACE", ""), ("", "CAMP", "")
 for x, y, deg, rows in ((1330, 900, 20, ((TR, 0), (TE, 110))), (2330, 1330, 70, ((TR, 20), (HP, 110))), (3820, 2660, 90, ((TR, 270), (TE, 160))), (2420, 2900, 300, ((HP, 0), (TE, 130))), (4420, 4200, 225, ((TR, 270), (TE, 170))), (3300, 4330, 180, ((TE, 190), (CA, 10))), (4560, 2900, 250, ((TR, 240), (CA, 70)))):
     N.signpost(D_, x, y, deg, [(*a, to) for a, to in rows])

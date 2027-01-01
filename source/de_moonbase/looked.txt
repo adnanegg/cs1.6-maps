@@ -1,0 +1,5 @@
+# kind name x y z why     (lab/world.py: explained)
+hovering mark_quilt_a * * * thermal blanket laced to the rock
+hovering mark_cores_b * * * drill cores bolted to the wall
+hovering sign_* * * * strips of tape on the wall
+hole bare 1989 873 64 joint between two slopes of rock behind the rover, 12 of a million lines; seen from 40, 90 and 240 units: nothing shows

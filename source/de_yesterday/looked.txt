@@ -1,0 +1,14 @@
+hovering sign_M* * * * hangs on the wall of a house
+hovering mark_* * * * hangs on the wall of the hall
+buried roof_* * * * tiled roof planes lie above the line where the sky begins, behind the wall they rise from (finish.py)
+inside roof_* * * * two roof planes of one house meet at a corner or a ridge
+hovering chimney* * * * stands in the roof plane, which is a model; its foot reaches 24 below the tiles
+floating chimney* * * * the same
+buried chimney* * * * its foot stands in the roof behind the wall, above the line where the sky begins
+buried coping* * * * slate on the edge of a high wall, at the line where the sky begins
+hovering coping* * * * the same
+hovering beam* * * * beam under the ceiling, its ends in the walls
+inside skirt* * * * skirting behind a cupboard
+buried portal* * * * keystones of an arch where the wall goes round a corner
+poking portal* * * * the foot of an arch at an opening cut aslant
+poking oak* * * * the post of a door frame at an opening cut aslant

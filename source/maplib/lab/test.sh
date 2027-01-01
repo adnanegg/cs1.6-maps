@@ -21,15 +21,17 @@ if [ "${2:-}" = full ] || [ "$KEY" != "$(cat "$B/bots.key" 2>/dev/null)" ]; then
 else
     say bots "nothing changed that a player can touch: $(head -1 "$B/test_play.txt" 2>/dev/null) last time"
 fi
+L=$(python3 maplib/lab/precache.py build "$M" 2>&1 | tail -1); say models "${L#*: }"; case "$L" in *"TOO MANY"*|*"COULD NOT"*|"") BAD=1 ;; *"model places taken"*) ;; *) BAD=1 ;; esac      # the original game crashes above 512
 python3 maplib/lab/walks.py "$M" > "$B/test_walks.txt" 2>&1; say walks "$(tail -1 "$B/test_walks.txt")"; grep -q ", 0 did not arrive" "$B/test_walks.txt" || { grep FAIL "$B/test_walks.txt" | cut -c1-150; BAD=1; }
 python3 maplib/lab/descend.py "$M" > "$B/test_ladders.txt" 2>&1; L=$(tail -1 "$B/test_ladders.txt"); say ladders "${L#*: }"; case "$L" in *" ladders, 0 that"*) ;; *) BAD=1 ;; esac
 if [ -f "$B/placed.npz" ]; then
     python3 maplib/lab/props.py "$M" > "$B/test_props.txt" 2>&1; F=$(cd maplib/lab && python3 -c "import sys, tour; print(len(tour.open_flags(sys.argv[1])))" "$M"); say things "$F flags that nobody has looked at"; [ "$F" = 0 ] || BAD=1
 else say things "this map keeps no list of its things"; fi
-for c in unseen:drawn holes:holes; do                                     # things one cannot see but bump into; gaps in the walls. A right one goes into looked.txt after a look at its picture
+for c in unseen:drawn holes:holes sunk:floors; do                                     # things one cannot see but bump into; gaps in the walls; floors a player sinks into. A right one goes into looked.txt after a look at its picture
     python3 "maplib/lab/${c%:*}.py" "$M" > "$B/test_${c%:*}.txt" 2>&1; R=$?; L=$(tail -1 "$B/test_${c%:*}.txt"); say "${c#*:}" "${L#*: }"
     [ $R = 0 ] || { BAD=1; grep -v "^$M" "$B/test_${c%:*}.txt" | head -5; }
 done
+python3 maplib/lab/phantom.py "$M" 24 > "$B/test_phantom.txt" 2>&1 && say clear "no invisible blocks left by the compiler" || { say clear "INVISIBLE BLOCKS (cure: lab/clip.sh $M)"; cat "$B/test_phantom.txt"; BAD=1; }
 say play "$(python3 maplib/lab/flow.py "$M" 2>/dev/null | sed -n "s/^remarks: //p")"      # timing and sight lines: advice, never a reason to fail
 echo "$BAD $(md5sum < "$B/$M.bsp" | cut -c1-32)" > "$B/tested"
 [ $BAD = 0 ] && echo "$M passed in $(($(date +%s) - T0)) s" || { echo "$M FAILED in $(($(date +%s) - T0)) s"; exit 1; }

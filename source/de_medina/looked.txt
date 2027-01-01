@@ -2,9 +2,12 @@
 buried crenel* * * * battlements, let into the top of the wall
 hovering awn_* * * * awning, fixed to the wall
 hovering carpet? * * * carpet over a line or a rail
-hovering eaves* * * * eaves, fixed to the wall
 hovering hanglamp * * * hangs on its chain
 hovering lantern * * * on its bracket at the wall
 hovering skein* * * * wool on a line
 hole bare 1895 -1440 -42 body of a rack with drying cloth, seen in a picture: nothing open
 hole bare 2116 -1167 -43 body of a rack with drying cloth, seen in a picture: nothing open
+buried roof_* * * * wall caps lie above the line where the sky begins, on the wall they belong to (finish.py)
+inside roof_* * * * the caps of two houses meet at a corner
+buried arch_* * * * gate frame, let into the wall it stands in; all seen in pictures
+buried mouth_stone* * * * stone frame of a drain, let into the wall

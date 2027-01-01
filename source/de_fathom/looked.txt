@@ -1,0 +1,7 @@
+floating oldpanel* * * * desks of the watch, on the raised deck: it is drawn as a model (drawn.py)
+floating cargo* 2125 -1920 72 box on top of another
+hovering bathysphere* * * * hangs on its hook over the pool
+hovering trunk* * * * pipes and beams under the ceiling
+hovering sign_* * * * diver's fin on the wall, between two pieces of the plating
+buried tuberib* * * * frame of the glass tunnel where it goes into the rock
+buried sign_* * * * diver's fin on the wall

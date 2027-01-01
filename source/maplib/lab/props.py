@@ -3,6 +3,7 @@ Reads what the generator wrote down about every model (build/placed.npz) and the
  floating: nothing touches it, and nothing that touches it stands on anything
  hovering: it touches something, but its lowest points hang 3 to 60 units above what is below them (right for lamps and signs, wrong for a bed)
  buried:   much of its surface lies inside visible blocks
+ poking:   a corner of it goes into a wall or a floor, further than a thing that leans on it
  inside:   much of it lies among the triangles of another thing"""
 import json, re, sys, pathlib
 import numpy as np
@@ -13,9 +14,10 @@ B = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else LAB.parents[1] / name / 
 z_ = np.load(B / "placed.npz")
 what = json.loads(str(z_["what"]))
 rng = np.random.default_rng(3)
+DEEP, POKE = 3, .06                                                          # poking: this part of its surface lies deeper than this in a wall
 TOOL = {"NULL", "CLIP", "AAATRIGGER", "SKIP", "ORIGIN", "HINT", "sky", "SKY", "SOLIDHINT", "BEVEL", "BEVELHINT", "SPLITFACE", "NOCLIP"}
 FACE = re.compile(r"^\( (\S+) (\S+) (\S+) \) \( (\S+) (\S+) (\S+) \) \( (\S+) (\S+) (\S+) \) (\S+) ", re.M)
-planes = []
+planes, wet, boxes = [], [], []
 for t in re.findall(r"\{\n(\([^{}]*)\}", re.sub(r'^"[^\n]*\n', "", (B / f"{name}.map").read_text(), flags=re.M)):
     f = FACE.findall(t)
     if not f or all(q[9] in TOOL for q in f):
@@ -27,14 +29,24 @@ for t in re.findall(r"\{\n(\([^{}]*)\}", re.sub(r'^"[^\n]*\n', "", (B / f"{name}
     mid = p.reshape(-1, 3).mean(0)
     s = np.where(n @ mid > d, -1, 1)
     planes.append(np.column_stack([n * s[:, None], d * s]))
+    wet.append(any(q[9][0] == "!" for q in f))                              # water holds a boat, but hides nothing
+    if any("crate" in q[9].lower() for q in f):
+        boxes.append((len(planes) - 1, p.reshape(-1, 3).min(0), p.reshape(-1, 3).max(0)))
 K = max(map(len, planes))
 PL = np.array([np.vstack([p, np.tile((0, 0, 0, 1e9), (K - len(p), 1))]) for p in planes])
 
 
-def around(lo, hi):
+wet = np.array(wet)
+
+
+def around(lo, hi, dry=False, but=()):
     """blocks that may meet this box"""
     n = PL[:, :, :3]
-    return PL[((np.where(n > 0, lo, hi) * n).sum(2) <= PL[:, :, 3]).all(1)]
+    hit = ((np.where(n > 0, lo, hi) * n).sum(2) <= PL[:, :, 3]).all(1)
+    if dry:
+        hit &= ~wet
+    hit[list(but)] = False
+    return PL[hit]
 
 
 def inside(Q, P, eps=0.0):
@@ -59,6 +71,7 @@ def samples(T):
 S = {k: samples(z_[f"m_{k}"]) for k in {w[0] for w in what}}
 V = {k: np.unique(z_[f"m_{k}"].reshape(-1, 3).round(1), axis=0) for k in S}
 things = []
+what = [q for q in what if not q[0].startswith("drawn_")]                    # the picture of blocks (drawn.py) stands where the blocks stand
 for k, x, y, z, yaw in what:
     c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw))
     R = np.array(((c, s, 0), (-s, c, 0), (0, 0, 1)))
@@ -68,7 +81,7 @@ for k, x, y, z, yaw in what:
     things.append((k, S[k] @ R + (x, y, z), v @ R + (x, y, z), low[rng.permutation(len(low))[:60]] @ R + (x, y, z)))
 box = np.array([(*np.minimum(q.min(0), v.min(0)), *np.maximum(q.max(0), v.max(0))) for _, q, v, _ in things])
 tree = [cKDTree(np.vstack([q, v])) for _, q, v, _ in things]
-held, gaps, links, bur, out = [], [], [], [], []
+held, gaps, links, bur, poke, out = [], [], [], [], [], []
 for i, (k, P, W, low) in enumerate(things):
     lo, hi = box[i, :3], box[i, 3:]
     Q = around(lo - 6, hi + 6)
@@ -84,7 +97,8 @@ for i, (k, P, W, low) in enumerate(things):
             gap = g
             break
     gaps.append(gap)
-    bur.append(float(inside(around(lo, hi), P, -.5).mean()))
+    bur.append(float(inside(around(lo, hi, True), P, -.5).mean()))
+    poke.append(float(inside(around(lo, hi, True), P, -DEEP).mean()))
     for j in near:
         if np.prod(hi - lo) <= np.prod(box[j, 3:] - box[j, :3]) and (i < j or k != things[j][0]):
             a, b = np.maximum(lo, box[j, :3]), np.minimum(hi, box[j, 3:])
@@ -108,9 +122,17 @@ for i, (k, *_) in enumerate(things):
         out.append(("hovering", gaps[i], k, i, ""))
     if bur[i] > .4:
         out.append(("buried", round(bur[i], 2), k, i, ""))
+    elif poke[i] > POKE and not k.startswith(("roof_", "chimney", "coping", "skirt", "beam", "ropebridge")):        # these are made to end in a wall
+        out.append(("poking", round(poke[i], 2), k, i, ""))
+for i, lo, hi in boxes:                                                      # crates are blocks: one that stands half in a wall
+    g = np.stack(np.meshgrid(*[np.linspace(a + 2, b - 2, 9) for a, b in zip(lo, hi)]), -1).reshape(-1, 3)
+    f = float(inside(around(lo, hi, True, [j for j, *_ in boxes]), g, -DEEP).mean())
+    if f > .03:
+        what.append(("crate", *((lo + hi) / 2 * (1, 1, 0) + (0, 0, lo[2])), 0))
+        out.append(("poking", round(f, 2), "crate", len(what) - 1, ""))
 at = lambda i: [round(v) for v in what[i][1:]]  # noqa: E731
 json.dump([(a, v, k, at(i), o) for a, v, k, i, o in out], open(B / "props.json", "w"))
-for kind in ("floating", "hovering", "buried", "inside"):
+for kind in ("floating", "hovering", "buried", "poking", "inside"):
     r = [q for q in out if q[0] == kind]
     print(f"{name}: {kind} {len(r)} of {len(things)}")
     seen = {}

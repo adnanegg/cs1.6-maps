@@ -2,10 +2,13 @@
 import random
 import medina as M
 import shapes as SH
+from venice import flat_view
+from PIL import Image
 from paint import liquid
 
 rnd = random.Random(26)
 w.add("crate", M.pic("crate"), 1)
+w.lod_near, w.lod_inner, w.lod_rooms, w.lod_far, w.sector_size = 220, 240, 640, 900, 400
 w.loose = []                                                                          # small crates break
 taken = []                                                                                     # wall spots in use: (x, y, half width, z0, z1) in the world
 
@@ -79,9 +82,34 @@ def trim(tex, light):
     """Plaster a shade lighter or darker than the wall around it."""
     im = w.tex[tex]
     c = np.array((im[0] if isinstance(im, tuple) else im).convert("RGB")).reshape(-1, 3).mean(0) * light
+    c = c * min(1, 232 / c.max())
     return "trim_" + "+".join(str(min(235, int(v) // 6 * 6)) for v in c)
 
 
+# ------------------------------------------------------------ every way in: a horseshoe arch in smooth plaster, with cut tiles where the rich live and brick elsewhere (finish.py)
+import finish  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+from streets import Dress  # noqa: E402
+D_ = SimpleNamespace(w=w, taken=taken, clear=clear, front=lambda *a, **k: Dress.front(D_, *a, **k))
+_t = M.pic("tiles").resize((86, 52), Image.LANCZOS)
+_r = Image.new("RGB", (256, 256))
+for i in range(3):
+    for j in range(5):
+        _r.paste(_t, (i * 86, j * 52))
+FI = finish.Finish(w, D_, finish.Style(F_.surface("rabdentse_ruins_wall", 128, 128, 1.5), M.pic("old"), _r, slope=.5, out=14), join=True)
+SILL = F_.surface("stone_embedded_tiles", 64, 64, 1.0, part=(0, 0, .25, .25))
+BAND = {"chalk": "zel_blue+turq+ochre", "blue": "zel_blue+turq+ochre", "rose": "zel_red+ochre+black", "turquoise": "zel_green+blue+ochre"}
+
+
+def arched(tex, L, h, level, out, back):
+    if tex == "drain" or tex not in w.tex:
+        return None
+    foot_ = FEET.get(tex, (0, 'umber'))[1]
+    band = M.pic(BAND[tex]) if tex in BAND else M.pic(trim(foot_ if foot_ in w.tex and not foot_.startswith('zel') else 'umber', 1.15))
+    return f"arch_{tex}{L}x{h}{'' if out else 'in'}{'' if level else 's'}{back or ''}", lambda: finish.moorish(M.pic(trim(tex, 1.1 if out else 1.0)), band, L, h, SILL if level else None, outdoors=out, back=back)
+
+
+FI.mouths(stone=("drain",), make=arched)
 # ------------------------------------------------------------ special walls first
 lamp(1200, 1090, 90, 150), lamp(1560, 1200, 180, 170), lamp(1840, 1390, 90, 180), lamp(2240, 1430, 270, 180), lamp(2830, 1800, 180, 200), lamp(2900, 2150, 180, 230), lamp(3080, 1290, 90, 150), lamp(3400, 1200, 180, 140)
 lamp(3780, 1270, 90, 140), lamp(4620, 2000, 0, 140), lamp(4390, 2360, 180, 190), lamp(4050, 2570, 90, 260), lamp(3310, 2800, 270, 270), lamp(3370, 3260, 90, 310), lamp(2890, 3470, 180, 320), lamp(2900, 3760, 135, 350), lamp(3180, 4040, 180, 390)
@@ -95,76 +123,85 @@ for k, (x, y, d, z) in enumerate(((1700, 2700, 270, 262), (1960, 2750, 90, 262),
 _o = wall("oven", lambda: M.oven(trim("rose", .98)), 2780, 1420, 62, 32, 200, 200, (58, 56, 90))
 w.model("smoke", M.smoke, _o[0] + _o[3][0] * 11, _o[1] + _o[3][1] * 11, 222), w.light(round(_o[0] + _o[3][0] * 84), round(_o[1] + _o[3][1] * 84), 76, 90, (255, 150, 70))
 
-# ------------------------------------------------------------ street plates where the way splits: (standing at, looking to, height, rows of (Arabic, Latin, site, where it lies))
+import waysigns  # noqa: E402
+from streets import signwall  # noqa: E402
+# ------------------------------------------------------------ the way to the sites where the way splits: (standing at, looking to, height, rows of (Arabic, Latin, site, where it lies))
 TAN, FUN, SOUK, KAS = ("دار الدباغ", "TANNERY", "A"), ("الفندق", "FUNDUQ", "B"), ("السوق", "SOUK", ""), ("القصبة", "KASBAH", "")
 for x, y, deg, z, rows in ((1170, 1130, 50, 118, ((SOUK, 135), (TAN, 0))), (1490, 2720, 60, 236, ((FUN, 0),)), (2740, 1420, 20, 136, ((FUN, 100), (TAN, 330))), (2480, 2700, 60, 232, ((FUN, 0),)), (3560, 1190, 20, 104, ((TAN, 0),)),
                            (3640, 2760, 270, 250, ((TAN, 0), (FUN, 180))), (4430, 2480, 0, 220, ((KAS, 90), (TAN, 270))), (2900, 3740, 200, 330, ((FUN, 285), (SOUK, 270))), (4420, 3560, 0, 312, ((TAN, 270),)), (4250, 4250, 330, 392, ((TAN, 285),)), (3240, 4200, 180, 368, ((FUN, 225),))):
-    deg = clear(x, y, deg, z - 27 * len(rows) // 2, 40, 27 * len(rows))
-    out_ = []
-    for (ar, la, le), to in rows:
-        d_ = (to - deg + 180) % 360 - 180
-        out_.append((ar, la, le, 2 if abs(d_) < 30 else -1 if d_ > 0 else 1))
-    wall("sign_" + "_".join(f"{q[1][:3]}{q[3]}" for q in out_), lambda: M.signs(out_), x, y, deg, z, 80, 40)
+    rows = [q for q in rows if q[0][2]]                            # only the sites are shown; other places one learns
+    if not rows:
+        continue
+    mk = waysigns.make("medina")
+    deg, _, out_, _, z = signwall(w, taken, mk, x, y, deg, z, [(*q, to) for q, to in rows], reach=700)
+    wall("sign_" + "_".join(f"{q[1][:3]}{q[3]}" for q in out_), lambda: mk(out_), x, y, deg, z, 72, 40)
     print("sign", out_, "at", (x, y), "seen towards", deg)
-wall("name_a", lambda: M.signs([("دار الدباغ", "TANNERY", "A", 0)], 92), 4480, 1420, clear(4480, 1420, 90, 54, 48, 32), 70, 96, 20), wall("name_b", lambda: M.signs([("الفندق", "FUNDUQ", "B", 0)], 92), 2920, 2640, clear(2920, 2640, 60, 214, 48, 32), 230, 96, 20)
 wall("slate", lambda: M.slate(("الكريدي", "غدا", "CREDIT?", "TOMORROW")), 1700, 2660, clear(1700, 2660, 280, 176, 18, 40), 176, 40, 44)
 
 # ------------------------------------------------------------ house fronts
 DOORS = (("blue", "zel_blue+turq+ochre"), ("brown", "zel_green+blue+ochre"), ("green", "zel_green+black+ochre"), ("red", "zel_red+ochre+black"))
 STYLE = {"blue": ("blue", 0), "turquoise": ("green", 0), "ochre": ("brown", 1), "rose": ("brown", 2), "chalk": ("blue", 0), "honey": ("green", 1), "sand": ("brown", 3), "brick": ("brown", 3)}
-count, doors_at = [0, 0, 0], []
+count, doors_at, boxes_at = [0, 0, 0], [], []
 for x, y, z, r_ in ((1110, 1080, 16, 90), (1690, 2600, 128, 95), (2130, 2895, 128, 90), (3790, 2700, 144, 90), (2800, 3790, 224, 90), (1010, 2120, 96, 40), (1690, 1160, 32, 50), (2290, 1370, 48, 60), (1960, 2690, 128, 50), (2330, 2840, 128, 60), (3100, 1330, 16, 60),
                     (3600, 1290, 0, 30), (1960, 3630, 192, 70), (2840, 3310, 184, 60), (4500, 2960, 160, 60), (4490, 3580, 208, 60), (4160, 2510, 112, 50), (330, 700, 0, 60)):
     taken.append((*w.P(x, y), r_, z, z + 120))                                                  # goods stand here: no door behind them
 
 
-for a, b, lo, hi, tex, q, home, n in sorted(w.fronts(46), key=lambda f: (f[0][0], f[0][1], f[2])):
-    if not q.open or q.z0 < -60 and q.name not in ("tannery",):
-        continue
-    L, yaw, mid = math.dist(a, b), math.degrees(math.atan2(n[1], n[0])) - 90, (a + b) / 2
-    fort = tex == "sand"
-    if hi == q.z1 and L >= 46:
-        l_ = round(L / 8) * 8
-        if fort:
-            w.model(f"crenel{l_}", lambda: M.crenel(l_), *(mid - n * 12), hi, yaw)
-        else:
-            w.model(f"eaves{l_}{tex}", lambda: M.eaves(l_, trim=trim(tex, 1.08)), *mid, hi - 1, yaw)
-            count[0] += 1
-    if lo != q.z0 or q.rank < 1 and hi - lo < 170:
-        continue
-    flat = not q.base
-    base = lo + (q.base or 0)
-    r = random.Random(int(a[0] * 7 + a[1] * 3 + lo))
+for a, b, lo, hi, tex, q, home, n in w.fronts(46):
+    if tex == "sand" and q.open and hi == q.z1 and (q.z0 >= -60 or q.name == "tannery"):
+        l_ = round(math.dist(a, b) / 8) * 8
+        w.model(f"crenel{l_}{'f' if q.name == 'fort' else ''}", lambda: M.crenel(l_, flat=q.name == "fort"), *((a + b) / 2 - n * 12), hi, math.degrees(math.atan2(n[1], n[0])) - 90)
+FI.roofs([t for t in FEET if t != "sand"] + ["brick"], low=90, high=700, deep=16, chimneys=0, all_=True)          # flat roofs: only a coping of glazed tiles on rafters
 
-    def spot(t, half, z0, z1):
-        p = a + (b - a) * t
-        if any(abs(p[0] - u) + abs(p[1] - v) < half + s + 14 and z0 < t1 and z1 > t0 for u, v, s, t0, t1 in taken):
-            return None
-        return p
+HOMES, open_ = {}, {o[6] for o in FI.over}
+for f in sorted(FI.pieces, key=lambda f: (f[0][0], f[0][1], f[2])):
+    a, b, lo, hi, tex, q, home, n = f
+    if q.open and lo == q.z0 and hi == q.z1 and home is not None and (q.z0 >= -60 or q.name == "tannery") and (q.rank or hi - lo >= 170):
+        HOMES.setdefault(home, []).append(f)
+
+
+def spot(p, half, z0, z1):
+    return not any(math.dist(p, t[:2]) < half + t[2] + 8 and z0 < t[4] and z1 > t[3] for t in taken)
+
+
+for home, V in sorted(HOMES.items(), key=lambda v: str(v[0])):                       # one family, one house: windows in rows that keep the same distance to the coping, one door in the middle of the best wall
+    r = random.Random(repr(home))
+    tex = V[0][4]
     grille, k = STYLE.get(tex, ("brown", 1))
-    slots = max(1, round(L / 150))
-    door = r.randrange(slots) if flat and q.rank and L >= 104 and hi - lo >= 170 and r.random() < .6 and min([math.dist(mid, p) for p in doors_at] + [9999]) > 430 else -1
-    for i in range(slots):
-        t = (i + .5) / slots
-        if i == door:
-            p = spot(t, 46, lo, lo + 124)
-            if p is not None:
-                c, tile = DOORS[(k + r.randrange(2)) % 4]
-                tile = tile if r.random() < .4 else trim(tex, .86) if r.random() < .6 else "wood"          # tiles are for the rich
-                edge = "wood" if tile == "wood" or tile[0] == "z" and r.random() < .4 else tex
-                w.model(f"door_{c}{tile[:5].strip(chr(95))}{edge}", lambda: M.door(c, tile=tile, trim=edge if edge == "wood" else trim(tex, 1.1)), *p, lo, yaw)
-                taken.append((*p, 46, lo, lo + 124))
-                count[1] += 1
-                doors_at.append(tuple(p))
-        for z, chance in ((base + 150, .30), (base + 262, .48)):
-            if z + 96 < hi and L / slots > 84 and r.random() < chance:
-                p = spot(t, 32, z, z + 90)
-                if p is not None:
-                    bay = r.random() < .3 and q.rank and not fort
-                    w.model(f"win_{grille}{int(bay)}", lambda: M.window(grille, 52, 64, box=18 if bay else 0, hood=True), *p, z, yaw)
-                    taken.append((*p, 32, z, z + 90))
-                    count[2] += 1
-print("house fronts: %d eaves, %d doors, %d windows" % tuple(count))
+    low_row, tile_ = r.random() < .35, r.random() < .4
+    bays = []
+    for a, b, lo, hi, t_, q, _, n in V:
+        L = math.dist(a, b)
+        if L >= 100:
+            K = max(1, int((L - 40) // 200))
+            bays += [(a + (b - a) * (i + .5) / K, n, lo, hi, q, L, abs(i - (K - 1) / 2)) for i in range(K)]
+    if (home not in open_ or sum(math.dist(f[0], f[1]) for f in V) > 1100) and tex != "sand" or tex == "sand" and r.random() < .5:
+        can = [y for y in bays if not y[4].base and y[4].rank and y[5] >= 104 and y[3] - y[2] >= 170 and spot(y[0], 46, y[2], y[2] + 124) and abs(w.ground(*(y[0] + y[1] * 34))[0] - y[2]) < 1 and min([math.dist(y[0], p) for p in doors_at] + [9999]) > 330]
+        if can and count[1] < 24:
+            p, n, lo, *_ = max(can, key=lambda y: min(y[5], 400) - 60 * y[6])
+            c, tile = DOORS[(k + r.randrange(2)) % 4]
+            tile = tile if tile_ else trim(tex, .86)
+            D_.front(f"door_{c}{tile[:5].strip(chr(95))}{tex}", lambda: M.door(c, tile=tile, trim=trim(tex, 1.1), step=8), *p, lo, math.degrees(math.atan2(n[1], n[0])) - 90, size=(128, 128))
+            t = np.array((-n[1], n[0]))
+            w.ghosthull([tuple(map(round, (*(p + t * i + n * j), lo + h_))) for i in (-50, 50) for j in (0, 18) for h_ in (0, 8)])
+            taken.append((*p, 52, lo, lo + 130))
+            count[1] += 1
+            doors_at.append(tuple(p))
+    for p, n, lo, hi, q, L, mid in bays:
+        base = lo + (q.base or 0)
+        for row, z in ((0, hi - 122), (1, hi - 236)):
+            if z < base + 100 or row and not low_row or not spot(p, 32, z - 6, z + 88):
+                continue
+            box = bool(row == 0 and mid < .1 and L > 130 and q.rank and tex != "sand" and z > base + 150)     # the family's lattice bay, in the middle of a wall
+            if box and any(math.dist(p, u) < 330 for u in boxes_at):
+                box = False
+            if box:
+                boxes_at.append(tuple(p))
+            D_.front(f"win_{grille}{int(box)}", lambda: M.window(grille, 52, 64, box=18 if box else 0, hood=True), *p, z, math.degrees(math.atan2(n[1], n[0])) - 90)
+            taken.append((*p, 32, z - 6, z + 90))
+            count[2] += 1
+print("houses: %d, doors %d, windows %d, bays %d" % (len(HOMES), *count[1:], len(boxes_at)))
+FI.rooms(("hall", "kitchen", "salon", "wool room", "vat room", "tea room"), every=62, skirt=0, least=20000)
 
 
 # ------------------------------------------------------------ cloth and washing over the lanes
@@ -202,6 +239,7 @@ w.crate(*w.P(640, 830), 64, 64, 0), w.crate(*w.P(704, 846), 48, 48, 0), w.crate(
 # ------------------------------------------------------------ one or two things per street
 def kiosk(x, y, z, yaw, L, col, seed, step):
     """Stall whose cloth roof carries people: crate, roof, and from there further up."""
+    w.middle[f"stall{seed}"] = w.simple[f"stall{seed}"] = M.stall(L, 54, col, seed, step, 4)
     at(f"stall{seed}", lambda: M.stall(L, 54, col, seed, step), x, y, z, yaw, (-L / 2, 0, 0, L / 2, 54, 42))
     X, Y = w.P(x, y)
     h = L / 2 + 8
@@ -275,7 +313,7 @@ at("potA", lambda: A.fit("planter_pot_clay", 100, 30, 30, 26, at=(-15, -15, 0), 
 # ------------------------------------------------------------ dyer's and tea seller's houses
 w.indoor = True
 bulb(3100, 1780, 188), bulb(3440, 1730, 188), bulb(3500, 1470, 150, 90, hang=False), bulb(3750, 3300, 300), bulb(3500, 3390, 276, 100, hang=False), bulb(2890, 1780, 164, 80, hang=False)
-wall("skein130", lambda: M.skeins(130, 3), 3100, 1780, 90, 170, 130, 5, off=6), at("bales1", lambda: M.bales(1), 3020, 1700, 64, 0, (50, 30, 54)), at("bales2", lambda: M.bales(2), 3170, 1870, 64, 5, (50, 30, 54)), at("loom", M.loom, 3110, 1880, 64, 180, (54, 6, 92)) if False else None
+wall("skein130", lambda: M.skeins(130, 3), 3100, 1780, 90, 170, 130, 5, off=6), at("bales1", lambda: M.bales(1), 3020, 1700, 64, 0, (50, 30, 54)), at("bales2", lambda: M.bales(2), 3170, 1860, 64, 5, (50, 30, 54)), at("loom", M.loom, 3110, 1880, 64, 180, (54, 6, 92)) if False else None
 rug(2, 3110, 1780, 64, 90)
 for x, y, c_ in ((3360, 1640, "red"), (3360, 1840, "blue"), (3530, 1720, "saff")):
     w.basin(*w.P(x, y), 26, 34, 64, 98, 92, "pit", "!dye" + c_, 8, amount=225)
@@ -343,9 +381,7 @@ bulb(2600, 2660, 252, 110, hang=False), bulb(2870, 2900, 252, 110, hang=False)
 
 m.hull([(*w.P(x, y), z) for x, y in ((2392, 1622), (2448, 1622), (2448, 1678), (2392, 1678)) for z in (-160, -16)], "drain", m.detail)
 import sitemarks as K  # noqa: E402
-from types import SimpleNamespace  # noqa: E402
 from streets import site  # noqa: E402
-D_ = SimpleNamespace(w=w, taken=taken, clear=clear)
 site(D_, "A", K.dyed_cloth, 0, 62, 96, 110)
 site(D_, "B", K.zellij, at=(*w.meta["sites"]["B"]["spot"][:2], 0), z=w.meta["sites"]["B"]["spot"][2] + .8)        # what marks the two sites
 w.marks = {}

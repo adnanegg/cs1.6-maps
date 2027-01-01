@@ -1,5 +1,6 @@
 """cost.py <map> [name=x,y,z ...]: what the engine has to draw from spots of a compiled map, in the worst of 18 directions.
-Measured on the player's laptop (Ryzen 5 PRO 2500U): frame ms = about 3 + 4.3 per 1,000 world polygons + 0.25 per 1,000 model triangles.
+Measured on the player's laptop (Ryzen 5 PRO 2500U): frame ms = 1.9 + 3.6 per 1,000 world polygons + 0.21 per 1,000 model triangles
+(84 views, 10 bots; a map left out of the fit is met within 17 %). The slowest 1 % of the frames: 3.5 + 4.8 + 0.32. lab/spots.py uses both.
 World polygons are counted all round and facing the spot, so the real figure in one view is a good part lower."""
 import json
 import struct
@@ -15,13 +16,14 @@ b = Bsp(next(B.glob("*.bsp")))
 
 
 def model(p):
-    """(triangles of every body, box)"""
+    """(triangles of every body, box of every sequence)"""
     d, out = p.read_bytes(), []
     nb, ob = struct.unpack_from("<2i", d, 204)
     for i in range(nb):
         nm, _, mi = struct.unpack_from("<3i", d, ob + 76 * i + 64)
         out.append([sum(struct.unpack_from("<i", d, struct.unpack_from("<2i", d, mi + 112 * k + 72)[1] + 20 * j)[0] for j in range(struct.unpack_from("<i", d, mi + 112 * k + 72)[0])) for k in range(nm)])
-    return out, np.array(struct.unpack_from("<6f", d, 88))
+    ns, os_ = struct.unpack_from("<2i", d, 164)
+    return out, [np.array(struct.unpack_from("<6f", d, os_ + 176 * i + 96)) for i in range(ns)]
 
 
 lib, E = {}, []
@@ -32,7 +34,7 @@ for e in b.ents:
             lib[f] = model(f)
         t, box = lib[f]
         o, k = np.array([float(v) for v in e["origin"].split()]), int(e.get("body", 0))
-        E.append((f.name, sum(q[k % len(q)] for q in t), np.tile(o, 2) + box, b.leaf(o)))
+        E.append((f.name, sum(q[k % len(q)] for q in t), np.tile(o, 2) + box[int(e.get("sequence", 0)) % len(box)], b.leaf(o)))
         if b.leaves[E[-1][3]][0] == -2:
             print("origin inside something:", f.name, o)
 size, tex = sum(f.stat().st_size for f in lib), sum(struct.unpack_from("<i", f.read_bytes(), 180)[0] for f in lib)
@@ -79,5 +81,5 @@ for n, p in spots.items():
     w = b.drawn(p)
     if "LIST" in __import__("os").environ:
         print("   ", n, sorted(((E[i][1], E[i][0]) for i in V), reverse=True)[:9])
-    ms = 3 + w * .8 * 4.3 / 1000 + (t + 1100) * .25 / 1000
+    ms = 1.9 + w * .8 * 3.6 / 1000 + t * .21 / 1000
     print(f"{n:14}{yaw:4}{t:10}{len(V):7}{w:7}{ms:8.1f}{1000 / ms:5.0f}")

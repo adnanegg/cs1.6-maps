@@ -64,6 +64,11 @@ SEA = -176
 # ------------------------------------------------------------ the landing beach
 out("cove", [(2300, 180), (3200, 180), (3260, 620), (2250, 640)], 8, 560, floor="sand")
 out("cove mouth", [(2480, 600), (2800, 600), (2840, 960), (2550, 960)], 8, 560, amp=14, floor="sand")
+# the camp of the terrorists behind it: without this walk they would be in the cave before anybody can hold it
+_keep = R_.getstate()                                         # added later: the cliffs of the rest of the map stay as they were
+out("camp", [(640, 170), (1270, 160), (1310, 690), (650, 760)], 8, 560, floor="sand")
+tunnel("camp path", [(1230, 290, 8), (1700, 215, 8), (2050, 225, 8), (2330, 265, 8)], 170, sky=560, floor="sand")
+R_.setstate(_keep)
 # ------------------------------------------------------------ four basins of the lagoon, and the narrows between them
 out("town water", [(1800, 1100), (2350, 900), (3200, 900), (3560, 1250), (3450, 1900), (3000, 2200), (2250, 2180), (1800, 1750)], SEA, 640)
 out("town beach", [(2250, 900), (3000, 880), (3050, 1010), (2260, 1020)], 8, 640, amp=10, floor="sand")
@@ -111,8 +116,8 @@ tunnel("east steps", [(5080, 3500, 160), (4800, 3100, 60), (4660, 2780, 24)], 12
 for x, y, t in ((3900, 4800, "coral"), (3000, 4500, "cliff"), (4700, 4500, "cliff"), (3000, 5100, "cliff"), (1400, 3000, "cliff"), (2700, 1500, "cliff"), (4400, 2000, "cliff"), (3300, 3500, "cliff"), (2700, 300, "cliff"), (4700, 3800, "cliff")):
     w.quarter(x, y, t)
 
-T0, C0 = w.P(2750, 380), w.P(3900, 4850)
-for n, (x, y), z, t, yaw in (("T", T0, 8, 1, 90), ("CT", C0, 160, 2, 270)):
+T0, C0 = w.P(960, 450), w.P(4130, 4850)
+for n, (x, y), z, t, yaw in (("T", T0, 8, 1, 340), ("CT", C0, 160, 2, 270)):
     w.spawns(t, [x + d for d in (-150, -50, 50, 150)], [y + d for d in (-120, -45, 30, 105)], z, yaw, (x - 300, y - 250, z, x + 300, y + 250, z + 160))
     w.meta["starts"][n] = (x, y, z)
 C = lambda v: (v + HALF) / 80  # noqa: E731

@@ -3,6 +3,7 @@
 Doorways and windows come from build/meta.json ("gaps": name, box, floor heights on both sides, written by Town.finish).
 <map>/walks.py may add UNIT, MID (plan position of the middle of the world) and
     TESTS = [(name, (x, y, z), [step, ...], (x, y, z))]      None in the goal = any; goal numbers are met within 40 units, a goal ("<", v) or (">", v) within its side
+("land", x0, y0, x1, y1, z) instead of a goal: he must first come down inside this field at this height, without being hurt
 steps: ("go", yaw, seconds) ("jump", yaw, seconds) running jump, crouched in the air; ("climb", yaw, seconds) ladder; ("wait", seconds)"""
 import ast
 import json
@@ -22,6 +23,7 @@ import world
 LAB = Path(__file__).resolve().parent
 ROOT = LAB.parents[1]
 MAP = sys.argv[1]
+HIGH = Path(tempfile.gettempdir()) / f"{MAP}_high_{__import__('os').getpid()}.bsp"           # the tide in (lab/hightide.py), for tests whose name begins with "high "
 f = lambda s: round(s * 60)  # noqa: E731
 
 
@@ -71,7 +73,7 @@ def run(tests, k):
     tmp = Path(tempfile.mkdtemp())
     (tmp / "s.txt").write_text(script(tests))
     r = subprocess.run([str(LAB / "drive.sh"), MAP, str(tmp / "o.jpg"), str(tmp / "s.txt")], capture_output=True, text=True,
-                       env={**__import__("os").environ, "LIM": "110", "FPS": "1000", "SIZE": "-width 320 -height 200"})        # game time is fixed per frame: same walk, six times as fast
+                       env={**__import__("os").environ, "LIM": "110", "FPS": "1000", "SIZE": "-width 320 -height 200", **({"BSP": str(HIGH)} if tests[0][0].startswith("high ") else {})})        # game time is fixed per frame: same walk, six times as fast
     shutil.rmtree(tmp, ignore_errors=True)
     way, last, end = {}, {}, {}
     for line in r.stdout.splitlines():
@@ -89,6 +91,11 @@ def run(tests, k):
 
 
 def arrived(t, way, end):
+    if t[3][0] == "land":                                        # where he first comes down after his highest point, and not from so high that it hurts (580 units a second = 210 units)
+        _, x0, y0, x1, y1, z = t[3]
+        k = max(range(len(way)), key=lambda i: way[i][2])
+        p = next((q for w, q in zip(way[k + 1:], way[k + 2:]) if abs(q[2] - w[2]) < 1), end)
+        return x0 < p[0] < x1 and y0 < p[1] < y1 and abs(p[2] - z) < 4 and way[k][2] - z < 180
     if t[3] == "away":
         return any(math.dist(t[1][:3], q[:3]) > 60 for q in way)
     if met(t[3], end):
@@ -137,6 +144,9 @@ def main():
         u, (mx, my) = q.get("UNIT", 1), q.get("MID", (0, 0))
         side = lambda g, m: None if g is None else (g[0], g[1] * u - m) if isinstance(g, tuple) else g * u - m  # noqa: E731
         for n, (x, y, z), steps, g in q["TESTS"]:
+            if g[0] == "land":
+                tests.append((n, (x * u - mx, y * u - my, z), steps, ("land", g[1] * u - mx, g[2] * u - my, g[3] * u - mx, g[4] * u - my, g[5])))
+                continue
             tests.append((n, (x * u - mx, y * u - my, z), steps, (side(g[0], mx), side(g[1], my), g[2])))
     for x, y, z0, z1, yaw in meta.get("ladders", ()):            # from its foot, or swimming when that is under water, to the top
         a = math.radians(yaw)
@@ -166,24 +176,28 @@ def main():
     names = {t[0] for t in tests}
 
     def parts(tests):
+        tests = sorted(tests, key=lambda t: t[0].startswith("high "))
         groups = [[]]
         for t in tests:                                          # as many as fit: the engine's command buffer holds 32768 bytes, more is lost without a word
-            if len(waits(groups[-1] + [t])) > 26000:
+            if len(waits(groups[-1] + [t])) > 26000 or (groups[-1] and groups[-1][-1][0].startswith("high ") != t[0].startswith("high ")):
                 groups.append([])
             groups[-1].append(t)
         return groups if groups[0] else []
 
+    if any(t[0].startswith("high ") for t in tests):
+        subprocess.run([sys.executable, str(LAB / "hightide.py"), str(ROOT / MAP / "build" / f"{MAP}.bsp"), str(HIGH)], check=True)
     with ThreadPoolExecutor(3) as ex:
         go = lambda tests: [(t, q) for res in ex.map(run, parts(tests), range(999)) for t, q in res if q]  # noqa: E731
         bad = go(tests)
         left = go([t for t, _ in bad][::-1])                     # once more, in another order
+    HIGH.unlink(missing_ok=True)
     for t, _ in bad:
         if t[0] not in [q[0][0] for q in left]:
             print("only at the second try:", t[0])
     weak = boxes("func_breakable")
     shut = [(t, q) for t, q in left if q != "no answer" and any(all(a - 40 < v < b + 40 for v, a, b in zip(q, lo, hi)) for lo, hi in weak)]
     for t, _ in shut:
-        print("closed until it is shot:", t[0])
+        print("closed until it is shot:", t[0], [round(v) for v in _])
     left = [q for q in left if q not in shut]
     lost, gone = {t[0] for t, _ in left}, []
     for t, q in left:                                            # an opening at the end of a wall is noted for both directions; along the wall there is no way, and none is needed

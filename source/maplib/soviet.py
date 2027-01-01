@@ -268,7 +268,7 @@ def rink(L=512, W=384, h=150):
 
 
 # ------------------------------------------------------------ trees that took the town back
-AUTUMN = {"gold": (1.7, 1.12, .42), "rust": (1.5, .72, .36), "dull": (1.15, 1.0, .55)}
+AUTUMN = {"gold": (1.7, 1.12, .42), "rust": (1.5, .72, .36), "dull": (1.15, 1.0, .55), "green": (.86, 1.0, .5)}
 
 
 @lru_cache(None)
@@ -299,48 +299,6 @@ def shrub(seed=1, col="dull", r_=34):
 
 # ------------------------------------------------------------ street plates
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-
-
-def plate(top, low, letter="", arrow=0):
-    """Enamel plate, white on blue or white on green. arrow: 1 points to the reader's right, -1 left, 2 straight on, 0 none."""
-    from PIL import ImageFont
-    W, H = 512, 168
-    im = Image.new("RGB", (W, H), (44, 78, 96))
-    d = ImageDraw.Draw(im)
-    pale = (214, 210, 194)
-    d.rectangle((8, 8, W - 9, H - 9), outline=pale, width=4)
-    x0, x1 = 28, W - 28
-    if arrow:
-        c = x1 - 32 if arrow != -1 else x0 + 32
-        p = [(-32, -8), (4, -8), (4, -26), (34, 0), (4, 26), (4, 8), (-32, 8)]
-        p = [(-a, b) for a, b in p] if arrow == -1 else [(b, -a) for a, b in p] if arrow == 2 else p
-        d.polygon([(c + a, H / 2 + b) for a, b in p], fill=pale)
-        x0, x1 = (x0, x1 - 78) if arrow != -1 else (x0 + 78, x1)
-    if letter:
-        c = x0 + 32 if arrow != -1 else x1 - 32
-        d.rectangle((c - 32, H / 2 - 32, c + 32, H / 2 + 32), fill=(156, 48, 36), outline=pale, width=4)
-        d.text((c, H / 2), letter, font=ImageFont.truetype(FONT, 46), fill=pale, anchor="mm")
-        x0, x1 = (x0 + 78, x1) if arrow != -1 else (x0, x1 - 78)
-    for t, y, size in ((top, 56, 50), (low, 114, 40)):
-        while d.textlength(t, font=ImageFont.truetype(FONT, size)) > x1 - x0:
-            size -= 2
-        d.text(((x0 + x1) / 2, y), t, font=ImageFont.truetype(FONT, size), fill=pale, anchor="mm")
-    r = random.Random(low + letter)
-    for _ in range(9):
-        x, y, k = r.choice(((r.randint(0, W), r.choice((2, H - 3))), (r.choice((4, W - 4)), r.randint(0, H)))), 0, r.randint(6, 20)
-        d.ellipse((x[0] - k, x[1] - k * .6, x[0] + k, x[1] + k * .6), fill=(98, 60, 38))
-    return grain(im.resize((256, 84), Image.LANCZOS), "rusty_painted_metal", .4)
-
-
-def signs(rows, wide=80):
-    m = Mesh()
-    h = wide * 84 / 256
-    e = use(m, "steel")
-    for i, a in enumerate(rows):
-        z = (len(rows) / 2 - i - 1) * (h + 2)
-        face(m, m.skin(f"plate{i}", plate(*a)), -wide / 2, z, wide / 2, z + h, 2.5)
-        bar(m, e, -wide / 2, 0, z, wide / 2, 2.4, z + h, "ewtb")
-    return m
 
 
 def letters(text, h=34, col=(150, 50, 40)):

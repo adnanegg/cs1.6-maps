@@ -31,6 +31,7 @@ class Flow:
         self.lo, self.hi = np.array([q[0] for q in a]), np.array([q[1] for q in a])
         self.mid, self.size = (self.lo + self.hi) / 2, np.prod(self.hi[:, :2] - self.lo[:, :2], 1)
         self.to = [[at[j] for j in q[5] if j in at] for q in a]
+        self.leap = {(i, j) for i, t in enumerate(self.to) for j in t if (np.maximum(self.lo[i], self.lo[j]) - np.minimum(self.hi[i], self.hi[j]))[:2].max() > 600}      # time doors: one step, however far apart the towns lie
         self.fro = [[] for _ in a]
         for i, t in enumerate(self.to):
             for j in t:
@@ -39,7 +40,7 @@ class Flow:
         pick = lambda c: [e["mid"] for e in E if e["classname"] == c and "mid" in e]  # noqa: E731
         self.sites, self.hostages = pick("func_bomb_target") + pick("info_bomb_target"), pick("hostage_entity")
         self.T = self.CT = None
-        self.T, self.CT = self.way([self.near(p) for p in pick("info_player_deathmatch")]), self.way([self.near(p) for p in pick("info_player_start")])
+        self.T, self.CT = self.way(*self.start(pick("info_player_deathmatch"))), self.way(*self.start(pick("info_player_start")))
 
     def near(self, p):
         """the area nearest to a place; one that both teams can walk to, for the middle of a site may be the top of a crate"""
@@ -49,16 +50,26 @@ class Flow:
             d[~np.isfinite(self.T + self.CT)] = np.inf
         return int(np.argmin(d))
 
-    def way(self, starts, back=False):
-        """walking distance from the nearest of some areas to all others; back: from all others to them"""
-        D, H = np.full(len(self.K), np.inf), [(0.0, s) for s in set(starts)]
-        D[[s for _, s in H]] = 0
+    def start(self, P):
+        """areas a team starts in, and how far it is from the nearest player to the middle of each area next to them. Counting from the middle of the own area would hide a start that moved within a big one"""
+        d = {}
+        for p in P:
+            i = self.near(p)
+            for j in [i, *self.to[i]]:
+                d[j] = min(d.get(j, np.inf), float(np.linalg.norm(self.mid[j] - p)))
+        return list(d), False, list(d.values())
+
+    def way(self, starts, back=False, first=None):
+        """walking distance from the nearest of some areas to all others; back: from all others to them; first: what has been walked already at each start"""
+        D, H = np.full(len(self.K), np.inf), sorted(zip(first or [0.0] * len(starts), starts))
+        for d, s in H:
+            D[s] = min(D[s], d)
         while H:
             d, i = heapq.heappop(H)
             if d > D[i]:
                 continue
             for j in (self.fro if back else self.to)[i]:
-                w = d + float(np.linalg.norm(self.mid[j] - self.mid[i]))
+                w = d + (90 if (i, j) in self.leap or (j, i) in self.leap else float(np.linalg.norm(self.mid[j] - self.mid[i])))
                 if w < D[j]:
                     D[j] = w
                     heapq.heappush(H, (w, j))
@@ -120,6 +131,19 @@ class Flow:
                 break
         return out.reshape(len(P), dirs)
 
+    def stood(self, P, D, over, step=40, drop=320):
+        """D, with every line longer than <over> cut back to the last place on it that has ground beneath: a look out over clouds or the sea is no line of fire"""
+        D, dirs = D.copy(), D.shape[1]
+        for i, k in zip(*np.nonzero(D > over)):
+            a = k * 2 * np.pi / dirs
+            r = np.arange(D[i, k] - step, 0, -step)
+            q = P[i] + r[:, None] * np.array([np.cos(a), np.sin(a), 0])
+            ground = np.zeros(len(r), bool)
+            for z in range(40, drop, 8):
+                ground |= self.bsp.solid(q - (0, 0, z))
+            D[i, k] = r[ground.argmax()] if ground.any() else 0
+        return D
+
 
 def look(path, seed=1):
     f, rnd, r = Flow(path), np.random.default_rng(seed), {}
@@ -132,6 +156,7 @@ def look(path, seed=1):
     r["fronts"] = [q for q in f.fronts() if q[0] < 25]
     P = f.spots(260, rnd)
     D = f.far(P)
+    D = f.stood(P, D, GOOD["line"])
     r["open"], r["long"], r["longest"] = float(np.median(D)), float(np.median(D.max(1))), float(np.quantile(D.max(1), .9))
     Q = f.spots(260, rnd)
     r["seen"] = float(np.mean([f.bsp.clear(p, Q, 16).mean() for p in P[:80]]) * f.size.sum() / 1e6)

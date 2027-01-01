@@ -11,6 +11,7 @@ that is where the frame rate comes from. Models, furniture, levels of detail and
 """
 import json
 import math
+from contextlib import nullcontext
 import numpy as np
 import shapely
 from shapely.geometry import LineString, MultiPoint, Point, Polygon
@@ -155,6 +156,62 @@ class Town(Wild):
         """Extra line where walls and floors are divided."""
         self.cuts.append(LineString([self.P(*p) for p in pts]))
 
+    # ------------------------------------------------------------ corners
+    def blunt(self, nose=44, acute=80, square=0, upto=112, also=()):
+        """No razor edges where two streets part: the tip of every wedge of houses sharper than `acute` degrees is cut off, so that a face `nose` wide looks at the crossing.
+        square: the same with corners up to `upto` degrees, with a small face of this width (0: they stay). Call it before carve_town(). Covered ways, steps and roofs keep their corners, and so do those between two heights,
+        unless `also` names them: (x, y, floor) of a corner that lab/corners.py lists as staying, with the height of the floor that is to go on round it."""
+        street = [a for a in self.areas2 if a.open and a.rank]
+        other = [a.poly for a in self.areas2 if not (a.open and a.rank)] + [q[0] for q in self.steps_at]
+        tree, others = shapely.STRtree([a.poly for a in street]), shapely.STRtree(other)
+        U = unary_union([a.poly.buffer(1, join_style=2) for a in street]).simplify(4)
+        S = U.envelope.buffer(200, join_style=2).difference(U)
+        cut, kept = [], []
+
+        def beside(p):
+            here = [street[i] for i in sorted(tree.query(Point(*p)), reverse=True) if street[i].poly.contains(Point(*p))]
+            return max(here, key=lambda a: a.rank, default=None)
+        for g in getattr(S, "geoms", [S]):
+            g = shapely.geometry.polygon.orient(g)
+            for ring in (g.exterior, *g.interiors):                              # the houses lie to the left
+                C = [np.array(c) for c in ring.coords[:-1]]
+                n = len(C)
+                for i in range(n):
+                    p, v, q = C[i - 1], C[i], C[(i + 1) % n]
+                    e = np.zeros(2)
+                    if math.dist(v, q) < 30:                                     # a wedge that ends in a face too small to look like one
+                        v, q, e = C[i], C[(i + 2) % n], C[(i + 1) % n] - C[i]
+                    u1, u2 = p - v, q - (v + e)
+                    l1, l2 = np.linalg.norm(u1), np.linalg.norm(u2)
+                    if min(l1, l2) < 24:
+                        continue
+                    u1, u2 = u1 / l1, u2 / l2
+                    turn, deg = u2[0] * u1[1] - u2[1] * u1[0], math.degrees(math.acos(max(-1, min(1, float(u1 @ u2)))))
+                    if turn <= 0 or deg > (upto if square else acute) or deg < 4 or e.any() and deg > acute:
+                        continue
+                    wide = nose if deg <= acute else square
+                    d = min((wide - np.linalg.norm(e)) / 2 / math.sin(math.radians(deg / 2)), .42 * l1, .42 * l2)
+                    if d < 5:
+                        continue
+                    out = -(u1 + u2) / np.linalg.norm(u1 + u2)
+                    T = MultiPoint([v + u1 * d, v + out * 3, v + e + out * 3, v + e + u2 * d]).convex_hull
+                    sides = [beside(v + u1 * l1 * .3 - 9 * np.array((u1[1], -u1[0]))), beside(v + e + u2 * l2 * .3 + 9 * np.array((u2[1], -u2[0])))]
+                    floor = next((f for x, y, f in also if math.dist((x, y), v) < 12), None)
+                    if floor is not None and None not in sides:
+                        a = next((x for x in sides if x.z0 + (x.base or 0) == floor), sides[0])
+                        cut.append((round(deg), round(v[0]), round(v[1])))
+                        self.areas2.append(Area(a.name, T, floor, min(x.z1 for x in sides), a.wall, a.floor, "sky", .45, 0))
+                        continue
+                    if None in sides or sides[0].z0 != sides[1].z0 or any(a.base for a in sides) or any(other[j].intersects(T.buffer(6)) for j in others.query(T.buffer(6))):
+                        kept.append((round(deg), round(v[0]), round(v[1])))
+                        continue
+                    a = sides[0]
+                    cut.append((round(deg), round(v[0]), round(v[1])))
+                    self.areas2.append(Area(a.name, T, a.z0, min(x.z1 for x in sides), a.wall, a.floor, "sky", .45, 0))
+        sharp = [c for c in kept if c[0] <= acute]
+        print(f"corners: {sum(c[0] <= acute for c in cut)} sharp and {sum(c[0] > acute for c in cut)} square ones blunted; {len(sharp)} sharp ones stay (steps, covered ways): {sharp[:12]}")
+        self.corners = cut
+
     # ------------------------------------------------------------ carving
     def divide(self):
         """Overlay of all outlines: self.cells = [(polygon, quarter, [air: (z0, z1, floor, ceil, wall, area)])]"""
@@ -163,17 +220,17 @@ class Town(Wild):
         self.box = snap(box)
         homes = [g.intersection(self.box) for g in voronoi_diagram(MultiPoint([q[:2] for q in self.quarters]), envelope=self.box).geoms] if len(self.quarters) > 1 else []
         near = unary_union([a.poly for a in self.areas2])                      # houses are only divided where somebody sees it
-        homelines = [h.exterior.intersection(near.buffer(26, join_style=2)) for h in homes if not h.is_empty]
+        homelines = [h.exterior.intersection(near.buffer(getattr(self, 'house_deep', 26), join_style=2)) for h in homes if not h.is_empty]
         lines = [self.box.exterior, *[a.poly.exterior for a in self.areas2], *self.cuts, *[c.intersection(self.box) for c in homelines]]
         net = shapely.set_precision(unary_union(lines), 4)                      # a grid of 4 units: no slivers, and every crossing is a corner on both sides
-        net = shapely.set_precision(unary_union(net), 4)
+        net = self.unbent(shapely.set_precision(unary_union(net), 4))
         faces = [f for f in polygonize(net) if f.area > .5]
         tree = shapely.STRtree([a.poly for a in self.areas2])
         seeds = np.array([q[:2] for q in self.quarters], float).reshape(-1, 2)
         self.cells = []
         for f in faces:
             p = f.representative_point()
-            here = [self.areas2[i] for i in tree.query(p) if self.areas2[i].poly.contains(p)]
+            here = [self.areas2[i] for i in sorted(tree.query(p), reverse=True) if self.areas2[i].poly.contains(p)]      # of equal rank the later one wins; the order of the tree itself changes with every new area
             home = int(np.argmin(np.hypot(*(seeds - (p.x, p.y)).T))) if len(seeds) else None
             self.cells.append((f, home, self.stack(here)))
         grid = shapely.STRtree([c[0] for c in self.cells])
@@ -184,6 +241,32 @@ class Town(Wild):
             if sum(b[0] for b in by) > .6 * f.exterior.length:
                 self.cells[i] = (f, home, self.cells[by[0][1]][2])
                 print("town: needle removed at", [round(v) for v in f.bounds])
+
+    @staticmethod
+    def unbent(net, least=.004, step=4):
+        """Rounding can bend a straight wall by a hair where another line meets it. The compiler then takes the blocks on both sides for one plane and drops
+        a strip of the wall: one sees the sky through it. Such a corner is moved by one step of the grid, away from the straight line."""
+        for _ in range(4):
+            to, moved = {}, {}
+            for g in getattr(net, "geoms", [net]):
+                C = [(int(x), int(y)) for x, y in g.coords]
+                for a, b in zip(C, C[1:]):
+                    to.setdefault(a, set()).add(b), to.setdefault(b, set()).add(a)
+            for v, near in to.items():
+                for a in near:
+                    for c in near:
+                        if a < c:
+                            p, q = (v[0] - a[0], v[1] - a[1]), (c[0] - v[0], c[1] - v[1])
+                            turn = p[0] * q[1] - p[1] * q[0]
+                            if turn and p[0] * q[0] + p[1] * q[1] > 0 and abs(turn) < least * math.hypot(*p) * math.hypot(*q):
+                                d = (c[1] - a[1], a[0] - c[0]) if turn > 0 else (a[1] - c[1], c[0] - a[0])        # to the outside of the bend
+                                moved[v] = (v[0] + math.copysign(step, d[0]), v[1]) if abs(d[0]) > abs(d[1]) else (v[0], v[1] + math.copysign(step, d[1]))
+            if not moved:
+                break
+            print("town:", len(moved), "walls bent by a hair, corrected")
+            net = shapely.transform(net, lambda A: np.array([moved.get((int(x), int(y)), (x, y)) for x, y in A], float).reshape(-1, 2))
+            net = shapely.set_precision(unary_union(net), 4)
+        return net
 
     @staticmethod
     def stack(here):
@@ -212,7 +295,7 @@ class Town(Wild):
                     side.setdefault(frozenset(((int(a[0]), int(a[1])), (int(b[0]), int(b[1])))), []).append(i)
         if self.flow:
             self.unroll(side)
-        count = 0
+        count, lids = 0, {}
         for i, (f, home, air) in enumerate(self.cells):
             runs, z, under = [], self.bottom, "NULL"
             for z0, z1, a in air:
@@ -222,6 +305,11 @@ class Town(Wild):
             if z < self.sky_z:
                 runs.append((z, self.sky_z, under == "sky", "NULL", under))
             pieces = self.divided(merged(triangles(f)), i, home, side)
+            if getattr(self, "one_sky", True):                                   # the sky over all streets of one height is one lid: a lid for every cell was a quarter of all polygons in wide views
+                for r in runs:
+                    if r[2]:
+                        lids.setdefault(r[:2], []).append(f)
+                runs = [r for r in runs if not r[2]]
             for z0, z1, sky, floor, ceil in runs:
                 for P in pieces:
                     E = list(zip(P, P[1:] + P[:1]))
@@ -233,9 +321,16 @@ class Town(Wild):
                                     lo, hi = max(q0, z0), min(q1, z1)
                                     if hi > lo:
                                         t = q.wall or (self.quarters[home][2] if home is not None else self.style[0])
+                                        if isinstance(t, tuple) and t[0] is None:                           # (None, foot, height): the house's own wall above, this foot below
+                                            o = self.quarters[home][2] if home is not None else self.style[0]
+                                            t = (o[0] if isinstance(o, tuple) else o, *t[1:])
+                                            if hi <= q.z0 + (q.base or 0) + t[2] + 8:                         # a low step or quay: all foot
+                                                t = (t[1], None, 0)
                                         t, foot, tall = t if isinstance(t, tuple) else (t, None, 0)          # (wall, foot of the wall, its height)
                                         v = look.setdefault((a, b), [])
                                         edge = q.z0 + (q.base or 0) + tall
+                                        if foot and lo == q.z0 and not q.open and hi <= edge:                 # below a window: the painted foot goes on
+                                            t = foot
                                         if foot and lo == q.z0 and edge < hi - 8 and (q.rank or q.wall):
                                             v += [(lo, edge, foot, q), (edge, hi, t, q)]
                                         else:
@@ -260,30 +355,36 @@ class Town(Wild):
                         for q in {id(x[3]): x[3] for x in v}.values():
                             z = [x for x in v if x[3] is q]
                             self.edges.append((a, b, min(x[0] for x in z), max(x[1] for x in z), z[-1][2], q, home))
+        for (z0, z1), F in lids.items():
+            U = unary_union(F).simplify(0)
+            for g in getattr(U, "geoms", [U]):
+                for P in merged(triangles(g)):
+                    self.prism(P, z0, z1, "sky", "sky", {})
         rim = [int(v) for v in self.box.bounds]
         for b in ((rim[0] - 32, rim[1] - 32, self.bottom - 32, rim[2] + 32, rim[3] + 32, self.bottom), (rim[0] - 32, rim[1] - 32, self.sky_z, rim[2] + 32, rim[3] + 32, self.sky_z + 32)):
             m.box(*b, "NULL" if b[2] < 0 else "sky", m.world)
-        for q, c, z0, z1, tex, rise in self.steps_at:
-            if not rise:                                                         # a smooth slope
-                P = [(round(x), round(y), a) for (x, y), a in zip(c, (z0, z1, z1, z0))]
-                n = np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0]))
-                off = abs(np.dot(n, np.subtract(P[3], P[0]))) / np.linalg.norm(n)
-                for T in ([P] if off < .01 else [(P[0], P[1], P[2]), (P[0], P[2], P[3])]):       # four corners that are not in one plane give a floor people fall through: two triangles always are
-                    m.hull(sorted({(x, y, z) for x, y, a in T for z in (z0 - 8, a)}), {"*": tex, "bottom": "NULL"}, m.detail)
-                for (a, b), (e, f), z in ((c[1::-1], c[2:], z1), (c[:2], c[3:1:-1], z0)):      # the floors at both ends lie on a grid of 4, the slope does not: a sill closes the dark crack
-                    a, b, e, f = (np.asarray(v, float) for v in (a, b, e, f))
-                    out_ = lambda p, q: p + (p - q) / np.linalg.norm(p - q) * 4  # noqa: E731
-                    m.hull([(round(x), round(y), h) for x, y in (a, out_(a, b), out_(e, f), e) for h in (z - 8, z)], {"*": tex, "bottom": "NULL"}, m.detail)
-                continue
-            n = max(1, round((z1 - z0) / rise))
-            for i in range(n):
-                t0, t1 = i / n, (i + 1) / n
-                a, b = round(z0 + (z1 - z0) * t0), round(z0 + (z1 - z0) * t1)
-                if i == n - 1:
-                    t1 += 6 / max(1, min(math.dist(c[0], c[1]), math.dist(c[3], c[2])))         # reaches into the next floor, or a dark crack stays between them
-                p = [c[0] + (c[1] - c[0]) * t0, c[1], c[2], c[3] + (c[2] - c[3]) * t0]
-                p2 = [c[0] + (c[1] - c[0]) * t0, c[0] + (c[1] - c[0]) * t1, c[3] + (c[2] - c[3]) * t1, c[3] + (c[2] - c[3]) * t0]
-                m.hull([(round(x), round(y), z) for x, y in p2 for z in (z0, b)], {"*": tex, "bottom": "NULL"} if isinstance(tex, str) else {"*": tex[1], "top": tex[0], "bottom": "NULL"}, m.detail)       # one picture, or (tread, riser)
+        with self.drawn("steps") if getattr(self, "steps_drawn", False) else nullcontext():       # w.steps_drawn = True: steps out of the water and the like as models
+            for q, c, z0, z1, tex, rise in self.steps_at:
+                if not rise:                                                         # a smooth slope
+                    P = [(round(x), round(y), a) for (x, y), a in zip(c, (z0, z1, z1, z0))]
+                    n = np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0]))
+                    off = abs(np.dot(n, np.subtract(P[3], P[0]))) / np.linalg.norm(n)
+                    for T in ([P] if off < .01 else [(P[0], P[1], P[2]), (P[0], P[2], P[3])]):       # four corners that are not in one plane give a floor people fall through: two triangles always are
+                        m.hull(sorted({(x, y, z) for x, y, a in T for z in (z0 - 8, a)}), {"*": tex, "bottom": "NULL"}, m.detail)
+                    for (a, b), (e, f), z in ((c[1::-1], c[2:], z1), (c[:2], c[3:1:-1], z0)):      # the floors at both ends lie on a grid of 4, the slope does not: a sill closes the dark crack
+                        a, b, e, f = (np.asarray(v, float) for v in (a, b, e, f))
+                        out_ = lambda p, q: p + (p - q) / np.linalg.norm(p - q) * 4  # noqa: E731
+                        m.hull([(round(x), round(y), h) for x, y in (a, out_(a, b), out_(e, f), e) for h in (z - 8, z)], {"*": tex, "bottom": "NULL"}, m.detail)
+                    continue
+                n = max(1, round((z1 - z0) / rise))
+                for i in range(n):
+                    t0, t1 = i / n, (i + 1) / n
+                    a, b = round(z0 + (z1 - z0) * t0), round(z0 + (z1 - z0) * t1)
+                    if i == n - 1:
+                        t1 += 6 / max(1, min(math.dist(c[0], c[1]), math.dist(c[3], c[2])))         # reaches into the next floor, or a dark crack stays between them
+                    p = [c[0] + (c[1] - c[0]) * t0, c[1], c[2], c[3] + (c[2] - c[3]) * t0]
+                    p2 = [c[0] + (c[1] - c[0]) * t0, c[0] + (c[1] - c[0]) * t1, c[3] + (c[2] - c[3]) * t1, c[3] + (c[2] - c[3]) * t0]
+                    m.hull([(round(x), round(y), z) for x, y in p2 for z in (z0, b)], {"*": tex, "bottom": "NULL"} if isinstance(tex, str) else {"*": tex[1], "top": tex[0], "bottom": "NULL"}, m.detail)       # one picture, or (tread, riser)
         print(f"town: {len(self.cells)} cells, {count} blocks, {len(self.steps_at)} flights of steps")
 
     def unroll(self, side):
@@ -332,6 +433,8 @@ class Town(Wild):
 
     def prism(self, P, z0, z1, top, bottom, sides):
         """Upright block over a convex outline (counter-clockwise, whole numbers)."""
+        if "sky" in (top, *sides.values()) and top != bottom:                    # the end of the world in a chasm: a block is sky on all sides or on none
+            top = bottom = "sky"
         for i in range(len(P)):                                                  # a side that bends by a hair: the compiler takes both halves for one plane. Cut the block there
             a, b, c = P[i - 1], P[i], P[(i + 1) % len(P)]
             bend = abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]))
@@ -394,6 +497,41 @@ class Town(Wild):
                 t = float(np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1))
                 z = z0 + (z1 - z0) * t
         return float(z), 1.0
+
+    def unstuck(self, x, y, s, h, z):
+        """Shortest way out of the wall for a crate whose corner is at x, y. What stands on a crate that has moved goes with it."""
+        if not hasattr(self, "cells"):
+            return x, y
+        went = self.__dict__.setdefault("went", [])
+        for a, b, t, u, v, up in went:
+            if z >= up - 2 and x < a + t and a < x + s and y < b + t and b < y + s:
+                return x + u, y + v
+        others = [q for q in (getattr(self, "loose", None) or []) if q[4] < z + h - 2 and z < q[4] + q[3] - 2]
+
+        def bad(x, y):
+            solid = low = 0
+            for i in range(5):
+                for j in range(5):
+                    p = x - 1 + (s + 2) * i / 4, y - 1 + (s + 2) * j / 4
+                    r = next((r for r in self.heights(*p) if r[0] <= z + 6 and r[1] >= z + h - 6), None)
+                    solid += r is None
+                    low += r is not None and r[0] < z - 8
+            return solid, low, sum(x < q[0] + q[2] and q[0] < x + s and y < q[1] + q[2] and q[1] < y + s for q in others)
+        kinds = {r[2].open for i in range(5) for j in range(5) for r in self.heights(x + s * i / 4, y + s * j / 4) if r[0] <= z + 6 and r[1] >= z + h - 6}
+        b0 = bad(x, y)
+        if not b0[0] and not (b0[2] and went):
+            return x, y
+        for r in range(2, 100, 3):
+            for k in range(24):
+                u, v = round(r * math.cos(k * math.tau / 24)), round(r * math.sin(k * math.tau / 24))
+                b = bad(x + u, y + v)
+                mid = next((r[2].open for r in self.heights(x + u + s / 2, y + v + s / 2) if r[0] <= z + 6 and r[1] >= z + h - 6), None)      # one of the street stays in the street
+                if not b[0] and b[1] <= b0[1] and not b[2] and (not kinds or mid in kinds):
+                    went.append((x, y, s, u, v, z + h))
+                    print(f"a crate stood in a wall at {x} {y} {z}, moved by {r}")
+                    return x + u, y + v
+        print("WARNING, a crate stands in a wall and finds no way out:", x, y, z)
+        return x, y
 
     def air(self, p):
         return any(z0 <= p[2] <= z1 for z0, z1, _ in self.heights(p[0], p[1]))
@@ -488,6 +626,37 @@ class Town(Wild):
     # ------------------------------------------------------------ finish
     def lay(self):
         pass
+
+    def chop(self, step=300, but=()):
+        """Cuts the open ground into cells of at most this size with HINT planes. What a player is sent is decided per cell, by its nearest corner: on a long quay everything
+        along it came in full detail. Call it after carve_town(). but: names of areas to leave alone."""
+        A_ = [a for a in self.areas2 if a.open and a.name not in but]
+        n = 0
+        for axis in (0, 1):
+            for v in np.arange(-HALF + step, HALF, step):
+                runs = []
+                for a in A_:
+                    x0, y0, x1, y1 = a.poly.bounds
+                    if not (x0, y0)[axis] < v < (x1, y1)[axis]:
+                        continue
+                    cut = a.poly.intersection(shapely.LineString([(v, y0 - 9), (v, y1 + 9)] if axis == 0 else [(x0 - 9, v), (x1 + 9, v)]))
+                    for g in getattr(cut, "geoms", [cut]):
+                        if g.length > 24:
+                            b = g.bounds
+                            runs.append([b[1 - axis] - 16, b[3 - axis] + 16, a.z0 - 8, a.z1])
+                runs.sort()
+                out = []
+                for r in runs:                                                 # pieces that touch become one
+                    if out and r[0] <= out[-1][1]:
+                        out[-1] = [out[-1][0], max(out[-1][1], r[1]), min(out[-1][2], r[2]), max(out[-1][3], r[3])]
+                    else:
+                        out.append(r)
+                for a0, a1, z0, z1 in out:
+                    p, q = [0, 0], [0, 0]
+                    p[axis], q[axis], p[1 - axis], q[1 - axis] = v, v + 8, a0, a1
+                    self.m.box(*(round(t) for t in p), round(z0), *(round(t) for t in q), round(z1), {("west", "south")[axis]: "HINT", "*": "SKIP"}, self.m.world)
+                    n += 1
+        print(f"chop: {n} cuts, cells of {step}")
 
     def finish(self):
         self.E = np.full((self.n, self.n), -99.0)

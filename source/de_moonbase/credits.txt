@@ -1,0 +1,20 @@
+de_moonbase: work by others
+
+Models, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/) unless noted, simplified and recoloured:
+- "Habitat Lander Pod" by jmleach1987, CC-BY-4.0, https://sketchfab.com/3d-models/habitat-lander-pod-9a55af34f7654097bd72f0642d83ccce (simplified)
+- "Lunar Rover" by SixSong, CC-BY-4.0, https://sketchfab.com/3d-models/lunar-rover-194fd1cb8a234e3bb765ffe326081822 (simplified)
+- "Mercury- Redstone Launch Vehicle" by Stanley Creative, CC-BY-4.0, https://sketchfab.com/3d-models/mercury-redstone-launch-vehicle-d1c09c4321e443cd956370dadabd04d9 (simplified)
+- "Satellite Dish / Antenna - Low Poly" by wallstreetgoat, CC-BY-4.0, https://sketchfab.com/3d-models/satellite-dish-antenna-low-poly-efb1e337031e467d8caf4fb3e577c4db (simplified)
+- "Mining drill" by Natriarchy, CC-BY-4.0, https://sketchfab.com/3d-models/mining-drill-1d18e751219345e88ba29138303b9a87 (simplified)
+- "Generator Stylized Sci-Fi Generator" by Ghazi_3D, CC-BY-4.0, https://sketchfab.com/3d-models/generator-stylized-sci-fi-generator-84577d2011644299bc150b045d2c5402 (simplified)
+- "Low Poly Hydroponic System" by Kr3utzer, CC-BY-4.0, https://sketchfab.com/3d-models/low-poly-hydroponic-system-5ff84f477b1b416c88ab98f4f760dbe8 (simplified)
+- "Lettuce" by SirWyrm, CC-BY-4.0, https://sketchfab.com/3d-models/lettuce-1dfd949d61ae4d378d7c65571746f693 (simplified)
+- "Sci-Fi Computer Desk Console" by Inditrion Dradnon, CC-BY-4.0, https://sketchfab.com/3d-models/sci-fi-computer-desk-console-28c67457f2ef4973a0bbc8b667bb183f (simplified)
+- "Sci-Fi Servers" by bossdeff, CC-BY-4.0, https://sketchfab.com/3d-models/sci-fi-servers-37fd7c8ef38d4e5290cf6597394909c8 (simplified)
+- "Mark III Spacesuit" by ryanfb, CC-BY-4.0, https://sketchfab.com/3d-models/mark-iii-spacesuit-d0f69f490d624ab8bc08cdf962ef4ec6 (simplified)
+- "Sci-fi cargo crate" by andreas9343, CC-BY-4.0, https://sketchfab.com/3d-models/sci-fi-cargo-crate-ac36898521304e51a8e305aa602f1f5b (simplified)
+- "Sci-Fi crate / ammunition box (1)" by ul1tka, CC-BY-4.0, https://sketchfab.com/3d-models/sci-fi-crate-ammunition-box-1-69fe3211493c4a4db26ad0c4e2e49a83 (simplified)
+- "Earth" by Akshat, CC-BY-4.0, https://sketchfab.com/3d-models/earth-41fc80d85dfd480281f21b74b2de2faa (simplified)
+
+Textures, crates, furniture and sky: Poly Haven (https://polyhaven.com), CC0.
+

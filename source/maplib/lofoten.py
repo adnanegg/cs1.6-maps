@@ -92,10 +92,22 @@ def bar(m, skin, x0, y0, z0, x1, y1, z1, faces="nsewtb", s=48):
     return m
 
 
+def as_model(f):
+    """w.houses_drawn = True: the boards of the houses are drawn as models (drawn.py)."""
+    def g(self, *a, **kv):
+        w = getattr(self, "w", None) or a[0]
+        if not getattr(w, "houses_drawn", False) or getattr(w.m, "tape", None) or kv.get("closed"):
+            return f(self, *a, **kv)
+        with w.drawn("houses", inside=("panel", "panelblue", "panelgreen", "rawboards", "floorwood", "eaves", "planks")):
+            return f(self, *a, **kv)
+    return g
+
+
 class House:
     """holes: (wall, u0, u1, z0, z1) with wall 's' 'n' (along u, v = -b/2, b/2), 'w' 'e' (gables), heights from the floor.
     windows: (wall, middle, height of the sill, wide, tall, look) on closed wall: look 'l' lit, 'd' dark. doors: (wall, middle, colour) shut ones."""
 
+    @as_model
     def __init__(self, w, x, y, yaw, a, b, z, eave=130, rise=None, wall="red", inner="panel", roof="snow", under="eaves", over=20, holes=(), windows=(), doors=(), closed=False, floor="planks", base=0, storeys=(), snow=9, name=None, floorhole=None):
         self.w, self.a, self.b, self.z, self.eave, self.yaw, self.at0 = w, a, b, z, eave, yaw, w.P(x, y)
         self.rise = rise or round(b / 2 * 1.04)                                    # a little more than 45 degrees: nobody stands on such a roof
@@ -165,6 +177,7 @@ class House:
     def top(self, side, u):
         return self.eave + (self.rise * (1 - abs(u) / (self.b / 2)) if side in "we" else 0)
 
+    @as_model
     def strip(self, side, u0, u1, t, at=None, tex=None, holes=None, low=0, high=None):
         """One wall with its openings, cut into upright pieces. side 'x' / 'y': an inner wall along u / v at `at`."""
         m = self.w.m
@@ -313,6 +326,7 @@ class House:
     def lamp(self, u, v, z, value=150, rgb=(255, 196, 124)):
         self.w.light(*self.T(u, v, self.z + z), value, rgb)
 
+    @as_model
     def solid(self, u0, v0, z0, u1, v1, z1, tex="NULL", to=None):
         m = self.w.m
         m.hull([self.T(u, v, self.z + z) for u in (u0, u1) for v in (v0, v1) for z in (z0, z1)], tex, m.small if to is None else to)
@@ -419,7 +433,7 @@ def buoys(n=6, seed=1, R=13, far=False):
     return m
 
 
-def boat(L=520, tris=1750):
+def boat(L=520, tris=1100):
     """Fishing smack: hull, wheelhouse, two masts. Bow along +y, keel at z = 0."""
     m, k = A.fit("sk_trawl2", tris, D=L, turn=180, size=256, at=(-L * .177, -L / 2, 0)), L / 520
     if "smackroof" not in m.skins:                                                              # the scan has an open frame for a roof
@@ -664,39 +678,6 @@ def switch(cable=90):
     return m
 
 
-BOARD = (38, 58, 82)                                                                  # colour of the sign boards; another map sets its own
-
-
-def plate(rows, wide=92):
-    """Painted boards: white letters on dark blue, site letter, arrow. rows: (small line, name, site letter, arrow 2 ahead, -1 left, 1 right)."""
-    m = Mesh()
-    h = wide * 84 / 256
-    for i, (t, low, c, arrow) in enumerate(rows):
-        im = np.array(F_.dyed("weathered_planks", BOARD, 512, 168, turn=1, contrast=.9))
-        im = Image.fromarray(im)
-        d, ink = ImageDraw.Draw(im), (232, 230, 220)
-        d.rectangle((6, 6, 505, 161), outline=ink, width=4)
-        x0, x1 = 28, 484
-        if arrow:
-            x = x1 - 30 if arrow != -1 else x0 + 30
-            p = [(-34, -8), (4, -8), (4, -28), (38, 0), (4, 28), (4, 8), (-34, 8)]
-            p = [(-a, b) for a, b in p] if arrow == -1 else [(b, -a) for a, b in p] if arrow == 2 else p
-            d.polygon([(x + a, 84 + b) for a, b in p], fill=(226, 184, 84))
-            x0, x1 = (x0, x1 - 80) if arrow != -1 else (x0 + 80, x1)
-        if c:
-            q = x0 + 34 if arrow != -1 else x1 - 34
-            d.ellipse((q - 36, 48, q + 36, 120), fill=(226, 184, 84)), d.text((q, 84), c, font=ImageFont.truetype(FONT, 50), fill=BOARD, anchor="mm")
-            x0, x1 = (x0 + 80, x1) if arrow != -1 else (x0, x1 - 80)
-        s = 58
-        while d.textlength(low, font=ImageFont.truetype(FONT, s)) > x1 - x0:
-            s -= 2
-        d.text(((x0 + x1) / 2, 84), low, font=ImageFont.truetype(FONT, s), fill=ink, anchor="mm")
-        z = (len(rows) / 2 - i - 1) * (h + 2)
-        k = m.skin("plate" + low[:4].strip() + c + str(arrow), im.resize((256, 84), Image.LANCZOS))
-        m.quad(k, (wide / 2, 1.6, z), (-wide / 2, 1.6, z), (-wide / 2, 1.6, z + h), (wide / 2, 1.6, z + h), (0, 0, 1, 1))
-    return m
-
-
 def ice(size=256):
     """Sea ice: dark and clear where it is thin, white with old snow elsewhere, with cracks."""
     y, x = np.mgrid[0:size, 0:size].astype(float) * math.tau / size
@@ -826,22 +807,21 @@ def smack(D, x, y, z, yaw, L=520, name="smack"):
 def signpost(D, x, y, deg, rows):
     """Boards on a post, read by somebody who looks in direction deg. rows: (small line, name, letter, direction in which it lies)."""
     out = []
-    for a, b, c, to in rows:
+    for a, b, c, to in (q for q in rows if q[2]):
         d = (to - deg + 180) % 360 - 180
         out.append((a, b, c, 2 if abs(d) < 30 else -1 if d > 0 else 1))
 
     def mesh():
-        m = plate(out)
-        tall = len(out) * 32
-        for k in m.strips:
-            m.strips[k] = [[(tuple(np.add(v[0], (0, 4, 92))), *v[1:]) for v in s] for s in m.strips[k]]
+        import waysigns
+        st, m = {**waysigns.STYLE["lofoten"], "free": True}, Mesh()
+        tall = len(out) * 36
+        for i, (_, _, c, arrow) in enumerate(out):
+            z = 92 + tall / 2 - (i + 1) * 36
+            waysigns.arm(m, st, c, arrow, -36, z + 2, 36, z + 30, 7)
         use(m, "log")
-        m.skin("back", F_.dyed("weathered_planks", [v * .8 for v in BOARD], 64, 64, turn=1))
-        for s in (-1, 1):
-            m.tube("log", [(s * 34, 0, -8), (s * 34, 0, 100 + tall / 2)], 3.4, 6, 1, 90)
-        m.quad("back", (-46, 4.4, 92 - tall / 2), (46, 4.4, 92 - tall / 2), (46, 4.4, 92 + tall / 2), (-46, 4.4, 92 + tall / 2), (0, 0, 1, .4))
+        m.tube("log", [(0, 0, -8), (0, 0, 98 + tall / 2)], 3.6, 7, 1, 90)
         return m
-    X, Y = D.at("sign_" + "_".join(f"{q[1][:4].strip()}{q[3]}" for q in out), mesh, x, y, None, deg + 90, (38, 5, 124))
+    X, Y = D.at("sign_" + "_".join(f"{q[1][:4].strip()}{q[3]}" for q in out), mesh, x, y, None, deg + 90, (5, 5, 124))
     r = math.radians(deg)
     D.w.meta.setdefault("plates", []).append((out, X - 60 * math.cos(r), Y - 60 * math.sin(r), deg, D.w.ground(X, Y)[0] + 92))
     print("sign", out, "at", (x, y), "seen towards", deg)

@@ -299,40 +299,6 @@ def trestle(w=70, h=30):
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
 
 
-def plate(top, low="", letter="", arrow=0):
-    """White field with a black edge on the plaster, as on every corner in Venice. arrow: 1 to the reader's right, -1 left, 2 straight on."""
-    W, H = 512, 168
-    im, ink = Image.new("RGB", (W, H), (222, 216, 200)), (44, 40, 38)
-    d = ImageDraw.Draw(im)
-    d.rectangle((3, 3, W - 4, H - 4), outline=ink, width=6)
-    x0, x1 = 24, W - 24
-    if arrow:
-        c = x1 - 34 if arrow != -1 else x0 + 34
-        p = [(-34, -7), (4, -7), (4, -26), (36, 0), (4, 26), (4, 7), (-34, 7)]
-        p = [(-a, b) for a, b in p] if arrow == -1 else [(b, -a) for a, b in p] if arrow == 2 else p
-        d.polygon([(c + a, H / 2 + b) for a, b in p], fill=(150, 44, 34))
-        x0, x1 = (x0, x1 - 80) if arrow != -1 else (x0 + 80, x1)
-    if letter:
-        c = x0 + 32 if arrow != -1 else x1 - 32
-        d.rectangle((c - 32, H / 2 - 34, c + 32, H / 2 + 34), fill=(150, 44, 34))
-        d.text((c, H / 2), letter, font=ImageFont.truetype(FONT, 50), fill=(232, 226, 210), anchor="mm")
-        x0, x1 = (x0 + 78, x1) if arrow != -1 else (x0, x1 - 78)
-    for t, y, size in ((top, 60 if low else H / 2, 54), (low, 120, 36)):
-        while t and d.textlength(t, font=ImageFont.truetype(FONT, size)) > x1 - x0:
-            size -= 2
-        d.text(((x0 + x1) / 2, y), t, font=ImageFont.truetype(FONT, size), fill=ink, anchor="mm")
-    return grain(im.resize((256, 84), Image.LANCZOS), "plastered_wall_04", .55)
-
-
-def signs(rows, wide=84):
-    m = Mesh()
-    h = wide * 84 / 256
-    for i, a in enumerate(rows):
-        z = (len(rows) / 2 - i - 1) * (h + 2)
-        face(m, m.skin("name" + "_".join(map(str, a)), plate(*a)), -wide / 2, z, wide / 2, z + h, .8)
-    return m
-
-
 # ------------------------------------------------------------ the glass workshop
 def furnace(R=62, H=128):
     """Domed kiln of fire bricks with a glowing mouth towards +y and a flue."""
@@ -352,15 +318,14 @@ def furnace(R=62, H=128):
     return m
 
 
-def vase(m, x, y, z, col, r=6, h=20, seed=0):
+def vase(m, x, y, z, col, r=6, h=20, seed=0, n=6):
     k = use(m, "vase_" + col)
     q = random.Random(seed)
     prof = q.choice((((.45, 0), (1, .3), (.95, .5), (.35, .78), (.6, 1)), ((.6, 0), (.35, .12), (.8, .5), (1, 1)), ((.7, 0), (1, .25), (.5, .6), (.28, .8), (.34, 1)), ((.4, 0), (.75, .4), (1, .75), (.8, 1))))
-    n = 6
     m.grid(k, [[(x + r * a * math.cos(t), y + r * a * math.sin(t), z + h * b) for t in np.arange(n) * math.tau / n] for a, b in prof], both=False)
 
 
-def shelf(L=120, h=84, seed=1, D=22):
+def shelf(L=120, h=84, seed=1, D=22, n=5):
     """Rack full of finished glass."""
     m, r = Mesh(), random.Random(seed)
     w = use(m, "wood")
@@ -371,7 +336,7 @@ def shelf(L=120, h=84, seed=1, D=22):
         x = -L / 2 + 13
         while x < L / 2 - 10:
             s = r.uniform(4, 7)
-            vase(m, x, D / 2, z + 3, r.choice(list(GLASS)), s, r.uniform(11, 20), r.random())
+            vase(m, x, D / 2, z + 3, r.choice(list(GLASS)), s, r.uniform(11, 20), r.random(), n)
             x += s * 2 + r.uniform(3, 7)
     return m
 

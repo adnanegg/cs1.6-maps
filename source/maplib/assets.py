@@ -102,7 +102,7 @@ def load(name):
                 P = acc(q["attributes"]["POSITION"]).astype(float) @ M[:3, :3].T + M[:3, 3]
                 N = acc(q["attributes"]["NORMAL"]).astype(float) @ np.linalg.inv(M[:3, :3])
                 N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-                uv = acc(q["attributes"]["TEXCOORD_0"]).astype(float)
+                uv = acc(q["attributes"]["TEXCOORD_0"]).astype(float) if "TEXCOORD_0" in q["attributes"] else np.zeros((len(P), 2))          # plain colour, no picture
                 I = acc(q["indices"]).reshape(-1, 3).astype(np.int64)
                 up = np.array(((1, 0, 0), (0, 0, -1), (0, 1, 0)), float)
                 out.append((P @ up.T, N @ up.T, uv, I, picture(q.get("material")), n.get("name", "")))
@@ -351,6 +351,38 @@ def drum(parts, sides=10):
     return np.array(Q), np.array(T)
 
 
+def clump(parts, n, cells=36):
+    """Rough body for a scan of many loose pieces, which `slim` cannot reduce: points in one cell of a grid become one point, faces that vanish go, the rest is slimmed."""
+    P, T, base = [], [], 0
+    for q in parts:
+        P.append(q[0]), T.append(q[3] + base)
+        base += len(q[0])
+    P, T = np.concatenate(P), np.concatenate(T)
+    step = np.ptp(P, axis=0).max() / cells
+    _, to = np.unique(np.floor((P - P.min(0)) / step).astype(int), axis=0, return_inverse=True)
+    to = to.reshape(-1)
+    Q = np.stack([np.bincount(to, P[:, k]) / np.bincount(to) for k in range(3)], 1)
+    T = to[T]
+    T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 2] != T[:, 0])]
+    T = T[np.unique(np.sort(T, 1), axis=0, return_index=True)[1]]
+    q, _, t, _ = slim(Q, np.zeros((len(Q), 2)), T, n)
+    return q, t
+
+
+def turned(parts, sides=14, rings=10, share=92):
+    """Round body that follows the outline of a scan standing upright (a capsule, a rocket): share = how far out, in percent of what lies at that height."""
+    P = np.concatenate([q[0] for q in parts])
+    lo, hi = P.min(0), P.max(0)
+    c, zs = (lo + hi) / 2, np.linspace(lo[2], hi[2], rings)
+    r = np.hypot(*(P[:, :2] - c[:2]).T)
+    R = [np.percentile(r[k], share) if (k := np.abs(P[:, 2] - z) < (hi[2] - lo[2]) / rings * .6).any() else 0 for z in zs]
+    Q = [(c[0] + math.cos(a) * q, c[1] + math.sin(a) * q, z) for z, q in zip(zs, R) for a in np.arange(sides) * math.tau / sides]
+    T = [t for i in range(rings - 1) for j in range(sides) for a, b in ((i * sides + j, i * sides + (j + 1) % sides),) for t in ((a, b, b + sides), (a, b + sides, a + sides))]
+    e = (rings - 1) * sides
+    T += [(e, e + j, e + j + 1) for j in range(1, sides - 1)] + [(0, j + 1, j) for j in range(1, sides - 1)]
+    return np.array(Q), np.array(T)
+
+
 def chest(parts, trim=0.0):
     """Plain box around a scan, for crates and cupboards: (points, triangles)."""
     P = np.concatenate([q[0] for q in parts])
@@ -360,18 +392,18 @@ def chest(parts, trim=0.0):
     return Q, np.array([t for a, b, c, d in F for t in ((a, b, c), (a, c, d))])
 
 
-def thing(name, n, units, size=256, pick=None, turn=0, light=1.0, sat=1.0, tag=None, squash=(1, 1, 1)):
-    """Mesh for the game: a scan with about n triangles, `units` long on its longest side. Kept in assets/, because baking takes a while."""
+def thing(name, n, units, size=256, pick=None, turn=0, light=1.0, sat=1.0, tag=None, squash=(1, 1, 1), body=None):
+    """Mesh for the game: a scan with about n triangles, `units` long on its longest side. body: name of another way to make the shape and its settings: ("clump", 36), ("turned", 14, 10, 92). Kept in assets/, because baking takes a while."""
     import pickle
     from mdl import Mesh
-    key = STORE / "baked" / f"{name}_{pick}_{n}_{size}.pkl"
+    key = STORE / "baked" / f"{name}_{pick}_{n}_{size}{'_'.join(map(str, body or ()))}.pkl"
     if key.exists():
         Q, CN, uv, T, im = pickle.loads(key.read_bytes())
     else:
         parts = load(name)
         if pick is not None:
             parts = [q for q in parts if pick in q[5]] if isinstance(pick, str) else [parts[pick]]
-        Q, CN, uv, T, im = bake(parts, n, size, onto=chest(parts, 1.5) if n == 0 else drum(parts, -n) if n < 0 else None)
+        Q, CN, uv, T, im = bake(parts, n, size, onto=clump(parts, n, *body[1:]) if body and body[0] == "clump" else turned(parts, *body[1:]) if body else chest(parts, 1.5) if n == 0 else drum(parts, -n) if n < 0 else None)
         full = np.ptp(np.concatenate([q[0] for q in parts]), axis=0)
         left = np.ptp(Q, axis=0) / np.maximum(full, 1e-9)
         if n > 0 and left.min() < .85:                                       # the simplifier ate a wall or a roof: ask for more triangles, or pick= one part

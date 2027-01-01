@@ -163,6 +163,8 @@ def ghosts(lib, text):
     plane, first, box = [], [0], []
     for ent in re.findall(r'"classname" "func_detail"\n(.*?)\n\}\n\}', text, re.S):
         for block in ent.split("{")[1:]:
+            if " 0 2 2" in block:                                                    # drawn.py: a model shows this block
+                continue
             q = [m.groups() for m in map(rx.match, block.strip().splitlines()) if m]
             if len(q) < 4 or any(f[9] != "NULL" for f in q):
                 continue
@@ -257,6 +259,16 @@ def main(bsp, plan):
         see[r] = False
         see[r, r] = True
     vis, at = pack(see[1:, 1:])
+    if len(vis) > 1.6e6:                                                  # rows of places where no player's eyes can be (high in the air, for spectators): neighbours share one
+        high = {}
+        for i in np.flatnonzero(open_ & ~hidden & ~reach):
+            if i:
+                high.setdefault((int((L[i, 0] + L[i, 3]) // 1200), int((L[i, 1] + L[i, 4]) // 1200)), []).append(i)
+        for g in high.values():
+            see[g] = see[g].any(0)
+        was = len(vis)
+        vis, at = pack(see[1:, 1:])
+        print(f"  {sum(map(len, high.values()))} leaves without eyes share {len(high)} rows: table {was} -> {len(vis)}")
     data = bytearray(b.data)
     lo = b.lumps[10][0]
     for i in range(1, n + 1):

@@ -6,6 +6,7 @@ import json
 import math
 import random
 import sys
+from contextlib import contextmanager
 from multiprocessing import get_context
 from pathlib import Path
 import numpy as np
@@ -279,6 +280,19 @@ class Wild(Big):
                 return None if to[0] == "gone" else (x + float(to[0]), y + float(to[1]))
         return x, y
 
+    @contextmanager
+    def drawn(self, name, inside=(), keep=(), floors=0):
+        """Blocks made in here stay solid but are drawn as a model: see drawn.py. The same name can be used again; the models are made at the end, when all lamps are known."""
+        import drawn
+        assert not getattr(self.m, "tape", None), "drawn() inside drawn()"
+        waiting = self.__dict__.setdefault("tapes", {})
+        self.m.tape = tape = waiting[name][0] if name in waiting else drawn.Tape((self.m.detail, self.m.ghostly), keep, floors)
+        waiting[name] = tape, inside
+        try:
+            yield
+        finally:
+            self.m.tape = None
+
     def model(self, name, mesh, x, y, z, yaw=0, lift=(0, 0, 0), anim=1, **kv):
         """Show a model. `lift` (in the model's own directions) is the free spot in the air that gives it its light."""
         moved = self.nudged(name, x, y)
@@ -315,12 +329,16 @@ class Wild(Big):
         moved = self.nudged("crate", x, y)
         if moved is None:
             return
-        x, y = round(moved[0]), round(moved[1])
+        x, y = self.unstuck(round(moved[0]), round(moved[1]), w, h, z)
         self.footprint("crate", [(x, y), (x + w, y), (x + w, y + w), (x, y + w)], z, "ground" if z - self.ground(x, y)[0] < 40 else "stack")
         if self.loose is None:
             super().crate(x, y, w, h, z, tex)
         else:
             self.loose.append((x, y, w, h, z, tex))
+
+    def unstuck(self, x, y, s, h, z):
+        """town.py: a crate that would stand partly in a wall moves out of it"""
+        return x, y
 
     def crates_done(self):
         """w.loose = []: crates under 64 and those that stand on another can be shot to pieces. What stood on one goes with it: nothing stays in the air. One that carries a model stays whole."""
@@ -379,10 +397,11 @@ class Wild(Big):
 
     def settled(self, deep=16, high=10):
         bad = []
+        near = lambda z: {"near": z} if hasattr(self, "areas2") else {}  # noqa: E731     (a Town has floors above each other)
         for n, P, z, on in self.placed:
             c = P.mean(0)
             Q = [c + (p + (q - p) * t - c) * k for p, q in zip(P, np.roll(P, -1, 0)) for t in (0, .5) for k in (.9, .5)]
-            g = [self.ground(*q)[0] - z for q in Q]
+            g = [self.ground(*q, **near(z))[0] - z for q in Q]
             if on == "water":
                 if max(g) > 0:
                     bad.append(f"{n} at {c.round()}: runs aground, {max(g):.0f}")
@@ -520,6 +539,8 @@ class Wild(Big):
 
         Every file has four bodies: 0 trees seen from nearby, 1 from far away, 2 ferns and grass, which are not shown from afar, 3 trees on the horizon.
         Their entities live in closed rooms under the map; lod.py decides who sees them."""
+        for name, (tape, inside) in getattr(self, "tapes", {}).items():
+            __import__("drawn").finish(self, name, tape, inside)
         p, y = math.radians(self.pitch), math.radians(self.angle)
         sun = -np.array((math.cos(p) * math.cos(y), math.cos(p) * math.sin(y), math.sin(p)))
         self.sundir = sun
@@ -536,14 +557,36 @@ class Wild(Big):
                 key = ("wood", int((q[1] + HALF) // size), int((q[2] + HALF) // size))
             sectors.setdefault(key, []).append(q)
         order = sorted(sectors)
+        self.alias, seen, same, clash = {}, {}, {}, set()                       # two pictures under one name (a thing and its recoloured old self) may meet in one file: each gets its own name
+        for q in self.plants:
+            for M in (q[0][0], q[0][1], q[0][3] if len(q[0]) > 3 else None):
+                if M is None or id(M) in seen:
+                    continue
+                seen[id(M)] = M
+                for sk, img in M.skins.items():
+                    k = same.setdefault(sk, {})
+                    self.alias[id(M), sk] = k.setdefault(hash((img.size, img.mode, img.tobytes())), sk if not k else f"{sk}~{len(k)}")
+                    if len(k) > 1:
+                        clash.add(sk)
+        if clash:
+            print(f"pictures: {len(clash)} names stand for more than one picture, told apart:", *sorted(clash)[:12])
+        # The original game has 512 places for models, its own 175 and all brush models included, and crashes beyond (lab/precache.py): neighbouring sectors share a file, each with its own four bodies.
+        packs = []
+        for kind in ("house", "wood"):
+            ks = [k for k in order if k[0] == kind]
+            n = min(8, math.ceil(len(order) / getattr(self, "files", 90)))
+            packs += [ks[i:i + n] for i in range(0, len(ks), n)]
         rooms = {key: [self.hideout() for _ in range(4)] for key in order}
         global JOB
-        JOB = lambda q: self.sector(q, sectors[q], rooms[q], sun, table)  # noqa: E731
+        JOB = lambda ks: self.pack_sectors(ks, [self.sector(q, sectors[q], rooms[q], sun, table) for q in ks])  # noqa: E731
         total, plan = np.zeros(4, int), []
+        inner, rooms_ = getattr(self, "lod_inner", 0), getattr(self, "lod_rooms", 900)       # w.lod_inner: from here on also things in rooms show their simpler version; w.lod_rooms: and from here on nothing
 
         def points(q):
             """Spots that stand for a plant when somebody asks whether it can be seen."""
             src, x, y, z, yaw, k, _ = q
+            if hasattr(src[0], "eyes"):
+                return [(x + u, y + v, z + h) for u, v, h in src[0].eyes]
             lo, hi = src[0].bounds()
             c, s = math.cos(math.radians(yaw)) * k, math.sin(math.radians(yaw)) * k
             if src[2] == "in":                                                # just outside its box: the origin is often inside the thing's own unseen body, in a wall, or above the ceiling (lab/unseen.py checks)
@@ -559,33 +602,34 @@ class Wild(Big):
             return [(x + u * c - v * s, y + u * s + v * c, z + max(12, hi[2] * k * t)) for u, v in uv for t in ((.15, .55, .95) if hi[2] * k > 60 else (.8,))]
 
         with get_context("fork").Pool(4) as pool:
-            for key, (name, n) in zip(order, pool.imap(_job, order)):
+            for key, name, n, first in ((k, name, n, 4 * i) for ks, (name, ns) in zip(packs, pool.imap(_job, packs)) for i, (k, n) in enumerate(zip(ks, ns))):
                 inside = key[0] == "house"
                 total += n
-                self.models[name], self.used[name] = n, 4
-                for body, (lo, hi) in enumerate(((0, 900 if inside else near), (near, far), (0, cover), (far, 1e6))):
-                    if not n[body] or inside and body:
+                self.models[name], self.used[name] = n, self.used.get(name, 0) + 4
+                for body, (lo, hi) in enumerate(((0, inner or rooms_), (inner, rooms_), (0, cover), (far, 1e6)) if inside else ((0, near), (near, far), (0, cover), (far, 1e6))):
+                    if not n[body] or inside and body > bool(inner):
                         continue
                     pts = [p for q in sectors[key] if (q[0][2] == "cover") == (body == 2) or body == 1 and q[0][1] for p in points(q)]
                     at = rooms[key][body]
-                    self.m.ent("cycler_sprite", model=f"models/{self.name}/{name}.mdl", origin=at, angles="0 0 0", framerate=1, body=body)      # env_sprite would forget its body
+                    self.m.ent("cycler_sprite", model=f"models/{self.name}/{name}.mdl", origin=at, angles="0 0 0", framerate=1, body=first + body, sequence=first + body)      # env_sprite would forget its body
                     plan.append({"at": at, "pts": pts, "near": lo, "far": hi, "spread": 0 if inside else 150})
         reach = {"flock": 4000, "butterfly": 900, "perch": 1500}
         for i, (name, q, x, y, z, yaw, anim) in enumerate(self.moving):       # animals: each one has its own file, because its points are stored from its room
-            at, new = self.hideout(), f"{name}{i}"
+          for v, (q, lo_, hi_) in enumerate(((q, 0, near), (self.middle[name], near, reach.get(name, 1800))) if name in self.middle else ((q, 0, reach.get(name, 1800)),)):
+            at, new = self.hideout(), f"{name}{i}" + "f" * v
             c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
             d = np.array((x, y, z), float) - at
             self.models[new] = mdl.write(q, self.out / "models" / self.name / f"{new}.mdl", new, (d[0] * c + d[1] * s, -d[0] * s + d[1] * c, d[2]))
             self.used[new] = 1
             self.m.ent("env_sprite", model=f"models/{self.name}/{new}.mdl", origin=at, angles=f"0 {yaw % 360:g} 0.01", framerate=anim)
-            plan.append({"at": at, "pts": points(((q, None, "prop"), x, y, z, yaw, 1, 0)), "near": 0, "far": reach.get(name, 1800), "spread": 60})
+            plan.append({"at": at, "pts": points(((q, None, "prop"), x, y, z, yaw, 1, 0)), "near": lo_, "far": hi_, "spread": 60})
         self.dig()
         (self.out / "whole.json").write_text(json.dumps(self.whole, default=float))
         (self.out / "dive.json").unlink(missing_ok=True)
         if getattr(self, "dive", None) is not None:
             (self.out / "dive.json").write_text(json.dumps(self.dive))
         (self.out / "lod.json").write_text(json.dumps(plan, default=float))
-        print(f"jungle: {len(self.plants)} plants and things in {len(sectors)} sectors, triangles near / far / cover / horizon {total}", self.count_plants, len(self.trees), "giants,", len(self.moving), "moving")
+        print(f"jungle: {len(self.plants)} plants and things in {len(sectors)} sectors and {len(packs)} files, triangles near / far / cover / horizon {total}", self.count_plants, len(self.trees), "giants,", len(self.moving), "moving")
 
     def hideout(self):
         """Place for one more origin: a closed little room under the ground, all of sky, so that its model gets the light of the sun."""
@@ -639,16 +683,25 @@ class Wild(Big):
                 lit = hi = .34
             elif tier == "prop" and np.ptp(np.array(near.bounds())[:, :2], axis=0).max() > 300:
                 lit = hi = .85
+            if getattr(near, "sun", None) is not None:                 # the maker knows better: a roof plane lies above the houses, a door frame in a room
+                lit = hi = near.sun
             for body, mesh in ((2 if tier == "cover" else 0, near), (1, far), (3, last)):
-                if mesh is None or inside and body:
+                if mesh is None or inside and body > bool(getattr(self, "lod_inner", 0)):
                     continue
                 for M in out:
                     for sk, img in mesh.skins.items():
                         if sk in mesh.strips:
-                            M.skin(sk, img)
+                            M.skin(self.alias[id(mesh), sk], img)
+                baked = None
+                if hasattr(mesh, "lit"):                                 # drawn.py knows the light of every corner
+                    turn_ = {}
+                    for (sk, _), l in zip(mesh.order, mesh.lit):
+                        turn_.setdefault(sk, []).append(l)
+                    baked = iter([l for sk in mesh.strips for l in turn_[sk]])
                 for sk, strips in mesh.strips.items():
-                    dst = out[body].strips.setdefault(sk, [])
+                    dst = out[body].strips.setdefault(self.alias[id(mesh), sk], [])
                     for s in strips:
+                        own = next(baked) if baked else None
                         P = np.array([c[0] for c in s]) @ R.T * k
                         N = np.array([c[1] for c in s]) @ R.T
                         t = np.clip(P[:, 2] / max(tall, 1), 0, 1)
@@ -656,14 +709,25 @@ class Wild(Big):
                         if tall >= 400:
                             sunl = np.where(P[:, 2] > tall * .62, .55 + .45 * np.clip((P[:, 2] - tall * .62) / (tall * .3), 0, 1), .16 + .25 * t)
                         b = .16 + .14 * (N[:, 2] + 1) / 2 + .10 * t + sunl * (.18 + .46 * np.clip(N @ sun, 0, 1))
-                        b = np.clip(b * 16, 0, 16).astype(int)
+                        if own is not None:
+                            b = np.array(own)
+                        b = np.clip(b * 16 + (.5 if own is not None else 0), 0, 16).astype(int)
                         P = P + off - at[body]
                         bn = [(0 if c[4] == 0 or body & 1 else 1 + (n + c[4]) % 4) for c in s]
                         dst.append([(tuple(q), table[l], c[2], c[3], w) for q, l, c, w in zip(P, b, s, bn)])
+        return out
+
+    def pack_sectors(self, keys, sectors):
+        """One file with the bodies of several sectors, four each."""
+        out = [M for q in sectors for M in q]
+        for M in out[1:]:
+            for sk, img in M.skins.items():
+                out[0].skins.setdefault(sk, img)
         for M in out[1:]:
             M.skins = out[0].skins
-        name = "_".join(str(v) for v in key)
-        return name, np.array(mdl.write(out, self.out / "models" / self.name / f"{name}.mdl", name))
+        name = "_".join(str(v) for v in keys[0])
+        n = np.array(mdl.write(out, self.out / "models" / self.name / f"{name}.mdl", name, boxes=True))
+        return name, n.reshape(len(keys), 4)
 
     def crowns(self):
         """Hidden blocks high in the trees that throw the dappled shade."""
@@ -792,7 +856,7 @@ class Wild(Big):
             f()
         self.crates_done()
         self.crowns()
-        self.harvest(self.sector_size)
+        self.harvest(self.sector_size, near=getattr(self, "lod_near", 480), far=getattr(self, "lod_far", 1150))        # w.lod_near: from here on things show their simpler version
         self.meta["off"] = (self.ox, self.oy)
         self.meta["zones"] = [(-HALF, -HALF, HALF, HALF, SLAB, self.sky_z)]
         self.meta["core"] = [(int(self.axis[i]), int(self.axis[j]), int(self.axis[a + 1]), int(self.axis[b + 1])) for i, j, a, b in self.rects(self.core)]

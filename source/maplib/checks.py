@@ -109,6 +109,7 @@ class Checker:
         for k in range(0, len(order), 20000):
             o = order[k:k + 20000]
             hit = np.flatnonzero(self.b.sees(p[i[o], 1:], p[j[o], 1:]))
+            hit = hit[self.b.sees(p[i[o[hit]], 1:], p[j[o[hit]], 1:], step=3)] if len(hit) else hit    # the coarse steps jump over thin walls
             if len(hit):
                 o = o[hit[0]]
                 print(f"longest sight line {dist[o]:.0f}: {p[i[o], 1:].astype(int)} to {p[j[o], 1:].astype(int)}")
@@ -123,8 +124,8 @@ class Checker:
             dist = float(e["distance"])
         else:
             lo, hi = self.b.bounds(e)
-            y = vec(e, "angles")[1]
-            axis = 2 if y in (-1, -2) else 0 if abs(math.cos(math.radians(y))) > 0.5 else 1
+            pitch, y = vec(e, "angles")[:2]
+            axis = 2 if y in (-1, -2) or abs(pitch) == 90 else 0 if abs(math.cos(math.radians(y))) > 0.5 else 1
             dist = hi[axis] - lo[axis] - 2 - float(e.get("lip", 0))
         return 2 * dist / float(e["speed"]) + float(e.get("wait", 0)), dist
 
@@ -155,6 +156,8 @@ class Checker:
                         self.need(int(e["spawnflags"]) & (1 if c == "func_wall_toggle" else 2), f"{name} starts on")
                     if c.startswith("func_door"):
                         cycle, _ = self.cycle(e)
+                        if int(e.get("spawnflags", 0)) & 32 and float(e.get("wait", 0)) < 0:          # goes and comes back by turns (maplib/tide.py): it only has to arrive
+                            cycle = (cycle + 1) / 2
                         self.need(all(q - p >= cycle - 0.05 for p, q in zip(ts, ts[1:])), f"{name} fired while moving, cycle {cycle:.2f}")
                         end = max(end, ts[-1] + cycle)
             users = [e for e in b.ents if e.get("target") == mm["targetname"] or e["classname"] == "path_corner" and e.get("message") == mm["targetname"]]
@@ -175,11 +178,12 @@ class Checker:
             self.need(b.leaves[b.leaf(vec(e))][0] == -1, f"{e['classname']} inside a wall at {e['origin']}")
         spawns = [vec(e) for c in ("info_player_start", "info_player_deathmatch") for e in b.of(c)]
         for e in b.ents:
-            if e.get("target", "").startswith("wild"):
+            if e.get("target", "").startswith("wild") or e["classname"] == "trigger_gravity":          # gravity only sets what a player weighs
                 continue
             if e["classname"].startswith(("func_door", "trigger_", "func_train", "func_break")) and e.get("model", "")[:1] == "*":
                 lo, hi = b.bounds(e)
-                self.need(not any(all(s[k] + r > lo[k] and s[k] - r < hi[k] for k, r in ((0, 16), (1, 16), (2, 36))) for s in spawns),
+                near = [s for s in spawns if not e["classname"].startswith("trigger_") or b.contents(s, 1, int(e["model"][1:])) == -2]      # a trigger may have gaps
+                self.need(not any(all(s[k] + r > lo[k] and s[k] - r < hi[k] for k, r in ((0, 16), (1, 16), (2, 36))) for s in near),
                           f"a spawn touches {e['classname']} {e.get('targetname', '')}")
 
     def sounds(self):
