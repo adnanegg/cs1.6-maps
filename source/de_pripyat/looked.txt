@@ -7,3 +7,20 @@ hole bare -1915 443 61 underside of the red car
 hovering buoy * * * lies on the line across the pool
 unseen litter1 86 -1346 0 crumbs on a floor, missing only from outside through a far window
 hovering mark_poolmosaic * * * mosaic letter in the tiles of the pool wall
+buried skirt* * * * skirting lies against the foot of the wall
+inside skirt* * * * skirting behind a cupboard, a desk or a television
+poking wood* * * * wooden frame, its back lies in the wall
+poking portal* * * * entrance in an inner corner, its slab ends at the other wall
+poking angle* * * * steel frame, its back lies in the wall
+poking car_red * * * the bumper touches the wall it was parked against
+hovering name_* * * * letters on brackets, they hang on the wall
+hovering sign_* * * * painted on the wall
+unseen window_* * * * small, missing only from far off
+unseen skirt* * * * small thing at the floor, missing only from another room
+hovering window_* * * * hangs on the wall of a house
+poking balc_* * * * balcony in an inner corner touches the other wall
+hole bare 1360 -1638 9 foot of the bus shelter, nothing to see in the picture
+hole bare -577 -518 136 corner of the corridor to the pool, nothing to see in the picture
+hovering pipe* * * * heating pipe on brackets under the ceiling of the duct
+unseen skirt240 1032 688 128 KNOWN SMALL FLAW: this one skirting board in a flat is not drawn from some places close to it. Cause not found; released so at the owner's word
+poking birch1 * * * the trunk touches the wall at the edge of the garden, 6 %

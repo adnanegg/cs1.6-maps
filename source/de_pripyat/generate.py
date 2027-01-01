@@ -20,12 +20,12 @@ add = kit.surface
 import soviet as V  # noqa: E402
 
 # ------------------------------------------------------------ surfaces, all photographs; facades repeat every 256 units, one window per 128
-w.add("panelA", V.panel("concrete_wall_006", (1.0, 1.0, 1.0), 1.12, ("glass", "curtain", "broken", "glass"), 1), 1)
-w.add("panelB", V.panel("concrete_wall_004", (1.04, 1, .92), 1.15, ("curtain", "glass", "glass", "broken"), 2, (98, 116, 122)), 1)
-w.add("panelC", V.panel("painted_plaster_wall", (1.0, .96, .86), .86, ("glass", "broken", "curtain", "glass"), 3, (134, 108, 90)), 1)
-w.add("brickW", V.panel(("brick_wall_006", (172, 166, 152)), (1, 1, 1), 1, ("glass", "glass", "curtain", "broken"), 4), 1)
-w.add("baseA", V.panel("concrete_wall_006", (.86, .86, .86), 1.0, ("boards", "glass", "boards", "broken"), 5), 1)
-w.add("baseC", V.panel("concrete_wall_004", (.80, .84, .86), 1.0, ("glass", "boards", "broken", "boards"), 6), 1)
+w.add("panelA", V.panel("concrete_wall_006", (1.0, 1.0, 1.0), 1.12, seed=1, glass=False), 1)
+w.add("panelB", V.panel("concrete_wall_004", (1.04, 1, .92), 1.15, seed=2, glass=False, tile=(98, 116, 122)), 1)
+w.add("panelC", V.panel("painted_plaster_wall", (1.0, .96, .86), .86, seed=3, glass=False, tile=(134, 108, 90)), 1)
+w.add("brickW", V.panel(("brick_wall_006", (172, 166, 152)), (1, 1, 1), 1, seed=4, glass=False), 1)
+w.add("baseA", V.panel("concrete_wall_006", (.86, .86, .86), 1.0, seed=5, glass=False), 1)
+w.add("baseC", V.panel("concrete_wall_004", (.80, .84, .86), 1.0, seed=6, glass=False), 1)
 w.add("poolwall", V.panel(("brick_wall_006", (164, 162, 154)), (1, 1, 1), 1, tile=(88, 122, 130), seed=7, glass=False), 1)
 w.add("shopwall", V.panel("concrete_wall_004", (1, 1, .96), 1.1, seed=8, tile=(128, 104, 80), glass=False), 1)
 add("asphalt", "asphalt_02", 512, .8, 1.0, (1.06, 1, .94)), add("pavers", "concrete_pavers", 256, .5, 1.2, (1.04, 1, .95)), add("leaves", "forest_leaves_02", 512, .8, .92), add("tar", "asphalt_02", 256, 1.4, .8, (1.05, 1, .95))
@@ -182,9 +182,9 @@ for x, y, t in ((12, 16.5, "poolwall"), (8, 15, "poolwall"), (16, 19, "poolwall"
 w.add("rung", F_.surface("rusty_metal_02", 64, 64, .95, (.95, 1, 1.06), .4), 1)
 
 # ------------------------------------------------------------ teams, sites
-T0, C0 = w.P(30.5 * 128, 3.5 * 128), w.P(18.5 * 128, 35 * 128)
-for n, (x, y), z, t, yaw in (("T", T0, 0, 1, 100), ("CT", C0, 128, 2, 270)):
-    w.spawns(t, [x + d for d in (-150, -50, 50, 150)], [y + d for d in (-120, -40, 40, 120)], z, yaw, (x - 300, y - 300, z, x + 300, y + 300, z + 160))
+T0, C0 = w.P(32.6 * 128, 3.7 * 128), w.P(18.7 * 128, 30.2 * 128)                      # the crew lines up before the fire station, not behind its tower: that is what gives them 5 s at the pool
+for n, (x, y), z, t, yaw, dx, dy in (("T", T0, 0, 1, 100, (-150, -50, 50, 150), (-120, -40, 40, 120)), ("CT", C0, 128, 2, 270, (-245, -175, -105, -35, 35, 105, 175, 245), (-40, 40))):
+    w.spawns(t, [x + d for d in dx], [y + d for d in dy], z, yaw, (x - 300, y - 300, z, x + 300, y + 300, z + 160))
     w.meta["starts"][n] = (x, y, z)
 C = lambda v: (v + HALF) / 80  # noqa: E731
 for k, n, p, z, (dx, dy) in (("A", "POOL", (14.1, 17.375), -144, (1.7, 2.5)), ("B", "FUNFAIR", (34.25, 30.75), 128, (3.0, 2.3))):

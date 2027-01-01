@@ -6,6 +6,8 @@ from medina import bed
 rnd = random.Random(86)
 D_ = Dress(w)
 D_.frail = {"chair": (1, 15), "chairw": (1, 15), "boxes": (1, 20)}
+D_.lighter = {"mark_funfair": 200, "rink": 220, **{f"bumper_{c}": 100 for c in ("red", "blue", "yellow", "teal")}, **{f"car_{c}": 300 for c in ("gray", "blue", "green", "red")}, "desk": 110, "odesk": 160, "tv": 130, "piano": 200, "stove": 120, "radiator": 90, "bed": 180, "drawers": 90, "shopshelf": 160, "canteen": 90, "masks": 200, "sofa": 110, "table": 90}
+w.lod_near, w.lod_inner, w.lod_rooms, w.sector_size = 210, 200, 440, 380
 w.loose = []                                                                          # small crates break
 w.add("crate", __import__("medina").pic("crate"), 1)
 c_ = lambda v: v * 128  # noqa: E731
@@ -36,7 +38,7 @@ def crate(x, y, s=64, z=None):
 # ------------------------------------------------------------ trees: a town for forty years without gardeners
 for i, (h, col) in enumerate(((330, "gold"), (290, "rust"), (360, "gold"), (240, "dull"))):
     far(f"birch{i}", lambda: V.birchtree(i + 1, h, col, far=True))
-TREES = ((11, 4.4, 2), (15, 7.6, 0), (14.7, 4.3, 1), (9, 11.6, 0), (14.9, 11.4, 1), (18.6, 13.3, 0), (24.1, 11.5, 1), (27.3, 15.9, 0), (31, 12.2, 2), (27.4, 6.2, 1), (32.6, 2, 0), (5.8, 21, 3), (5.4, 13.4, 3), (4.7, 30.6, 0),
+TREES = ((11, 4.4, 2), (15, 7.6, 0), (14.7, 4.3, 1), (9, 11.6, 0), (14.9, 11.4, 1), (18.6, 13.3, 0), (24.1, 11.5, 1), (27.3, 15.9, 0), (31, 12.2, 2), (27.4, 6.2, 1), (31.1, 1.9, 0), (5.8, 21, 3), (5.05, 13.4, 3), (4.7, 30.6, 0),
          (10.2, 24.8, 0), (15.7, 21.6, 1), (13.4, 25.2, 2), (16.2, 30.3, 1), (21.2, 30.3, 0), (27.8, 32.3, 2), (31.7, 28.1, 0), (36.4, 33.3, 1), (27.7, 28.6, 3), (28.6, 36, 1), (36.4, 6, 3), (12.8, 33, 3),
          (18.1, 24.2, 0), (19.2, 26.6, 2), (21, 24.6, 1), (22.1, 26.9, 0), (20.9, 26.0, 2), (24.4, 23.4, 3), (20.6, 27.1, 3))
 for x, y, k in TREES:
@@ -72,12 +74,54 @@ w.ghosthull([(round(X + 34 * math.cos(a)), round(Y + 34 * math.sin(a)), z) for a
 
 # ------------------------------------------------------------ names on the houses, the way to the sites
 import waysigns  # noqa: E402
-wall("name_pool", lambda: V.letters("БАССЕЙН"), 11.6, 11, 90, 138, 250, 46), wall("name_shop", lambda: V.letters("ГАСТРОНОМ", 30), 36, 13, 90, 128, 250, 46), wall("name_school", lambda: V.letters("ШКОЛА № 3", 26, (60, 92, 116)), 21.4, 12.8, 90, 118, 200, 40)
-wall("name_post", lambda: V.letters("ПОШТА", 28, (60, 92, 116)), 20, 35.375, 0, 128 + 112, 150, 40), wall("name_house", lambda: V.letters("ЭНЕРГЕТИК", 44), 29, 14, 90, 270, 330, 60)
+wall("name_pool", lambda: V.letters("БАССЕЙН"), 11.6, 11, 90, 152, 250, 46), wall("name_shop", lambda: V.letters("ГАСТРОНОМ", 26), 36, 13, 90, 150, 250, 46), wall("name_school", lambda: V.letters("ШКОЛА № 3", 26, (60, 92, 116)), 21.4, 12.8, 90, 148, 200, 40)
+wall("name_post", lambda: V.letters("ПОШТА", 28, (60, 92, 116)), 20, 35.375, 0, 128 + 140, 150, 40), wall("name_house", lambda: V.letters("ЭНЕРГЕТИК", 28), 29.5, 14, 90, 270, 210, 60)
 POOL, FAIR, SCH, BUS = ("БАСЕЙН", "POOL", "A"), ("ПАРК", "FUNFAIR", "B"), ("ШКОЛА", "SCHOOL", ""), ("АВТОСТАНЦІЯ", "BUS STATION", "")
-for x, y, deg, z, rows in ((29.9, 5.4, 60, 120, ((POOL, 180), (FAIR, 90))), (15, 7, 100, 110, ((POOL, 150),)), (26.8, 13.4, 90, 110, ((POOL, 180), (FAIR, 45))), (5.75, 19, 0, 110, ((POOL, 270),)), (31.6, 19.5, 0, 110, ((FAIR, 90),)), (36, 12, 0, 110, ((FAIR, 90), (POOL, 170))),
+for x, y, deg, z, rows in ((29.9, 5.4, 60, 120, ((POOL, 180), (FAIR, 90))), (15, 7, 100, 110, ((POOL, 150),)), (26.2, 13.4, 90, 110, ((POOL, 180), (FAIR, 45))), (5.75, 19, 0, 110, ((POOL, 270),)), (31.6, 19.5, 0, 110, ((FAIR, 90),)), (36, 12, 0, 110, ((FAIR, 90), (POOL, 170))),
                            (16.6, 32, 180, 240, ((POOL, 270),)), (21.5, 32, 0, 240, ((FAIR, 0), (POOL, 250))), (5.4, 25, 180, 110, ((POOL, 270),)), (28, 27, 180, 240, ((POOL, 210),)), (14, 22, 270, 110, ((POOL, 250), (SCH, 0))), (27.6, 25.4, 90, 220, ((FAIR, 0),))):
-    D_.sign(waysigns.make("pripyat"), x * 128, y * 128, deg, z if (x, y) in ((14, 22), (27.6, 25.4)) else z + 21, [(*a, to) for a, to in rows])
+    one = (x, y) in ((14, 22), (27.6, 25.4))
+    for i, row in enumerate([rows] if one else [(r_,) for r_ in rows]):                                       # between two rows of windows there is room for one line: two arrows stand side by side
+        o, dir_ = (i - (len(rows) - 1) / 2) * 92 * (not one), math.radians(deg)
+        D_.sign(waysigns.make("pripyat"), x * 128 - math.sin(dir_) * o, y * 128 + math.cos(dir_) * o, deg, z if one else z + 28, [(*a, to) for a, to in row])
+
+# ------------------------------------------------------------ every way in (finish.py): tiles for the public buildings, plain cast for the flats, painted wood inside, steel in the ducts
+import finish  # noqa: E402
+ST = finish.Style(V.cast((190, 184, 170)), F_.dyed("rough_wood", (168, 160, 138), 64, 128, keep=.12, contrast=.7), V.cast((150, 146, 138)))
+STEEL_ = F_.dyed("rusty_painted_metal", (104, 100, 92), 64, 128, keep=.25, contrast=.7)
+TILES = {"poolwall": (84, 122, 134), "brickW": (92, 116, 128), "shopwall": (134, 92, 66), "panelC": (134, 92, 66)}
+TONE = {"panelA": (134, 131, 123), "baseA": (114, 112, 106), "panelB": (136, 134, 118), "panelC": (125, 128, 117), "baseC": (106, 110, 106), "brickW": (133, 131, 125), "poolwall": (133, 131, 125), "shopwall": (138, 136, 126)}
+POSTED = [w.P(18.875 * 128, 6 * 128)]                                             # the entrance under the canopy on posts
+import estate as E_  # noqa: E402
+
+
+def deep(name, mesh):
+    if name not in w.middle:
+        w.middle[name] = w.simple[name] = mesh()
+    return name, mesh
+
+
+def frame(tex, L, h, level, out_, back):
+    q, below, p, _, z0 = FI.here
+    s, t = f"{L}x{h}{int(level)}", tex[0] if isinstance(tex, tuple) else tex
+    if h < 40 or {"archway"} & {q, below} or L > 200 and h < 90:
+        return False
+    if h < 76:                                                                    # a window whose frame has gone
+        tone = TONE.get(t, (133, 131, 125)) if out_ else (174, 170, 154)
+        return f"hole{L}x{h}{tone[0]}{int(out_)}", lambda: V.casing(tone, w=L, h=h, open_=True, outdoors=out_)
+    if t == "duct" or z0 < -20:
+        return f"angle{s}", lambda: E_.castframe(ST, L, h, level, 6, wide=7, out=4, outdoors=False, pic=STEEL_)
+    if out_ and h > 150:                                                          # the tall windows of the pool hall
+        return f"tall{s}", lambda: V.casing(TONE[t], w=L, h=h, open_=True)
+    if out_:
+        tile = TILES.get(t)
+        slab = 30 if L < 140 and h < 125 and not any(math.dist(p, o) < 90 for o in POSTED) else 0
+        return deep(f"portal_{t if tile else 'flat'}{s}{slab}", lambda: V.portal(tile, L, h, level, slab))
+    return f"wood{s}", lambda: finish.timberframe(ST, L, h, bool(level), 6, False)
+
+
+FI = finish.Finish(w, D_, ST, join=True)
+FI.mouths(stone=(), make=frame, raised=True)
+
 
 # ------------------------------------------------------------ house fronts: roof edges, balconies, entrances
 count = [0, 0, 0]
@@ -91,26 +135,7 @@ for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(46), key=lambda f: (f[0][0
         l_ = round(L / 8) * 8
         if hi == q_.z1:
             w.model(f"edge{l_}", lambda: V.parapet(l_), *mid, hi, yaw), count.__setitem__(0, count[0] + 1)
-    if tex not in ("panelA", "panelB", "panelC", "baseA", "baseC") or L < 128:
-        continue
-    along = 0 if abs(a[0] - b[0]) > 1 else 1
-    r = random.Random(int(a[0] * 7 + a[1] * 3 + lo))
-    base = q_.z0
-    bays = [k for k in range(int(min(a[along], b[along]) // 128), int(max(a[along], b[along]) // 128) + 1) if k * 128 >= min(a[along], b[along]) and (k + 1) * 128 <= max(a[along], b[along])]
-    if tex[0] == "p" and hi - lo > 200:
-        for k in bays:
-            col = random.Random(k * 31 + int(mid[1 - along])).choice(("blue", "green", "teal", "white", "white", "yellow"))
-            if (k + (int(mid[1 - along]) // 128)) % 3:                                             # columns of balconies, like in every block of the series
-                continue
-            for z in range(int(base) + 128, int(hi) - 120, 128):
-                p = [0, 0]
-                p[along], p[1 - along] = k * 128 + 64, mid[1 - along]
-                if any(math.dist(p, t[:2]) < 62 + t[2] and z - 8 < t[4] and z + 118 > t[3] for t in D_.taken) or z < lo - 1:
-                    continue
-                g = r.random() < .35
-                w.model(f"balc_{col}{int(g)}", lambda: V.balcony(col, glazed=g), *p, z, yaw)
-                count[1] += 1
-print("house fronts: %d roof edges, %d balconies" % tuple(count[:2]))
+print("house fronts: %d roof edges" % count[0])
 for x, y, deg, col, z in ((13, 5, 270, "teal", 0), (16.8, 5.2, 90, "red", 0), (23, 3, 270, "blue", 0), (28, 5, 90, "teal", 0), (9, 6, 180, "blue", 0), (6, 21, 0, "red", 0), (11, 23, 180, "teal", 0), (13, 32.5, 90, "blue", 128), (25, 32, 270, "teal", 128), (36, 8, 180, "red", 0), (30, 9, 0, "teal", 0), (8, 31.5, 90, "red", 128)):
     d_ = D_.clear(x * 128, y * 128, deg, z, 46, 118)
     wall("entry_" + col, lambda: V.doors(col), x, y, d_, z, 90, 120)
@@ -120,6 +145,75 @@ wall("canopy2", lambda: V.canopy(170, 86), 18.875, 5, 90, 0, 90, 140)
 for x in (16.9, 18.5, 20.1):
     wall("firegate" + str(int(x)), lambda: V.gate("red", text="01" if x == 18.5 else ""), x, 35, 90, 128, 170, 140)
 wall("garage", lambda: V.gate("green"), 36, 7, 0, 0, 170, 140), wall("garage", lambda: V.gate("green"), 36, 9, 0, 0, 170, 140), wall("garage2", lambda: V.gate("blue"), 36, 10.6, 0, 0, 170, 140)
+
+# ------------------------------------------------------------ windows and balconies. Every front of a house gets an order of its own: columns of windows that run through all floors and lie the same from both ends;
+# they follow the real openings where there are some. A front with room for two columns or less stays a blank end wall. From further off than lod_near a window is a picture, two triangles
+GLASS = {"panelA": "baseA", "panelB": "panelB", "panelC": "baseC", "brickW": "brickW", "baseA": "baseA", "baseC": "baseC"}          # wall: its ground floor
+planes, tally = {}, [0, 0, 0]
+for a, b, lo, hi, tex, q_, home, n in FI.pieces:
+    if tex in GLASS and q_.open and q_.z0 > -20:
+        t = np.array((-n[1], n[0]))
+        planes.setdefault((round(float(n[0]), 3), round(float(n[1]), 3), round(float(a @ n))), []).append((*sorted((float(a @ t), float(b @ t))), lo, hi, tex, q_.z0))
+
+
+def covered(row, c, z):
+    """How many of the 80 units round c have wall behind them at the height z."""
+    got, end = 0, c - 40
+    for u0, u1, lo, hi, *_ in sorted(row):
+        if lo <= z <= hi and u1 > end and u0 < c + 40:
+            got, end = got + min(u1, c + 40) - max(u0, end), min(u1, c + 40)
+    return got
+
+
+for (nx, ny, d_), row in sorted(planes.items()):
+    n, t = np.array((nx, ny)), np.array((-ny, nx))
+    runs = []
+    for u0, u1 in sorted(r_[:2] for r_ in row):
+        if runs and u0 <= runs[-1][1] + 8:
+            runs[-1][1] = max(runs[-1][1], u1)
+        else:
+            runs.append([u0, u1])
+    for U0, U1 in runs:
+        part = [r_ for r_ in row if r_[0] >= U0 - 1 and r_[1] <= U1 + 1]
+        base, top_ = int(min(r_[5] for r_ in part) // 128) * 128, max(r_[3] for r_ in part)
+        floors, r = range(base, int(top_) - 100, 128), random.Random(f"{nx}{ny}{d_}{round(U0)}")
+        bays = [k * 128 + 64 for k in range(int(U0 // 128), int(U1 // 128) + 1) if k * 128 + 23 >= U0 and k * 128 + 105 <= U1]
+        real = {i for i, u in enumerate(bays) for z in floors if covered(part, u, z + 76) < 30 and covered(part, u, z + 20) > 70 and covered(part, u, z + 118) > 70}
+        N, even = len(bays), {i for i in range(len(bays)) if min(i, len(bays) - 1 - i) % 2 == 0}
+        if N <= 2 and not real:
+            tally[2] += 1
+            continue
+        order = sorted(even if real <= even else set(range(N)) - even if not real & even else range(N))
+        M_, tall = len(order), top_ - base >= 384
+        balc = [i for i in range(M_) if min(i, M_ - 1 - i) % 2 == 1] if tall else []
+        colour, glazed, shut = r.choice(("blue", "green", "teal", "white", "yellow")), r.random() < .3, r.random() < .4
+        for i, b_ in enumerate(order):
+            p = n * d_ + t * bays[b_]
+            for z in floors:
+                own = [r_ for r_ in part if r_[2] <= z + 76 <= r_[3] and r_[0] <= bays[b_] <= r_[1]]
+                if not own or covered(part, bays[b_], z + 76) < 79 or covered(part, bays[b_], z + 36) < 79 or not w.air((*(p + n * 7), z + 76)):
+                    continue
+                if w.ground(*(p + n * 12), near=z + 44)[0] > z + 20:                # a flight of steps rises here
+                    continue
+                free = lambda r_, z0, z1: not any(math.dist(p, o[:2]) < r_ + o[2] and z0 < o[4] and z1 > o[3] for o in D_.taken)  # noqa: E731
+                tex = own[0][4]
+                if free(40, z + 36, z + 116):
+                    tone = TONE[GLASS[tex] if z < own[0][5] + 128 else tex]
+                    kind = "boards" if shut and z == base else "curtain" if r.random() < .3 else "broken" if r.random() < .15 else "glass"
+                    near = z < base + 256
+                    name = f"window_{kind}{tone[0]}" if near else "window_" + kind
+                    if name not in w.middle:
+                        w.middle[name] = w.simple[name] = V.window(tone, kind, False)
+                    w.model(name, lambda: V.window(tone, kind, near), float(p[0]), float(p[1]), z + 44, FI.yaw(n))
+                    tally[0] += 1
+                if i in balc and z > base and tex != "brickW" and free(62, z - 8, z + 118) and w.air((*(p + n * 44), z + 60)):
+                    name = f"balc_{colour}{int(glazed)}" + "u" * (z >= base + 384)
+                    if name not in w.middle:
+                        w.middle[name] = w.simple[name] = V.balcony(colour, glazed=glazed, far=True)
+                    w.model(name, lambda: V.balcony(colour, glazed=glazed, far=z >= base + 384), float(p[0]), float(p[1]), z, FI.yaw(n))
+                    tally[1] += 1
+print("windows: %d, balconies: %d, blank end walls: %d" % tuple(tally))
+FI.rooms(names={q_.name for *_, tex, q_, home, n in FI.pieces if tex != "duct"}, beams=False, skirt=6)          # no skirting in the heating ducts
 
 # ------------------------------------------------------------ flats
 w.indoor = True
@@ -133,7 +227,7 @@ bed_ = lambda: A.fit("vintage_day_bed", 500, 150, 62, 60, at=(-75, 0, 0), size=1
 wall("sofa", sofa, 21, 9, 270, 128, 150, 60, (75, 48, 24)), wall("tv", tv, 20.6, 8.55, 0, 128, 44, 60, (22, 30, 62)), wall("cup", cup, 20, 8.6, 180, 128, 138, 90, (69, 22, 92))
 at("rugfloor", lambda: A.fit("sk_rug", 60, 170, 110, None, at=(-85, -55, 0), size=128), 21.1, 9.4, 128)
 wall("stove", lambda: A.fit("electric_stove", 0, 44, 42, 58, at=(-22, 0, 0), size=128), 18, 9, 180, 128, 44, 60, (22, 42, 58)), wall("cup2", lambda: V.wallunit(("doors", "drawers")), 18.4, 9, 270, 128, 92, 90, (46, 22, 92)), at("table", table, 18.4, 10.2, 128, 0, (42, 25, 38)), at("chair", chair, 18, 9.75, 128, 200, (11, 11, 24))
-wall("piano", lambda: A.fit("sk_piano", 700, 104, 40, 82, at=(-52, 0, 0), size=128, pick=5), 24.4, 9.4, 0, 128, 104, 82, (52, 40, 82)), wall("sofa", sofa, 24.2, 9, 270 - 20, 128, 150, 60, (75, 48, 24))
+wall("piano", lambda: A.fit("sk_piano", 700, 104, 40, 82, at=(-52, 0, 0), size=128, pick=5), 24.4, 9.4, 0, 128, 104, 82, (52, 40, 82)), wall("sofa", sofa, 23.95, 9, 270, 128, 150, 60, (75, 48, 24))
 wall("bed", bed_, 24.6, 5.4, 180, 128, 150, 60, (75, 62, 26)), wall("cup", cup, 25.2, 6.5, 90 - 30, 128, 138, 90, (69, 22, 92)), wall("tv", tv, 24, 7, 90 + 20, 128, 44, 60, (22, 30, 62))
 wall("sofa", sofa, 20, 9.5, 180, 0, 150, 60, (75, 48, 24)), at("table", table, 20.7, 8.4, 0, 90, (25, 42, 38))
 wall("bed", bed_, 29, 23.5, 0, 128, 150, 60, (75, 62, 26)), wall("cup", cup, 28.7, 23.6, 270, 128, 138, 90, (69, 22, 92)), wall("tv", tv, 28.4, 23.7, 180, 128, 44, 60, (22, 30, 62))
@@ -143,7 +237,7 @@ post = lambda: A.fit("drawer_cabinet", 0, 40, 26, 60, at=(-20, 0, 0), size=128) 
 locker = lambda: A.join(*[A.fit("painted_wooden_cabinet_02", 0, 44, 26, 92, size=128, at=(-88 + 44 * i, 0, 0)) for i in range(4)])  # noqa: E731
 wall("carpetA", carpet(0), 24.6, 5.4, 180, 196, 112, 60), wall("carpetB", carpet(2), 29, 23.5, 0, 196, 112, 60), at("table", table, 24.6, 9.3, 128, 0, (42, 25, 38)), at("chair", chair, 24.1, 9.3, 128, 100, (11, 11, 24)), at("chair", chair, 24.9, 9.75, 128, 200, (11, 11, 24))
 at("carpetF", lambda: A.fit("sk_rug", 60, 170, 110, None, at=(-85, -55, 0), size=128), 24.6, 6, 128, 90), at("carpetF", lambda: A.fit("sk_rug", 60, 170, 110, None, at=(-85, -55, 0), size=128), 28.6, 23.6, 128, 90)
-wall("cup", cup, 27.95, 25.2, 270, 128, 138, 90, (69, 22, 92)), wall("chairw", chair, 19.2, 6.8, 180, 0, 26, 48)
+wall("cup", cup, 27.95, 25.2, 270, 128, 138, 90, (69, 22, 92)), at("chairw", chair, 18.28, 6.8, 0, 270, (11, 11, 24))
 
 # ------------------------------------------------------------ school
 desk = lambda: A.thing("sk_schooldesk", 300, 66, tag="desk")  # noqa: E731
