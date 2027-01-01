@@ -25,6 +25,8 @@ def pic(name):
         return F_.surface("rusty_metal_02", 64, 64, .8, (.95, 1, 1.08), .35)
     if name == "slab":
         return F_.surface("concrete_wall_006", 128, 128, 1.15)
+    if name == "frame":                                                                         # white oil paint after forty winters, as light as the painted windows
+        return F_.dyed("rough_wood", (132, 130, 120), 64, 64, keep=.1, contrast=.6)
     if name == "rubber":
         return F_.dyed("rubber_tiles", (40, 40, 42), 32, 32)
     if name == "bark":
@@ -90,6 +92,8 @@ def panel(base="concrete_wall_006", colour=(1, 1, 1), light=1.0, kinds=("glass",
         d.line((0, y, 256, y), fill=(*joint, 255), width=3), d.line((0, y + 2, 256, y + 2), fill=(255, 255, 255, 40))
     if glass:
         for i, k in enumerate(kinds):
+            if k is None:
+                continue
             x, y = 32 + i % 2 * 128, 20 + i // 2 * 128
             pane(d, r, x, y, x + 64, y + 64, k)
             for _ in range(5):                                                                 # water has run off the sill for decades
@@ -109,16 +113,21 @@ def halfpaint(rgb, line=(120, 44, 36), size=128):
 
 
 # ------------------------------------------------------------ things on walls
-def balcony(col="blue", w=116, deep=40, glazed=False):
+def balcony(col="blue", w=116, deep=40, glazed=False, far=False):
     """Slab, sheet railing, and what people left behind. The floor of the balcony is z = 0."""
     m = Mesh()
     s, p, i = use(m, "slab"), use(m, col), use(m, "steel")
     bar(m, s, -w / 2, 0, -8, w / 2, deep, 0, "newtb")
     m.quad(p, (w / 2 - 3, deep - 2, 4), (-w / 2 + 3, deep - 2, 4), (-w / 2 + 3, deep - 2, 38), (w / 2 - 3, deep - 2, 38), (0, 0, 2, .6), both=True)
-    for x in (-w / 2 + 2, w / 2 - 2):
+    if far:
+        for x in (-w / 2 + 2, w / 2 - 2):
+            m.quad(p, (x, deep - 2, 4), (x, 0, 4), (x, 0, 38), (x, deep - 2, 38), (0, 0, .7, .6), n=(math.copysign(1, x), 0, 0), both=abs(x) < 0)
+        m.quad(i, (w / 2 - 2, deep - 2, 39), (-w / 2 + 2, deep - 2, 39), (-w / 2 + 2, deep - 2, 43), (w / 2 - 2, deep - 2, 43), (0, 0, 2, .1))
+    for x in (-w / 2 + 2, w / 2 - 2) if not far else ():
         m.quad(p, (x, deep - 2, 4), (x, 0, 4), (x, 0, 38), (x, deep - 2, 38), (0, 0, .7, .6), both=True)
         m.tube(i, [(x, 0, 42), (x, deep - 2, 42)], 1.5, 4)
-    m.tube(i, [(-w / 2 + 2, deep - 2, 42), (w / 2 - 2, deep - 2, 42)], 1.6, 4)
+    if not far:
+        m.tube(i, [(-w / 2 + 2, deep - 2, 42), (w / 2 - 2, deep - 2, 42)], 1.6, 4)
     if glazed:
         g = m.skin("bglass", glazing())
         for a, b, q in (((w / 2 - 3, deep - 2), (-w / 2 + 3, deep - 2), 2), ((-w / 2 + 2, deep - 2), (-w / 2 + 2, 0), .7), ((w / 2 - 2, 0), (w / 2 - 2, deep - 2), .7)):
@@ -136,11 +145,104 @@ def glazing():
     return grain(im, "rusty_painted_metal", .5)
 
 
+# ------------------------------------------------------------ finished walls: windows, portals round the doorways
+@lru_cache(None)
+def cast(tone):
+    return F_.dyed("concrete_wall_006", tone, 128, 128, keep=.2, contrast=.8)
+
+
+@lru_cache(None)
+def mosaic(rgb):
+    """Small glazed tiles, every one a shade different, a few of them gone."""
+    im, r = Image.new("RGB", (96, 96), (104, 102, 96)), random.Random(rgb[0])
+    d = ImageDraw.Draw(im)
+    for i in range(12):
+        for j in range(12):
+            g = r.uniform(.8, 1.14)
+            if r.random() > .03:
+                d.rectangle((i * 8, j * 8, i * 8 + 6, j * 8 + 6), fill=tuple(int(min(255, v * g)) for v in rgb))
+                d.line((i * 8, j * 8, i * 8 + 6, j * 8), fill=tuple(int(min(255, v * g * 1.14)) for v in rgb))
+    return grain(im, "concrete_wall_006", .35)
+
+
+def casing(tone, kind="glass", w=64, h=64, open_=False, outdoors=True):
+    """Precast surround of a window of the series, 64 x 64, and the wooden frame in front of the painted glass. 0 is the sill. open_: a real opening, the frame has gone."""
+    import finish
+    m = Mesh()
+    s = m.skin("cast%d" % tone[0], cast(tone))
+    for q in (-1, 1):
+        x0, x1 = sorted((q * w / 2, q * (w / 2 + 6)))
+        finish.block(m, s, finish.rect(x0, 0, x1, h), 4, 1.3, seed=q)
+    finish.block(m, s, finish.rect(-w / 2 - 6, h, w / 2 + 6, h + 7), 5, 1.4)
+    finish.block(m, s, finish.rect(-w / 2 - 9, -7, w / 2 + 9, 0), 9, 1.5)
+    if open_:
+        finish.reveal(m, s, [(w / 2, 0), (w / 2, h), (-w / 2, h), (-w / 2, 0)], -8, 4)
+        m.quad(s, (w / 2, 8, .5), (-w / 2, 8, .5), (-w / 2, -8, .5), (w / 2, -8, .5), (0, 0, 1, .35), n=(0, 0, 1))
+    elif kind == "boards":
+        r, k = random.Random(tone[0]), use(m, "boards")
+        for i in range(4):
+            z = h - 9 - i * h / 4
+            with m.at(0, 0, z, roll=0, pitch=r.uniform(-2.5, 2.5)):
+                m.board(k, -w / 2 - 5, .5, -6, w / 2 + 5, 6 + i % 2, 6, "newtb", 64)
+    else:
+        f = use(m, "frame")
+        for x in (w / 2 - 3.2, -9.8, -w / 2):
+            bar(m, f, x, 0, 0, x + 3.2, 2.2, h, "new", 64)
+        for z in (0, h - 3.2):
+            bar(m, f, -w / 2, 0, z, w / 2, 2.6, z + 3.2, "ntb", 64)
+        bar(m, f, -w / 2, 0, h - 20, -9, 2.4, h - 17, "ntb", 64)
+    if not outdoors:
+        m.sun = .34
+    return m
+
+
+@lru_cache(None)
+def panepic(kind):
+    im = Image.new("RGB", (80, 80), (92, 90, 84))
+    pane(ImageDraw.Draw(im, "RGBA"), random.Random(len(kind)), 8, 6, 72, 70, kind)
+    return im
+
+
+def window(tone, kind="glass", near=True):
+    """Window of the series, 64 x 64, 0 is the sill. near: with surround, sill and frame that stand out; otherwise the picture of it alone, two triangles."""
+    m = casing(tone, kind) if near else Mesh()
+    face(m, m.skin("pane_" + kind, panepic(kind)), -40, -10, 40, 70, 1)
+    return m
+
+
+def portal(tile, w, h, level=1, slab=30, deep=10):
+    """Doorway of a public building: piers and lintel faced with small tiles, over them a thin concrete slab that is lifted at the front, as they liked it in the seventies. tile None: plain cast piers, for a block of flats."""
+    import finish
+    m = Mesh()
+    c = m.skin("cast190", cast((190, 184, 170)))
+    t = c if tile is None else m.skin("mosaic%d" % tile[0], mosaic(tile))
+    a, W = w / 2 - 2, 12 if tile is None else 17
+    for q in (-1, 1):
+        x0, x1 = sorted((q * a, q * (a + W)))
+        finish.block(m, t, finish.rect(x0, 0, x1, h - 2), 5 if tile is None else 7, 1.4, 64, 0)
+    finish.block(m, t, finish.rect(-a - W, h - 2, a + W, h + 12), 6 if tile is None else 8, 1.4, 64)
+    finish.reveal(m, t, [(a, 0), (a, h - 2), (-a, h - 2), (-a, 0)], -deep, 5)
+    if level:
+        finish.threshold(m, c, w, deep)
+    if slab:
+        X, z = a + W + 10, h + 12
+        P = [(0, z), (slab, z + 5), (slab, z + 11), (0, z + 10)]                  # seen from the side: (out, up)
+        m.quad(c, (X, P[1][0], P[1][1]), (X, 0, z), (-X, 0, z), (-X, P[1][0], P[1][1]), (0, 0, slab / 64, X / 32), n=(0, 0, -1))
+        m.quad(c, (X, P[1][0], P[1][1]), (-X, P[1][0], P[1][1]), (-X, P[2][0], P[2][1]), (X, P[2][0], P[2][1]), (0, 0, X / 32, .1), n=(0, 1, 0))
+        m.quad(c, (X, P[2][0], P[2][1]), (-X, P[2][0], P[2][1]), (-X, 0, P[3][1]), (X, 0, P[3][1]), (0, 0, X / 32, slab / 64), n=(0, 0, 1))
+        for q in (-1, 1):
+            m.quad(c, *[(q * X, y, u) for y, u in P], (0, 0, slab / 64, .16), n=(q, 0, 0), both=True)
+    m.eyes = [(x, y, z) for x in (-w / 3, 0, w / 3) for y in (24, -20) for z in (min(30, h / 2), h - 34)]
+    return m
+
+
 def canopy(w=150, deep=86, posts=True):
     """Concrete roof over the entrance of a block, z = 0 is the ground."""
     m = Mesh()
     s, i = use(m, "slab"), use(m, "steel")
-    bar(m, s, -w / 2, 0, 122, w / 2, deep, 132, "newtb")
+    import finish
+    finish.block(m, s, finish.rect(-w / 2, 122, w / 2, 132), deep, 1.6)
+    m.quad(s, (w / 2, deep, 121.6), (w / 2, 0, 121.6), (-w / 2, 0, 121.6), (-w / 2, deep, 121.6), (0, 0, deep / 64, w / 64), n=(0, 0, -1))
     if posts:
         for x in (-w / 2 + 8, w / 2 - 8):
             m.tube(i, [(x, deep - 8, 0), (x, deep - 8, 122)], 3, 6)
@@ -167,9 +269,17 @@ def doors(col="teal", w=72, h=112, ajar=0):
     m = Mesh()
     k, s = m.skin("door" + col, im), use(m, "wood")
     face(m, k, -w / 2, 0, w / 2, h, 2)
-    for x in (-w / 2 - 6, w / 2):
-        bar(m, s, x, 0, 0, x + 6, 6, h, "new")
-    bar(m, s, -w / 2 - 6, 0, h, w / 2 + 6, 6, h + 6)
+    import finish
+    s = m.skin("cast190", cast((190, 184, 170)))
+    for q in (-1, 1):
+        x0, x1 = sorted((q * w / 2, q * (w / 2 + 11)))
+        finish.block(m, s, finish.rect(x0, 0, x1, h), 6, 1.6, seed=q)
+    finish.block(m, s, finish.rect(-w / 2 - 11, h, w / 2 + 11, h + 9), 7, 1.6)
+    bar(m, use(m, "steel"), -w / 2 + 8, 2, 46, w / 2 - 8, 4.5, 50, "ntb")                             # locked with a bar on the day they left
+    m.quad(s, (w / 2 + 9, 16, 5), (-w / 2 - 9, 16, 5), (-w / 2 - 9, 0, 5), (w / 2 + 9, 0, 5), (0, 0, 1.4, .25), n=(0, 0, 1))
+    m.quad(s, (w / 2 + 9, 16.6, 0), (-w / 2 - 9, 16.6, 0), (-w / 2 - 9, 16, 5), (w / 2 + 9, 16, 5), (0, .4, 1.4, .48))
+    for q in (-1, 1):
+        m.quad(s, (q * (w / 2 + 9), 0, 0), (q * (w / 2 + 9), 16.6, 0), (q * (w / 2 + 9), 16, 5), (q * (w / 2 + 9), 0, 5), (0, .4, .25, .48), n=(q, 0, 0), both=True)
     return m
 
 
@@ -190,7 +300,7 @@ def radiator():
 
 
 # ------------------------------------------------------------ the funfair
-def ferris(R=236, n=16, far=False):
+def ferris(R=236, n=12, far=False):
     """Observation wheel with yellow gondolas; the axle runs along x and is R + 58 high."""
     m = Mesh()
     i, y, s = use(m, "steel"), use(m, "yellow"), use(m, "white")
@@ -207,19 +317,19 @@ def ferris(R=236, n=16, far=False):
         if not far:
             m.tube(i, [(x * 2.0, -66, H / 2), (x * 2.0, 66, H / 2)], 3, 4, 1, 90)
     m.tube(i, [(-D * 1.5, 0, H), (D * 1.5, 0, H)], 8, 6, 1, 60, caps=i)
-    for k in range(n):
-        a = math.tau * (k + .5) / n
+    for k in range(12):
+        a = math.tau * (k + .5) / 12
         _, gy, gz = p(a, R, 0)
         if not far:
             m.tube(i, [(-D, gy, gz), (D, gy, gz)], 1.6, 3)
         with m.at(0, gy, gz - 46):
-            m.lathe(y, [(6, 0), (17, 3), (20, 20), (18, 21)], 5 if far else 8)
-            m.lathe(y, [(24, 40), (13, 47), (0, 49)], 5 if far else 8)
+            m.lathe(y, [(6, 0), (17, 3), (20, 20), (18, 21)], 5 if far else 6)
+            m.lathe(y, [(24, 40), (13, 47), (0, 49)], 5 if far else 6)
             if not far:
                 m.tube(i, [(0, 0, 3), (0, 0, 46)], 1.4, 3)
                 for q in range(3):
                     b = math.tau * q / 3
-                    m.tube(i, [(18 * math.cos(b), 18 * math.sin(b), 20), (18 * math.cos(b), 18 * math.sin(b), 41)], .9, 3)
+                    m.tube(i, [(18 * math.cos(b), 18 * math.sin(b), 20), (18 * math.cos(b), 18 * math.sin(b), 41)], .9, 3) if q else None
     return m
 
 
@@ -227,7 +337,7 @@ def bumper(col="red", pole=True):
     """Fairground car of the 1980s, 66 long."""
     m = Mesh()
     b, r, i, u = use(m, col), use(m, "rubber"), use(m, "steel"), use(m, "white")
-    ring = lambda sx, sy, z, n=14: [(sx * math.copysign(abs(math.cos(a)) ** .72, math.cos(a)), sy * math.copysign(abs(math.sin(a)) ** .72, math.sin(a)), z) for a in np.linspace(0, math.tau, n + 1)]  # noqa: E731
+    ring = lambda sx, sy, z, n=8: [(sx * math.copysign(abs(math.cos(a)) ** .72, math.cos(a)), sy * math.copysign(abs(math.sin(a)) ** .72, math.sin(a)), z) for a in np.linspace(0, math.tau, n + 1)]  # noqa: E731
     m.grid(r, [ring(32, 22, 5), ring(35, 25, 7), ring(35, 25, 13), ring(32, 22, 15)], None, None)
     m.grid(b, [ring(32, 22, 14), ring(31, 21, 24), ring(26, 17, 29), ring(24, 15, 27)], None, None)
     m.fan(r, ring(24, 15, 14)[:-1], (0, 0, 1))
@@ -375,10 +485,12 @@ def gate(col="red", w=150, h=128, text=""):
         d.text((128, 140), text, font=ImageFont.truetype(FONT, 60), fill=(210, 206, 190), anchor="mm")
     m = Mesh()
     face(m, m.skin("gate" + col + text, im), -w / 2, 0, w / 2, h, 3)
+    import finish
     s = use(m, "slab")
-    for x in (-w / 2 - 10, w / 2):
-        bar(m, s, x, 0, 0, x + 10, 9, h, "new")
-    bar(m, s, -w / 2 - 10, 0, h, w / 2 + 10, 9, h + 12)
+    for q in (-1, 1):
+        x0, x1 = sorted((q * w / 2, q * (w / 2 + 10)))
+        finish.block(m, s, finish.rect(x0, 0, x1, h), 9, 1.8, seed=q)
+    finish.block(m, s, finish.rect(-w / 2 - 10, h, w / 2 + 10, h + 12), 10, 1.8)
     return m
 
 

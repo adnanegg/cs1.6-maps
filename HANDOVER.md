@@ -29,7 +29,7 @@ Slowest 1 % of the frames at the heaviest view, 10 bots. "Measured" is the origi
 | `de_updraft` | done | 115 | 104, before the rebuild | |
 | `de_yesterday` | done, corners and strays too | 118 | never | two styles, 1920 and today. Crashed the original game while loading until the rebuild with shared model files (next to be confirmed there) |
 | `de_opal` | open | 123 | 114 | homes cut into the hill. Look first at what needs it |
-| `de_pripyat` | open | 89 | 104 | concrete blocks: doorways, windows, shut doors; roofs stay flat |
+| `de_pripyat` | done, strays too (right corners kept on purpose) | 97 | 104, before the rebuild | every front has its own symmetric columns of windows, blank end walls, one balcony colour per house. One skirting board is not drawn from some places close to it (`looked.txt`) |
 | `de_condemned` | done, corners and strays too | 108 | never | estate of the 1960s: cast concrete, slabs over the doors, steel sheets, balconies |
 | `de_moonbase` | not needed | 89 (one view, the others 104 or more) | never | no houses. **That one view has to be trimmed** if the measurement agrees |
 | `de_fathom` | not needed | 109 | never | no houses; at most look at the door frames |
@@ -41,7 +41,7 @@ The formula can be off by a third for a single view (Pripyat is better than calc
 ## What to do next, in this order
 
 1. **Look for new results**: `git log origin/main -- testing/real_game`. Another agent of the owner measures in the original game and commits there. Trim every view below 100 before going on.
-2. **The next open map** of the table, one at a time, by the recipe below. The owner picks the order and has skipped Venezia for now; `de_pripyat` (blocks of flats) gains more than `de_corsair` (huts and ships); do not reuse the pieces of Condemned there, give it panel houses of its own.
+2. **The next open map** of the table, one at a time, by the recipe below. The owner picks the order and has skipped Venezia for now; left are `de_corsair` (huts and ships) and `de_opal` (homes in the hill).
 3. **Sharp corners and stray objects** (wish of the owner, 31 December): done in Yesterday, Hanoi, Condemned and Tidemark. Medina and Updraft were finished before; rebuild them with `w.blunt()` and the finds of `props.py` ("poking"). Then their chimneys get their new places too.
 4. Known and open, small:
    - `finish.py` and `town.py` changed with Hanoi (openings are joined, inner frames belong to the rooms, the painted foot of a room goes on below its windows). The released Tidemark and Medina were built before that; look at their gates again when they are rebuilt.
@@ -53,7 +53,7 @@ The formula can be off by a third for a single view (Pripyat is better than calc
 
 ## Recipe: finished buildings for one map
 
-Tidemark took 62 minutes, Medina 26, Hanoi 45, Updraft 14, Yesterday (two styles, and the tools for corners and strays) and Condemned about half an hour each. Read "Finishing a town" in ONBOARDING first; `de_tidemark/dress.py` (stone and timber, tiled roofs) and `de_medina/dress.py` (arches, flat roofs) and `de_hanoi/dress.py` (moulded plaster outside, dark wood inside, steel at the halls; windows and balcony doors get frames too) and `de_updraft/dress.py` (cushions of plaster, slate roofs, pine) are the examples. **Give each map its own style**, never the frames of another map. All commands run in `source/`, `M=de_pripyat`.
+Tidemark took 62 minutes, Medina 26, Hanoi 45, Updraft 14, Yesterday (two styles, and the tools for corners and strays) and Condemned about half an hour each, Pripyat about two hours (its windows were done three times: **windows painted into a wall texture fall where the grid wants, cut by corners and doors. Keep wall textures blank and place windows per front**, see "windows and balconies" in `de_pripyat/dress.py`). Read "Finishing a town" in ONBOARDING first; `de_tidemark/dress.py` (stone and timber, tiled roofs) and `de_medina/dress.py` (arches, flat roofs) and `de_hanoi/dress.py` (moulded plaster outside, dark wood inside, steel at the halls; windows and balcony doors get frames too) and `de_updraft/dress.py` (cushions of plaster, slate roofs, pine) are the examples. **Give each map its own style**, never the frames of another map. All commands run in `source/`, `M=de_corsair`.
 
 1. **See what is there.** `maplib/lab/clock.sh $M planning`. `python3 maplib/lab/doors.py $M 12` prints cameras in front of openings; give them to `maplib/lab/shots.sh $M before.jpg ...` together with some streets and roofs. Note `python3 maplib/lab/heavy.py $M 60` as the number to beat.
    `python3 maplib/lab/corners.py $M` counts the sharp corners between streets and names rooms that stick out of their house into a street. `python3 maplib/lab/props.py $M` lists what is stuck in walls ("poking").
@@ -102,7 +102,7 @@ What went wrong on the first maps, so that it does not happen again:
 The owner allowed this for every map that passed its tests: the map to `main`, its source to `to-test`. No pull request, no force-push on `main`. Anything else is pushed only when the owner asks.
 
 ```
-cd source; M=de_pripyat
+cd source; M=de_corsair
 maplib/lab/clock.sh $M publishing
 maplib/lab/publish.sh $M /full/path/pictures.jpg       # refuses a build that did not pass; the zip lands in release/out/
 python3 maplib/lab/setspots.py $M heavy.txt            # its views for the performance test
