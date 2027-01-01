@@ -40,7 +40,7 @@ class Flow:
         pick = lambda c: [e["mid"] for e in E if e["classname"] == c and "mid" in e]  # noqa: E731
         self.sites, self.hostages = pick("func_bomb_target") + pick("info_bomb_target"), pick("hostage_entity")
         self.T = self.CT = None
-        self.T, self.CT = self.way([self.near(p) for p in pick("info_player_deathmatch")]), self.way([self.near(p) for p in pick("info_player_start")])
+        self.T, self.CT = self.way(*self.start(pick("info_player_deathmatch"))), self.way(*self.start(pick("info_player_start")))
 
     def near(self, p):
         """the area nearest to a place; one that both teams can walk to, for the middle of a site may be the top of a crate"""
@@ -50,10 +50,20 @@ class Flow:
             d[~np.isfinite(self.T + self.CT)] = np.inf
         return int(np.argmin(d))
 
-    def way(self, starts, back=False):
-        """walking distance from the nearest of some areas to all others; back: from all others to them"""
-        D, H = np.full(len(self.K), np.inf), [(0.0, s) for s in set(starts)]
-        D[[s for _, s in H]] = 0
+    def start(self, P):
+        """areas a team starts in, and how far it is from the nearest player to the middle of each area next to them. Counting from the middle of the own area would hide a start that moved within a big one"""
+        d = {}
+        for p in P:
+            i = self.near(p)
+            for j in [i, *self.to[i]]:
+                d[j] = min(d.get(j, np.inf), float(np.linalg.norm(self.mid[j] - p)))
+        return list(d), False, list(d.values())
+
+    def way(self, starts, back=False, first=None):
+        """walking distance from the nearest of some areas to all others; back: from all others to them; first: what has been walked already at each start"""
+        D, H = np.full(len(self.K), np.inf), sorted(zip(first or [0.0] * len(starts), starts))
+        for d, s in H:
+            D[s] = min(D[s], d)
         while H:
             d, i = heapq.heappop(H)
             if d > D[i]:

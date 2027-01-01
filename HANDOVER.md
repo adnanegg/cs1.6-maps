@@ -45,7 +45,7 @@ The formula can be off by a third for a single view (Pripyat is better than calc
 3. **Sharp corners and stray objects** (wish of the owner, 31 December): done in Yesterday, Hanoi, Condemned and Tidemark. Medina and Updraft were finished before; rebuild them with `w.blunt()` and the finds of `props.py` ("poking"). Then their chimneys get their new places too.
 4. Known and open, small:
    - `finish.py` and `town.py` changed with Hanoi (openings are joined, inner frames belong to the rooms, the painted foot of a room goes on below its windows). The released Tidemark and Medina were built before that; look at their gates again when they are rebuilt.
-   - Defenders reach a site less than 5 s before the attackers (`lab/flow.py`): Pripyat 2.1, Opal 2.9, Medina 3.8, Updraft 3.8, Hanoi 4.2, Venezia 4.5. Moving a start is cheap when a map is rebuilt anyway; bots, walks and flow must run again after it.
+   - Defenders reach a site less than 5 s before the attackers (`lab/flow.py`): Tidemark 2.2, Lofoten 2.3, Opal 3.5, Fathom 3.6 (B), Hanoi 3.6 (B), Medina 3.8, Venezia 4.4 (B); measured from where the players stand (before January 2027 `flow.py` counted from the middle of the area they stand in, which was up to 5 s wrong). Moving a start is cheap when a map is rebuilt anyway; bots, walks and flow must run again after it.
    - `lab/hollow.py` names models with sides missing: winch, trestle and workbench of Venezia, open pot of Medina, canteen of Pripyat.
    - `de_petra` is a source only: it compiles and all walks arrive. Left: try the sluice wheel, the well and the tents, look at every room, two bombsite marks, the full test.
    - Nobody has seen a bot lead a hostage all the way out on `de_amazon`.
