@@ -160,7 +160,7 @@ def grinder():
 def showcase(k=0):
     """Glass counter with cut stones on cloth."""
     m = Mesh()
-    wood, r = m.skin("counterwood", F_.surface("brown_planks_03", 64, 64, .7)), random.Random(k)
+    wood, r = m.skin("counterwood", F_.surface("brown_planks_03", 64, 64, 1.15)), random.Random(k)
     top = F_.dyed("plastered_wall_02", (44, 40, 52), 128, 64, keep=.1)
     px = seam(k + 3).convert("RGB")
     from PIL import ImageDraw
@@ -172,12 +172,115 @@ def showcase(k=0):
             d.ellipse((a - q * 1.3, b - q, a + q * 1.3, b + q), fill=255)
     top.paste(px.crop((60, 0, 188, 64)), (0, 0), mask)
     A_ = m.skin(f"stones{k}", top)
+    import finish
     L, D, H = 60, 20, 42
-    for a, b, n in (((-L, -D), (L, -D), (0, -1, 0)), ((L, -D), (L, D), (1, 0, 0)), ((L, D), (-L, D), (0, 1, 0)), ((-L, D), (-L, -D), (-1, 0, 0))):
-        m.quad(wood, (*a, 0), (*b, 0), (*b, H), (*a, H), (0, 0, 1, 1), n)
+    dark = m.skin("counterdark", F_.surface("brown_planks_03", 64, 64, .8))
+    m.board(dark, -L + 4, -D + 4, 0, L - 4, D - 4, 6, "nsew", 64), m.board(dark, -L + 2, -D + 2, 6, L - 2, D - 2, H - 4, "nsew", 64)      # a plinth that stands back, and dark panels
+    for turn, half, back in ((0, L, D), (1, D, L)):                            # frames of posts and rails on all sides
+        for q in (-1, 1):
+            b, t = m, wood
+            deg = math.radians((0 if q > 0 else 180) - 90 * turn)
+            m.mat = np.array([[math.cos(deg), -math.sin(deg), 0], [math.sin(deg), math.cos(deg), 0], [0, 0, 1.]])
+            m.off = m.mat @ np.array((0, back - 2., 0))
+            n = 3 if half == L else 1
+            for i in range(n + 1):
+                x = -half + (2 * half - 7) * i / n
+                finish.block(b, t, finish.rect(x, 6, x + 7, H - 4), 2.4, .9, 48, i)
+            finish.block(b, t, finish.rect(-half, 6, half, 12), 2.6, .9, 48), finish.block(b, t, finish.rect(-half - 2, H - 6, half + 2, H), 4, 1.2, 48)
+    m.mat, m.off = np.eye(3), np.zeros(3)
     m.quad(A_, (-L, -D, H), (L, -D, H), (L, D, H), (-L, D, H), (0, 0, 1, 1), (0, 0, 1))
-    for s in (-1, 1):
-        m.tube(wood, [(-L, s * D, H + 1), (L, s * D, H + 1)], 1.6, 4), m.tube(wood, [(s * L, -D, H + 1), (s * L, D, H + 1)], 1.6, 4)
+    return m
+
+
+def rug(k=0, w=150, h=92):
+    """Flat-woven rug with a fringe."""
+    from PIL import ImageDraw
+    from hanoi import grain
+    P = (((142, 62, 44), (214, 178, 124), (64, 74, 88)), ((72, 96, 104), (212, 190, 150), (156, 84, 52)), ((176, 126, 66), (92, 50, 40), (222, 204, 170)))[k]
+    im = Image.new("RGB", (128, 80), P[0])
+    d = ImageDraw.Draw(im)
+    for x in (10, 22, 104, 116):
+        d.rectangle((x, 0, x + 3, 80), fill=P[1]), d.rectangle((x + 5, 0, x + 6, 80), fill=P[2])
+    for i in range(4):
+        y = 10 + i * 20
+        for q, c in ((9, P[1]), (6, P[2]), (3, P[0])):
+            for x in (48, 64, 80):
+                d.polygon([(x - q, y), (x, y - q), (x + q, y), (x, y + q)], fill=c)
+    d.rectangle((0, 0, 127, 3), fill=P[2]), d.rectangle((0, 76, 127, 79), fill=P[2])
+    m = Mesh()
+    f = Image.new("RGBA", (64, 8), (0, 0, 0, 0))
+    e = ImageDraw.Draw(f)
+    for x in range(0, 64, 3):
+        e.line((x, 0, x + x % 2, 7), fill=(222, 206, 172, 255))
+    m.quad(m.skin(f"rug{k}", grain(im, "weathered_planks", .15)), (-w / 2, -h / 2, .8), (w / 2, -h / 2, .8), (w / 2, h / 2, .8), (-w / 2, h / 2, .8), (0, 0, 1, 1), (0, 0, 1))
+    g = m.skin("fringe", f)
+    for q in (-1, 1):
+        a, b = q * w / 2, q * (w / 2 + 7)
+        m.quad(g, (a, h / 2 * q, .8), (b, h / 2 * q, .6), (b, -h / 2 * q, .6), (a, -h / 2 * q, .8), (0, 0, 1, 1), (0, 0, 1), True)
+    return m
+
+
+def mouth(w, h, rgb=(206, 184, 152), wide=15, out=7, level=1, awning=0, deep=12, photo="plastered_wall_04"):
+    """Soft rendered surround of an opening in the rock: a thick hand-made lip that follows the rounded top of the tunnel. awning: depth of a sheet of corrugated iron over it, on timber brackets."""
+    m = Mesh()
+    k = m.skin("render%d" % rgb[0], F_.dyed(photo, rgb, 128, 128, keep=.3, contrast=.9))
+    a = w / 2 - 1
+    cx, cz = min(31, w * .26), min(22, h * .2)
+    half = [(a, 0), (a, h * .5), (a, h - cz - 3), (a - cx * .3, h - cz * .45), (a - cx, h - 2)]      # a little inside the rounding of the rock, which it covers
+    P = np.array(half + [(-x, z) for x, z in half[::-1]], float)
+    n = len(P)
+    N = []
+    for i in range(n):
+        d = P[min(i + 1, n - 1)] - P[max(i - 1, 0)]
+        N.append(np.array((d[1], -d[0])) / np.linalg.norm(d))                    # away from the opening
+    N = np.array(N)
+    N[0], N[-1] = (1, 0), (-1, 0)
+    r = random.Random(w * 7 + h)
+    W = [wide * r.uniform(.86, 1.16) for _ in range(n)]
+    prof = [(0, -deep, (-1, 0)), (0, out - 2.5, (-.8, .6)), (.18, out, (-.3, 1)), (.72, out - .5, (.4, 1)), (1, -1, (1, .3))]
+    run = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+    v_ = [0, .15, .2, .32, .42]
+
+    def vert(i, j):
+        f, y, (e, g) = prof[j]
+        q = P[i] + N[i] * f * W[i]
+        nn = np.array((N[i][0] * e, g, N[i][1] * e))
+        return (float(q[0]), y, float(max(0, q[1]) if i in (0, n - 1) else q[1])), tuple(nn / np.linalg.norm(nn)), v_[j] * 1.0, float(run[i] / 96)
+    for j in range(len(prof) - 1):
+        s_ = [vert(i, j + o) for i in range(n) for o in (0, 1)]
+        p0, p1, p2 = (np.array(s_[q][0]) for q in (0, 1, 2))
+        if np.cross(p1 - p0, p2 - p0) @ np.array(s_[0][1]) < 0:
+            s_ = [vert(i, j + o) for i in range(n) for o in (1, 0)]
+        m.strip(k, s_)
+    if level:
+        import finish
+        finish.threshold(m, m.skin("sill", F_.dyed("sandstone_cracks", (170, 132, 100), 64, 64, keep=.3)), w, deep)
+    if awning:
+        t, b = m.skin("awning", F_.surface("corrugated_iron_03", 128, 128, 1.0, (1.06, 1, .94), .6)), m.skin("proplog", F_.dyed("bark_platanus", (150, 116, 84), 64, 128, keep=.3))
+        X, z = a + wide + 14, h + 24
+        m.quad(t, (X, 0, z), (-X, 0, z), (-X, awning, z - 11), (X, awning, z - 11), (0, 0, X / 32, awning / 64), (0, .2, 1))
+        m.quad(t, (X, 0, z - 1), (-X, 0, z - 1), (-X, awning, z - 12), (X, awning, z - 12), (0, 0, X / 32, awning / 64), (0, -.2, -1))
+        m.tube(b, [(-X + 2, awning - 5, z - 13), (X - 2, awning - 5, z - 13)], 2.6, 6, 1, 90, caps=b)
+        for q in (-1, 1):
+            x = q * (X - 9)
+            m.tube(b, [(x, 0, z - 4), (x, awning - 3, z - 14)], 2.4, 5, 1, 90), m.tube(b, [(x, 0, z - 34), (x, awning - 8, z - 15)], 2.2, 5, 1, 90)
+    m.eyes = [(x, y, z) for x in (-w / 3, 0, w / 3) for y in (24, -20) for z in (30, h - 34)]
+    return m
+
+
+def timberset(w, h, level=1, slabs=0):
+    """Where a drive of the mine begins: two thick posts and a cap of round timber, wedged against the rock, with boards behind the cap."""
+    m = Mesh()
+    k, b = m.skin("proplog", F_.dyed("bark_platanus", (150, 116, 84), 64, 128, keep=.3)), m.skin("lagging", F_.surface("weathered_brown_planks", 64, 64, .8))
+    a = w / 2
+    for q in (-1, 1):
+        m.tube(k, [(q * (a + 3), 3, -3), (q * (a - 1), 3, h - 4)], [8.5, 7], 8, 1, 90)
+        m.tube(k, [(q * (a - 2), 4, h - 30), (q * (a - 24), 4, h - 6)], 4, 6, 1, 90)
+    m.tube(k, [(-a - 17, 4, h - 1), (a + 17, 4, h - 1)], 8.5, 8, 1, 90, caps=k)
+    import finish
+    for i, x in enumerate(np.linspace(-a + 2, a - 2, max(3, round(w / 34)))):     # wedges between the cap and the rock
+        finish.block(m, b, finish.rect(x - 9, h + 5, x + 9, h + 15 + 2 * (i % 2)), 7, 1.2, 64, i)
+    m.eyes = [(x, y, z) for x in (-w / 3, 0, w / 3) for y in (24, -20) for z in (30, h - 34)]
     return m
 
 

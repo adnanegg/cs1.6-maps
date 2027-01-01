@@ -64,6 +64,8 @@ def arches():
                 k = len(q)
                 nrm = [np.array((-(q[(i + 1) % k] - q[i])[1], (q[(i + 1) % k] - q[i])[0])) / max(1e-6, np.linalg.norm(q[(i + 1) % k] - q[i])) for i in range(k)]
                 wide, high = (30, 24) if top - min(a.z0 for a in same) > 130 else (22, 15)
+                over = [top - h[1] for i in range(k) for t in (.08, .5, .92) for h in w.heights(*(q[i] + (q[(i + 1) % k] - q[i]) * t - nrm[i] * 4)) if h[0] < top - 70 and top - 32 < h[1] < top - 8]
+                high = min([high, *over])                                        # low enough to run on over the doors
                 air = [any(w.air((*(q[i] + (q[(i + 1) % k] - q[i]) * t - nrm[i] * 4), top - high - 2)) for t in (.08, .5, .92)) for i in range(k)]
                 mit = []
                 for i in range(k):
@@ -94,6 +96,33 @@ def arches():
 
 arches()
 
+# ------------------------------------------------------------ every opening in the rock is finished: rendered and whitewashed where people live, with a tin awning against the sun on the street side, timber where the mine begins
+import finish  # noqa: E402
+ST = finish.Style(F_.surface("sandstone_cracks", 64, 64, 1), F_.surface("weathered_brown_planks", 64, 128, .8), F_.surface("sandstone_cracks", 64, 64, 1))
+HOME, SETS = {"cut": (255, 206, 156), "cutpink": (255, 212, 172)}, []
+
+
+def frame(tex, L, h, level, out_, back):
+    q, below, p, _, z0 = FI.here                                                # names
+    t, lv = tex[0] if isinstance(tex, tuple) else tex, int(bool(level))
+    print("mouth", q, "<", below, [round(v) for v in p], z0, t, L, h, out_)
+    if {"big hole", "light well"} & {q, below} or any("shaft" in n or "breather" in n for n in (q, below)) or h > 175:
+        return False
+    mine = z0 < -20 or any(n.rstrip("0123456789") in ("adit", "decline") for n in (q, below))
+    if mine:
+        if L < 100 or q == "cutters incline0" and below == "windlass chamber" or any(math.dist(p, o) < 130 for o in SETS):                  # one frame for a mouth that the rock divides into pieces
+            return False
+        SETS.append(p)
+        return f"set{L}x{h}", lambda: O.timberset(L, h)
+    if out_:
+        return f"door{L}x{h}{lv}", lambda: O.mouth(L, h, (255, 220, 178), 17, 8, lv, 46)
+    rgb = HOME["cutpink" if "showroom" in (q, below) or "lobby" in (q, below) else "cut"]
+    return f"lip{L}x{h}{lv}{rgb[0]}", lambda: O.mouth(L, h, rgb, 11, 4, lv)
+
+
+FI = finish.Finish(w, D_, ST, join=True)
+FI.mouths(stone=(), make=frame)
+
 
 # ------------------------------------------------------------ heaps of white stone beside every hole
 def heap(x, y, r, h, z=None, turn=0, n=8):
@@ -101,12 +130,13 @@ def heap(x, y, r, h, z=None, turn=0, n=8):
     z = w.ground(X, Y)[0] if z is None else z
     q = random.Random(int(x * 100 + y))
     a = [turn + math.tau * i / n for i in range(n)]
-    low = [(X + math.cos(t) * r * (k := q.uniform(.86, 1.12)), Y + math.sin(t) * r * k, z - 14) for t in a]
-    lump(w, low + [(X, Y, z + h)], "heap", q, flat=True)
+    k = [q.uniform(.86, 1.12) for _ in a]
+    ring = lambda f, u, o=0.: [(X + math.cos(t + o) * r * f * g, Y + math.sin(t + o) * r * f * g, z + u) for t, g in zip(a, k)]  # noqa: E731
+    lump(w, ring(1, -14) + ring(.56, h * .62) + [(X, Y, z + h)], "heap", q, flat=True)      # broken stone runs out at the foot and is round on top
 
 
 for x, y, r, h in ((13.6, 15.4, 110, 66), (17.6, 11.4, 120, 72), (18.6, 15.8, 170, 104), (12.1, 12.7, 90, 52), (15.6, 18.0, 90, 54), (25.2, 12, 130, 80), (28.6, 17.4, 170, 104), (34.6, 11.9, 130, 80), (35.2, 16.6, 120, 72), (29.4, 11.2, 90, 54),
-                   (19.2, 25.4, 170, 104), (27.4, 25.2, 120, 74), (22.8, 22.8, 80, 50), (34, 24.6, 120, 74), (37, 30, 130, 80), (33.4, 31.2, 90, 54), (14.4, 32.9, 110, 66), (20.4, 35.2, 120, 74)):
+                   (19.2, 25.4, 170, 104), (27.4, 25.2, 120, 74), (22.8, 22.8, 80, 50), (34, 24.6, 120, 74), (37, 30, 130, 80), (33.4, 31.2, 90, 54), (14.0, 33.3, 95, 60), (20.4, 35.2, 120, 74)):
     heap(x, y, r, h, HI, rnd.random())
 heap(32.1, 14.7, 190, 120, MINE, .3, 9)                                                             # below the big hole: whoever jumps lands softly
 
@@ -123,7 +153,7 @@ def tor(x, y, r, h, seed, HI=HI):
 
 for i, (x, y, r, h) in enumerate(((30.5, 17.1, 88, 225), (21.2, 27.9, 96, 215), (17.0, 14.4, 60, 150), (35.4, 28.6, 66, 170), (17.6, 34.9, 56, 150))):
     tor(x, y, r, h, 40 + i)
-tor(22.6, 4.5, 54, 140, 54, 0), tor(5.75, 20.9, 50, 130, 53, 0)                                                                     # breaks the long look up the west gully
+tor(22.6, 4.5, 54, 140, 54, 0), tor(6.0, 20.9, 58, 135, 53, 0)                                                                     # breaks the long look up the west gully
 for x, y, r, h in ((5.0, 6.8, 110, 66), (37.4, 4.4, 120, 74), (42.4, 8.8, 120, 74), (43.4, 23, 90, 54), (6.6, 32.4, 100, 60), (28, 41.6, 90, 54)):
     heap(x, y, r, h, 0, rnd.random())
 
@@ -145,7 +175,7 @@ for n_, x, y, z0, z1, yaw, half in SHAFTS:
     a = math.radians(yaw)
     D_.freeladder(x * 128 - math.cos(a) * r, y * 128 - math.sin(a) * r, z0, 0 if z1 == 126 else z1, yaw)
 at("winch", lambda: O.winch(150), 24.4, 24.8, HI, 0, more=((-80, -30, 0, -70, 30, 110), (70, -30, 0, 80, 30, 110)))
-for x, y, yaw in ((16.7, 13.9, 210), (23, 25.7, 30), (30, 15.9, 140), (31.4, 32.8, 0), (11.4, 5.6, 60), (29.4, 11.4, 200)):
+for x, y, yaw in ((16.3, 13.8, 210), (23, 25.7, 30), (30, 15.9, 140), (31.9, 33.2, 20), (11.4, 5.6, 60), (29.7, 11.9, 200)):
     at("warning", O.warning, x, y, None, yaw, (36, 3, 84))
 for x, y in ((12.4, 14.2), (12.3, 17.9), (19.8, 24), (18.2, 27.4), (13.6, 35.6), (17.8, 35.4), (21.4, 34.8), (36.4, 25), (36.6, 28), (32.4, 30.6), (35.6, 13.8)):
     at("vent", O.vent, x, y, HI, rnd.randrange(360), (7, 7, 62))
@@ -183,7 +213,7 @@ w.meta["buttons"] = {"generator": (X - 60, Y, HI)}
 ute = lambda: A.fit("sk_oldpickup", 1500, 84, 196, 82, at=(-42, -98, 0), size=256)  # noqa: E731
 at("oldute", ute, 40.2, 37.4, 0, 70, (42, 98, 60)), at("caravan", lambda: A.fit("sk_caravan", 1100, 84, 170, 92, at=(-42, -85, 0), size=256, pick=0), 43.4, 41.4, 0, 20, (40, 80, 90)) if False else None
 at("wreck", lambda: A.fit("sk_abtruck", 1500, 92, 210, 74, at=(-46, -105, 0), size=256), 12.0, 4.0, 0, 100, (44, 100, 54)), at("wreck", lambda: None, 41.8, 14.6, 0, 20, (44, 100, 54))
-at("blower", O.blower, 31.2, 18.0, HI, 200, more=((-54, -120, 0, 54, 84, 104),))
+at("blower", O.blower, 31.5, 18.2, HI, 200, more=((-54, -120, 0, 54, 84, 104),))
 at("oldute", ute, 7.4, 29.0, 0, 160, (42, 98, 60)), at("oldute", ute, 38.6, 5.2, 0, 215, (42, 98, 60))
 at("clothesline", O.clothesline, 8.9, 32.2, 0, 20, (3, 3, 90)), at("clothesline", O.clothesline, 42.8, 41.2, 0, 50, (3, 3, 90))
 
@@ -200,19 +230,21 @@ def tank(x, y, z, r=62, h=92, stand=66, yaw=0):
     D_.freeladder(x * 128 + math.cos(a) * 74, y * 128 + math.sin(a) * 74, z, z + stand + 7 + h, yaw)
 
 
-tank(36.9, 26.6, HI, stand=20, h=66, yaw=180), tank(10.6, 7.9, 0, stand=46, h=74, yaw=300), tank(37.4, 42, 0, stand=46, h=74, yaw=300), tank(41.8, 4.4, 0, stand=46, h=74, yaw=180)
+tank(36.9, 26.6, HI, stand=20, h=66, yaw=180), tank(10.6, 7.9, 0, stand=46, h=74, yaw=300), tank(39.8, 42.4, 0, stand=46, h=74, yaw=300), tank(41.8, 4.4, 0, stand=46, h=74, yaw=180)
 shed(5, 2.6, 7.6, 4.0, 0, 107, "n"), shed(35.2, 8.0, 37.2, 9.4, 0, 107, "s"), shed(18.6, 33.4, 20, 34.6, HI, 100, "s") if False else None
 # a tin roof on posts in front of the road house
-B(36, 37.6, 122, 38.4, 39.2, 127, "tinrust"), [B(x, y, 0, x + .07, y + .07, 122, "timber") for x, y in ((36.1, 37.7), (38.2, 37.7), (36.1, 39.0), (38.2, 39.0))]
+x0_, x1_, y0_, y1_ = 36.0, 39.0, 37.7, 40.1
+B(x0_, y0_, 122, x1_, y1_, 127, "tinrust"), [B(x, y, 0, x + .07, y + .07, 122, "timber") for x in (x0_ + .1, x1_ - .17) for y in (y0_ + .1, y1_ - .17)]
+B(x0_, y0_ + .09, 114, x1_, y0_ + .17, 122, "timber"), B(x0_, y1_ - .17, 114, x1_, y1_ - .09, 122, "timber")
 bench = lambda: A.thing("painted_wooden_bench", 200, 110)  # noqa: E731
 barrel = lambda: A.fit("Barrel_01", -12, 34, 34, 48, at=(-17, -17, 0), size=128)  # noqa: E731
 table = lambda: A.fit("wooden_table_02", 200, 84, 50, 38, at=(-42, -25, 0), size=128)  # noqa: E731
 chair = lambda: A.thing("painted_wooden_chair_01", 180, 46)  # noqa: E731
 barrow = lambda: A.fit("sk_rwheelbarrow", 420, 32, 72, 34, at=(-16, -36, 0), size=128)  # noqa: E731
-for x, y in ((36.4, 38.6), (6.4, 3.2), (5.5, 3.1), (35.8, 8.8), (34.6, 4), (25, 13.4), (27.5, 15.75), (33.4, 28.0), (30.4, 11.2 + 7.6), (43.8, 36.8), (18.4, 40.6), (4.2, 12.8)):
+for x, y in ((38.3, 41.3), (6.4, 3.2), (5.5, 3.1), (35.8, 8.8), (34.6, 4), (25, 13.4), (27.5, 15.75), (33.4, 28.0), (30.4, 11.2 + 7.6), (43.8, 36.8), (18.4, 40.6), (4.2, 12.8)):
     at("barrel", barrel, x, y, None, rnd.randrange(360), (15, 15, 48))
-for x, y, s in ((9.6, 3, 64), (9.0, 3.1, 48), (4.4, 4.6, 64), (14.6, 4.0, 64), (5.3, 14.6, 64), (6.6, 17.4, 48), (4.2, 22.4, 64), (6, 26, 64), (9.6, 29, 64), (9.5, 32.8, 64), (7.4, 33.4, 48), (13.6, 40.3, 64), (20.4, 40.9, 64), (27.4, 40.6, 64), (27, 40.9, 48), (33.6, 41.6, 64), (36.8, 41, 64), (43.9, 38.4, 64), (44, 39, 48), (43.8, 32.6, 64), (42.9, 28.8, 64), (41.4, 26.2, 48), (42.4, 20.4, 64),
-                (43.2, 15.6, 48), (41.4, 12.4, 64), (34.4, 7.6, 64), (40.4, 3.6, 64), (30.4, 5.2, 64), (17.8, 3.8, 64), (16.2, 4.8, 48), (23.6, 4.0, 48)):
+for x, y, s in ((9.6, 3, 64), (9.0, 3.1, 48), (4.4, 4.6, 64), (14.6, 4.0, 64), (5.3, 14.6, 64), (6.6, 17.4, 48), (4.2, 22.4, 64), (6, 26, 64), (9.1, 28.9, 64), (9.5, 32.8, 64), (7.4, 33.4, 48), (13.6, 40.3, 64), (20.4, 40.9, 64), (27.4, 40.6, 64), (27, 40.9, 48), (33.6, 41.6, 64), (43.9, 38.4, 64), (44, 39, 48), (43.8, 32.6, 64), (42.9, 28.8, 64), (41.4, 26.2, 48), (42.4, 20.4, 64),
+                (43.2, 15.6, 48), (41.4, 12.4, 64), (34.4, 7.6, 64), (40.4, 3.6, 64), (30.4, 5.2, 64), (17.8, 3.8, 64), (16.2, 4.5, 48), (23.6, 4.0, 48)):
     crate(x, y, s)
 for x, y, s in ((14.8, 16.9, 64), (19.8, 13.2, 64), (12.2, 15.2, 48), (25.4, 16.4, 64), (33.6, 12.6, 64), (34, 18.2, 64), (26.4, 11.8, 48), (20.4, 23.4, 64), (26, 28, 64), (17.8, 25.8, 48), (32.6, 26.2, 64), (35.2, 31.4, 64), (37.4, 23.8, 48), (16.2, 34.6, 64), (19.6, 32.9, 48), (28.6, 19.4, 48)):
     crate(x, y, s, HI)
@@ -238,7 +270,7 @@ for x, y, deg, rows in ((6.2, 9, 90, ((OH, 90),)), (39.4, 6, 90, ((BR, 90),)), (
 
 # ------------------------------------------------------------ rocks lean and crumble: skirts of stone and boulders against the long walls
 n_rock = 0
-busy = [(t[0], t[1], 130) for t in D_.taken if t[3] > -40] + [(*o_, 88) for o_ in STAND]
+busy = [(t[0], t[1], 130) for t in D_.taken if t[3] > -40] + [(*o_, 88) for o_ in STAND] + [(*w.P(36.4 * 128, 38.8 * 128), 190), (*w.P(32.5 * 128, 23.7 * 128), 150)]                  # none where the defenders start, and none where one left a hole in the wall
 for a, b, lo, hi, tex, q_, home, n in sorted(w.fronts(90), key=lambda f: (f[0][0], f[0][1], f[2])):
     if tex != "rock" or not q_.open or hi - lo < 120 or lo != q_.z0:
         continue
@@ -290,13 +322,15 @@ for x, y, s in ((18.9, 33.4, 64), (18.9, 32.9, 48), (15.5, 32.0, 64), (20.4, 29.
 at("grinder", O.grinder, 23.4, 33.0, 0, 90, (46, 22, 40)), at("grinder", O.grinder, 24.6, 31.4, 0, 0, (46, 22, 40)), put("rack", 23, 33.6, 90, 0), put("rack", 24.4, 33.6, 90, 0), put("drawers", 23, 31, 270, 0), crate(22.6, 31.2, 48, 0)
 # the road house: counter, sofas, television, a room for guests
 at("counter", lambda: A.fit("painted_wooden_cabinet", 0, 96, 34, 42, size=128, at=(-48, -17, 0)), 37.0, 28.2, 0, 0, (48, 17, 42)), put("glass", 37.4, 28.8, 90, 0), put("sofa", 36.2, 26.8, 180, 0), put("sofa", 38.4, 25.8, 270, 0), at("table", table, 37.2, 26.4, 0, 0, (42, 25, 38)), at("television", tele, 37.0, 28.2, 42, 180), put("seam1", 36.4, 25.8, 180, 0, 50)
+for k, x, y, yaw in ((0, 11.3, 12.5, 10), (1, 11.5, 17.9, 95), (2, 37.1, 26.5, 5), (1, 30.3, 32.4, 80), (0, 15.2, 30.2, 92), (2, 19.3, 32.3, 4)):        # woven rugs, as the floors are cold
+    w.model(f"rug{k}", lambda: O.rug(k), *w.P(x * 128, y * 128), 0, yaw)
 put("bed", 29.6, 31.4, 270, 0), put("bed", 30.0, 33.2, 90, 0), put("cabinet", 31.6, 33.2, 90, 0), at("chair", chair, 30.4, 32.4, 0, 60, (10, 10, 20)), put("drawers", 29.4, 32.8, 180, 0)
 crate(33.5, 31.2, 48, 0), at("barrel", barrel, 33.1, 34.2, 0, 0, (15, 15, 48))
 w.indoor = False
 
 # ------------------------------------------------------------ the mine
 prop = lambda wd: (lambda: O.prop(wd, 132))  # noqa: E731
-for x, y, yaw, wd in ((26.2, 15.2, 66, 128), (23.8, 17.8, 158, 128), (23.8, 21.2, 18, 128), (21.4, 26.5, 126, 128), (18.8, 28.4, 135, 128), (17.5, 30.4, 180 - 14, 128), (18.8, 12.3, 134, 116), (22, 12.2, 75, 116), (25.8, 12.5, 80, 116), (28.6, 22.9, 118, 112), (30.8, 20.5, 14, 124), (20.9, 21.2, 135, 120)):
+for x, y, yaw, wd in ((26.2, 15.2, 66, 128), (23.8, 17.8, 158, 128), (23.8, 21.2, 18, 128), (21.4, 26.5, 126, 128), (18.8, 28.4, 135, 128), (17.5, 30.4, 180 - 14, 128), (18.8, 12.3, 134, 116), (22, 12.2, 75, 116), (25.8, 12.5, 80, 112), (28.6, 22.9, 118, 112), (20.9, 21.2, 135, 120)):
     X, Y = w.P(x * 128, y * 128)
     if abs(w.ground(X, Y, MINE)[0] - MINE) > 3:
         print("prop on a slope", x, y)

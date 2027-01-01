@@ -5,3 +5,8 @@ hovering seam? * * * opal seam, a plate on the rock
 hovering mark_bentrail * * * letter bent from mine rail, hangs on the wall
 buried saltbush2 1562 -2509 0 bush that grows at the foot of a rock
 buried saltbush1 2586 1408 0 inside a rock, cannot be seen from anywhere
+poking set* * * * timber frame wedged into the rock round a mouth
+poking prop* * * * timber prop wedged against the rock
+poking saltbush? * * * leaves against the rock
+poking crate 1384 -1939 0 pushed against the uneven rock, 2 units
+poking crate -770 382 176 pushed against the uneven rock, 3 units

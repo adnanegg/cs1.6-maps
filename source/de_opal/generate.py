@@ -89,8 +89,18 @@ for n, a, b in (("gap one", (21, 12.6), (24.4, 13)), ("gap two", (17.4, 18.6), (
     way(n, (*a, HI), (*b, HI), wide=250, floor="white", top=HI + 170)
 way("ramp yard", (12.6, 6.6, 0), (14.4, 10.5, HI), (15, 11.6, HI), wide=230, floor="white", top=400), way("ramp south", (26.4, 5.6, 0), (27.3, 9.6, HI), (27.6, 10.8, HI), wide=230, floor="white", top=400)
 way("ramp north", (39.4, 37.2, 0), (36.6, 33.7, HI), (35.6, 32, HI), wide=230, floor="white", top=400), way("ramp road", (24.5, 40.3, 0), (22.0, 37.6, HI), (20.6, 36, HI), wide=236, floor="white", top=400)
+# ------------------------------------------------------------ before a door the rock is cut straight, as a front: the frame then stands flat in the wall
+def front(name, x, y, deg, half, deep=1.7, wall="cut"):
+    """Forecourt whose back wall goes through (x, y); deg: where the door looks."""
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    w.place(name, U([(x + c * u - s * v, y + s * u + c * v) for u, v in ((0, -half), (deep, -half - .25), (deep, half + .25), (0, half))]), 0, 300, floor="red", wall=wall)
+
+
+front("west gully", 6.5, 13, 180, .9), front("west gully", 6.6, 24, 180, .9), front("opal court", 10.9, 31.2, 180, 1.1, 1.5, "cutpink")                 # no door from the truck yard: it would bring the attackers to A two and a half seconds earlier
+front("north road", 16.4, 39.8, 90, 1.05, 1.5, "cutpink"), front("east gully", 40.7, 27, 0, 1.1, 1.6, "cutpink"), front("road house", 35.25, 36.33, 43, 1, 1.6), front("east gully", 41.5, 19.9, 334.5, 1.15, 1.7)
 # ------------------------------------------------------------ homes in the hill
-room("miners home", [(9.2, 11), (13.2, 14.8)]), drive("home door", (6.0, 13, 0), (9.4, 13, 0), wide=110, h=112, wall="cut", floor="tiles"), drive("back door", (10.6, 9.35, 0), (10.6, 11.2, 0), wide=100, h=112, wall="cut", floor="tiles")
+room("miners home", [(9.2, 11), (13.2, 14.8)]), drive("home door", (6.0, 13, 0), (9.4, 13, 0), wide=110, h=112, wall="cut", floor="tiles")
 room("bunk home", [(9.6, 15.8), (14.2, 19.6)], wall="cutpink"), drive("inner door", (11.6, 14.6, 0), (11.6, 16, 0), wide=96, h=108, wall="cut", floor="tiles")
 room("lapidary", [(9.2, 21.2), (13.8, 25.8)], floor="lino"), drive("workshop door", (6.0, 24, 0), (9.4, 24, 0), wide=110, h=112, wall="cut", floor="lino"), drive("long door", (11.8, 19.4, 0), (11.8, 21.4, 0), wide=96, h=108, wall="cut", floor="tiles")
 # ------------------------------------------------------------ A: the opal house
@@ -130,7 +140,7 @@ shaft("vault shaft", 15.6, 33.6, MINE, 126, 180), shaft("guest breather", 31.2, 
 for x, y, t in ((8, 11, "rock"), (24, 23, "rock")):
     w.quarter(x * 128, y * 128, t)
 w.meta["flicker"] = True                                                                              # the generator switches the lamps of the mine
-T0, C0 = w.P(7.6 * 128, 4.8 * 128), w.P(41 * 128, 39.8 * 128)
+T0, C0 = w.P(8.9 * 128, 5.0 * 128), w.P(37.5 * 128, 38.9 * 128)
 for n, (x, y), t, yaw in (("T", T0, 1, 60), ("CT", C0, 2, 200)):
     w.spawns(t, [x + d for d in (-150, -50, 50, 150)], [y + d for d in (-120, -40, 40, 120)], 0, yaw, (x - 300, y - 250, 0, x + 300, y + 250, 160))
     w.meta["starts"][n] = (x, y, 0)
@@ -141,6 +151,7 @@ for k, n, p, z, (dx, dy) in (("A", "OPAL HOUSE", (17.2, 32.4), 0, (3.2, 2.8)), (
 for n, x, y, z in (("west gully", 5.4, 16, 0), ("opal court", 7.6, 31, 0), ("north road", 21, 41, 0), ("east gully", 42.6, 22, 0), ("south court", 39.6, 5, 0), ("south road", 22, 4.6, 0), ("noodling field", 13.4, 14.4, HI), ("blower field", 27, 14, HI), ("windlass field", 21, 26.6, HI), ("tank hill", 35.4, 27, HI), ("breather hill", 14.4, 34.6, HI),
                    ("miners home", 11, 13, 0), ("bunk home", 11, 17.8, 0), ("lapidary", 11, 23.6, 0), ("cutting room", 23.6, 32.6, 0), ("lobby", 37.2, 27, 0), ("guest room", 30, 32.2, 0), ("corridor", 33.4, 33.4, 0), ("windlass chamber", 23.4, 23.6, MINE), ("vault", 17.4, 32.4, MINE), ("old workings", 14.6, 12.4, MINE), ("adit", 39, 11.4, -90), ("decline", 40.6, 20.4, -70), ("cross drive", 28.4, 23, MINE)):
     w.meta["places"][n] = (*w.P(x * 128, y * 128), z)
+w.blunt(square=26)                                                              # no razor edges where ways part
 w.carve_town()
 exec(compile((w.out.parent / "dress.py").read_text(), "dress.py", "exec"))
 if "plan" in sys.argv:

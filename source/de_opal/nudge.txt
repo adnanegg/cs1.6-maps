@@ -9,3 +9,10 @@ crate -1856 1254 -16 -16
 crate 2547 1971 -32 0
 crate 1331 -1971 16 0
 crate -2125 1331 16 -16
+saltbush0 1741 26 30 30
+saltbush1 -2560 -13 gone
+saltbush0 -1306 2330 gone
+crate 1384 -1939 20 -10
+crate 613 -437 10 10
+crate -770 382 10 -10
+saltbush0 512 -2304 gone
